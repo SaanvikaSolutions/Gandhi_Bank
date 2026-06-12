@@ -1,0 +1,18 @@
+import API from "./api";
+
+export const getContacts = () =>
+  API.get("/contact");
+
+export const createContact = (data: any) =>
+  API.post("/contact", data);
+
+export const deleteContact = (id: string) =>
+  API.delete(`/contact/${id}`);
+
+export const updateContactStatus = (
+  id: string,
+  status: string
+) =>
+  API.put(`/contact/${id}/status`, {
+    status,
+  });

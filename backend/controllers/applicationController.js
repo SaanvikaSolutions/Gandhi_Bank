@@ -1,0 +1,165 @@
+const Application = require("../models/Application");
+
+
+// Create Application
+exports.createApplication = async (
+  req,
+  res
+) => {
+  try {
+    const resume =
+      req.files?.resume?.[0]?.filename || "";
+
+    const documents =
+      req.files?.documents?.map(
+        (file) => file.filename
+      ) || [];
+
+    const application =
+      await Application.create({
+        careerId: req.body.careerId,
+        fullName: req.body.fullName,
+        email: req.body.email,
+        phone: req.body.phone,
+        resume,
+        documents,
+      });
+
+    res.status(201).json({
+      success: true,
+      message:
+        "Application submitted successfully",
+      data: application,
+    });
+  } catch (error) {
+    res.status(500).json({
+      success: false,
+      message: error.message,
+    });
+  }
+};
+
+
+// Get All Applications
+exports.getApplications = async (
+  req,
+  res
+) => {
+  try {
+    const applications =
+      await Application.find()
+        .populate("careerId")
+        .sort({ createdAt: -1 });
+
+    res.status(200).json({
+      success: true,
+      count: applications.length,
+      data: applications,
+    });
+  } catch (error) {
+    res.status(500).json({
+      success: false,
+      message: error.message,
+    });
+  }
+};
+
+
+// Get Single Application
+exports.getApplication = async (
+  req,
+  res
+) => {
+  try {
+    const application =
+      await Application.findById(
+        req.params.id
+      ).populate("careerId");
+
+    if (!application) {
+      return res.status(404).json({
+        success: false,
+        message: "Application not found",
+      });
+    }
+
+    res.status(200).json({
+      success: true,
+      data: application,
+    });
+  } catch (error) {
+    res.status(500).json({
+      success: false,
+      message: error.message,
+    });
+  }
+};
+
+
+// Update Status
+exports.updateApplicationStatus =
+  async (req, res) => {
+    try {
+      const application =
+        await Application.findByIdAndUpdate(
+          req.params.id,
+          {
+            status: req.body.status,
+          },
+          {
+            new: true,
+          }
+        );
+
+      if (!application) {
+        return res.status(404).json({
+          success: false,
+          message:
+            "Application not found",
+        });
+      }
+
+      res.status(200).json({
+        success: true,
+        message:
+          "Status updated successfully",
+        data: application,
+      });
+    } catch (error) {
+      res.status(500).json({
+        success: false,
+        message: error.message,
+      });
+    }
+  };
+
+
+// Delete Application
+exports.deleteApplication =
+  async (req, res) => {
+    try {
+      const application =
+        await Application.findByIdAndDelete(
+          req.params.id
+        );
+
+      if (!application) {
+        return res.status(404).json({
+          success: false,
+          message:
+            "Application not found",
+        });
+      }
+
+      res.status(200).json({
+        success: true,
+        message:
+          "Application deleted successfully",
+      });
+    } catch (error) {
+      res.status(500).json({
+        success: false,
+        message: error.message,
+      });
+    }
+  };

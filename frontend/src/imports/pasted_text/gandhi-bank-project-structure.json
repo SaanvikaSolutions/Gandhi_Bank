@@ -1,0 +1,404 @@
+MASTER PROMPT FOR CLAUDE
+
+I am building a complete banking website for Gandhi Co-Operative Urban Bank Ltd. (Since 1928) using:
+
+React.js (Create React App)
+React Router DOM
+Framer Motion
+React Icons
+Swiper JS
+SCSS/CSS Modules
+Responsive Mobile First Design
+
+I want a fully professional banking website like RBL Bank, HDFC Bank, Axis Bank and ICICI Bank, not a basic CRUD website.
+
+EXISTING WEBSITE PAGES
+
+Current website contains these pages:
+
+About Bank
+Home
+About Us
+History
+Vision & Mission
+Management
+Branches
+Careers
+Contact Us
+Deposit Products
+Savings Account
+Current Account
+Fixed Deposit
+Recurring Deposit
+NRI Fixed Deposit
+Loan Products
+Personal Loan
+Home Loan
+Education Loan
+Gold Loan
+Vehicle Loan
+Two Wheeler Loan
+Business Loan
+Loan Against Deposits
+Agriculture Loan
+Overdraft Facilities
+Services
+Locker Facility
+RTGS
+NEFT
+IMPS
+Mobile Banking
+Internet Banking
+SMS Banking
+Debit Cards
+Downloads
+Interest Rates
+Annual Reports
+Forms
+Customer Service Forms
+Service Charges
+Ombudsman Documents
+Policies
+Other
+Auctions
+Loan Calculator
+Banking Ombudsman
+Customer Grievance
+Terms & Conditions
+I WANT A MODERN BANKING WEBSITE
+
+Generate a COMPLETE React project structure.
+
+FOLDER STRUCTURE
+
+Generate full folder structure like:
+
+src/
+│
+├── assets/
+│   ├── images/
+│   ├── icons/
+│   ├── videos/
+│   └── animations/
+│
+├── components/
+│   ├── common/
+│   ├── layout/
+│   ├── cards/
+│   ├── forms/
+│   ├── calculators/
+│   ├── sliders/
+│   ├── sections/
+│   └── ui/
+│
+├── pages/
+│   ├── Home/
+│   ├── About/
+│   ├── Deposits/
+│   ├── Loans/
+│   ├── Services/
+│   ├── DigitalBanking/
+│   ├── Downloads/
+│   ├── Careers/
+│   ├── BranchLocator/
+│   ├── InvestorRelations/
+│   ├── CSR/
+│   ├── Contact/
+│   ├── Auctions/
+│   ├── News/
+│   ├── FAQ/
+│   ├── Complaints/
+│   └── Error/
+│
+├── routes/
+├── hooks/
+├── context/
+├── services/
+├── data/
+├── utils/
+├── constants/
+├── styles/
+├── App.js
+└── index.js
+CREATE THESE PAGES
+HOME PAGE
+
+Must include:
+
+Hero Section
+Video background
+Banking animation
+CTA buttons
+Open Account
+Apply Loan
+Quick Actions
+Open Savings Account
+Fixed Deposit
+Loan Enquiry
+EMI Calculator
+Locate Branch
+Products Section
+
+Cards with hover animations
+
+Savings Account
+Current Account
+Fixed Deposit
+Recurring Deposit
+Personal Loan
+Home Loan
+Gold Loan
+Vehicle Loan
+Why Choose Gandhi Bank
+Since 1928
+Trusted Banking
+Secure Banking
+Fast Loan Processing
+Customer Satisfaction
+Statistics Counter
+
+Animated counters
+
+Customers
+Branches
+Deposits
+Loans
+Interest Rates Section
+Loan Calculator Preview
+Latest News
+Testimonials
+Awards
+Partners
+Download Mobile App
+FAQ
+CTA Banner
+DEPOSIT MODULE
+
+Create pages:
+
+Savings Account
+Current Account
+Fixed Deposit
+Recurring Deposit
+NRI Deposit
+
+Each page must include:
+
+Hero Banner
+Features
+Benefits
+Eligibility
+Documents Required
+Interest Rates
+Apply Now Form
+FAQs
+LOAN MODULE
+
+Create pages:
+
+Personal Loan
+Home Loan
+Gold Loan
+Education Loan
+Vehicle Loan
+Business Loan
+Loan Against FD
+Agriculture Loan
+
+Each page must include:
+
+Hero
+Features
+Benefits
+EMI Calculator
+Eligibility
+Documentation
+Interest Rates
+Apply Now Form
+FAQs
+DIGITAL BANKING
+
+Create pages:
+
+Internet Banking
+Mobile Banking
+UPI Banking
+Debit Cards
+SMS Banking
+INVESTOR RELATIONS
+
+Create pages:
+
+Annual Reports
+Financial Reports
+Regulatory Disclosures
+Board Information
+CSR SECTION
+
+Create pages:
+
+CSR Activities
+Community Programs
+Education Support
+Health Initiatives
+BRANCH LOCATOR
+
+Features:
+
+Search Branch
+Search by City
+Search by State
+Google Map Integration
+Contact Details
+CAREERS
+
+Features:
+
+Job Listings
+Apply Online
+Employee Benefits
+Culture
+COMPLAINTS MODULE
+
+Features:
+
+Lodge Complaint
+Complaint Tracking
+Ombudsman Information
+Escalation Matrix
+DOWNLOAD CENTER
+
+Features:
+
+Search PDFs
+Categories
+Preview Documents
+Download Files
+ADVANCED FEATURES
+
+Add:
+
+EMI Calculator
+Home Loan
+Vehicle Loan
+Personal Loan
+FD Calculator
+RD Calculator
+Eligibility Calculator
+Interest Calculator
+MODERN ANIMATIONS
+
+Use:
+
+Framer Motion
+Fade Up
+Slide Left
+Slide Right
+Scale
+Hover Effects
+Page Transitions
+Scroll Animations
+Number Counters
+Animated Progress Bars
+Floating Elements
+Parallax Sections
+PREMIUM UI REQUIREMENTS
+
+Must look like:
+
+RBL Bank
+HDFC Bank
+Axis Bank
+ICICI Bank
+
+Design Requirements:
+
+Modern Glassmorphism
+Gradient Backgrounds
+Banking Theme
+Premium Shadows
+Card Hover Effects
+Smooth Micro Interactions
+Professional Typography
+Sticky Navbar
+Mega Menu
+Floating Apply Button
+Floating WhatsApp Button
+Back To Top Button
+RESPONSIVE REQUIREMENTS
+
+Must support:
+
+320px Mobile
+Tablets
+Laptops
+4K Screens
+NAVBAR STRUCTURE
+
+Home
+
+About Us
+├─ History
+├─ Vision & Mission
+├─ Management
+├─ Branches
+
+Deposits
+├─ Savings Account
+├─ Current Account
+├─ Fixed Deposit
+├─ Recurring Deposit
+├─ NRI Deposit
+
+Loans
+├─ Personal Loan
+├─ Home Loan
+├─ Gold Loan
+├─ Education Loan
+├─ Vehicle Loan
+├─ Business Loan
+├─ Agriculture Loan
+
+Services
+├─ Internet Banking
+├─ Mobile Banking
+├─ UPI
+├─ Debit Card
+├─ SMS Banking
+
+Downloads
+
+Careers
+
+Auctions
+
+Contact
+
+OUTPUT FORMAT
+
+For every page provide:
+
+Folder Structure
+Routing Setup
+Component Structure
+Complete JSX
+Complete CSS/SCSS
+Framer Motion Animations
+Mobile Responsive Design
+React Router Configuration
+Reusable Components
+Best Practices
+
+Generate code page-by-page starting from:
+
+1. Project Setup
+2. Folder Structure
+3. App Routing
+4. Layout Components
+5. Navbar
+6. Footer
+7. Home Page
+
+Do not skip any file.
+
+Generate enterprise-level banking UI code
