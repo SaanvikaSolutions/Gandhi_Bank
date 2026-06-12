@@ -1,6 +1,8 @@
 const express = require("express");
 const cors = require("cors");
 const path = require("path");
+const fs = require("fs");
+const path = require("path");
 
 const app = express();
 
@@ -34,6 +36,17 @@ app.use(
     path.join(__dirname, "uploads")
   )
 );
+
+app.get("/check-uploads", (req, res) => {
+  const folder = path.join(__dirname, "uploads/downloads");
+
+  res.json({
+    exists: fs.existsSync(folder),
+    files: fs.existsSync(folder)
+      ? fs.readdirSync(folder)
+      : [],
+  });
+});
 
 // ================================
 // Health Check
