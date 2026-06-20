@@ -11,10 +11,7 @@ const app = express();
 // ================================
 app.use(
   cors({
-    origin: [
-      "http://localhost:5173",
-      "https://uat-portal-demo.netlify.app",
-    ],
+    origin: true,
     credentials: true,
   })
 );
