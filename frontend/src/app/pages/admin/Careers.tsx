@@ -1,5 +1,10 @@
 import { useEffect, useState } from "react";
-import axios from "axios";
+import {
+  getCareers,
+  createCareer,
+  updateCareer,
+  deleteCareer,
+} from "../../../services/careerService";
 import {
   Briefcase,
   Plus,
@@ -35,9 +40,7 @@ export function AdminCareers() {
 
   const fetchCareers = async () => {
     try {
-      const res = await axios.get(
-        "http://localhost:5000/api/careers"
-      );
+      const res = await getCareers();
 
       setCareers(res.data.data || []);
     } catch (error) {
@@ -49,14 +52,11 @@ export function AdminCareers() {
     fetchCareers();
   }, []);
 
-  const deleteCareer = async (id: string) => {
+  const handleDeleteCareer = async (id: string) => {
     if (!window.confirm("Delete this career?")) return;
 
     try {
-      await axios.delete(
-        `http://localhost:5000/api/careers/${id}`
-      );
-
+      await deleteCareer(id);
       fetchCareers();
     } catch (error) {
       console.error(error);
@@ -85,12 +85,9 @@ export function AdminCareers() {
     setShowModal(true);
   };
 
-  const createCareer = async () => {
+  const handleCreateCareer = async () => {
     try {
-      await axios.post(
-        "http://localhost:5000/api/careers",
-        formData
-      );
+      await createCareer(formData);
 
       setShowModal(false);
 
@@ -107,10 +104,10 @@ export function AdminCareers() {
     }
   };
 
-  const updateCareer = async () => {
+  const handleUpdateCareer = async () => {
     try {
-      await axios.put(
-        `http://localhost:5000/api/careers/${selectedCareerId}`,
+      await updateCareer(
+        selectedCareerId,
         formData
       );
 
@@ -276,9 +273,7 @@ export function AdminCareers() {
                         </button>
 
                         <button
-                          onClick={() =>
-                            deleteCareer(career._id)
-                          }
+                          onClick={() => handleDeleteCareer(career._id)}
                           className="p-2 rounded-lg bg-red-50 text-red-600 hover:bg-red-100"
                         >
                           <Trash2 size={18} />
@@ -302,7 +297,7 @@ export function AdminCareers() {
         </div>
       </div>
       {showModal && (
-        <div className="fixed inset-0 bg-black/50 flex items-center justify-center z-50">
+        <div className="fixed inset-0 bg-[#0A2342]/50 flex items-center justify-center z-50">
           <div className="bg-white w-full max-w-lg rounded-2xl p-6">
             <div className="flex items-center justify-between mb-6">
               <h2 className="text-2xl font-bold">
@@ -386,8 +381,8 @@ export function AdminCareers() {
               <button
                 onClick={() =>
                   isEditing
-                    ? updateCareer()
-                    : createCareer()
+                    ? handleUpdateCareer()
+                    : handleCreateCareer()
                 }
                 className="px-5 py-2 bg-blue-600 text-white rounded-lg"
               >

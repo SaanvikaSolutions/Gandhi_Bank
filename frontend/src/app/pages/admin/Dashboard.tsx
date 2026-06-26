@@ -12,9 +12,9 @@ import {
 } from "lucide-react";
 
 // Importing your services
-import { getAuctions } from "../services/auctionService";
-import { getContacts } from "../services/contactService";
-import { getDownloads } from "../services/downloadService";
+import { getAuctions } from "../../../services/auctionService";
+import { getContacts } from "../../../services/contactService";
+import { getDownloads } from "../../../services/downloadService";
 
 export function Dashboard() {
   const [counts, setCounts] = useState({
@@ -76,7 +76,7 @@ export function Dashboard() {
       {/* Header */}
       <div className="flex justify-between items-end">
         <div>
-          <h1 className="text-3xl font-extrabold text-slate-900 tracking-tight">Dashboard</h1>
+          <h1 className="text-3xl font-extrabold text-[#0A2342] tracking-tight">Dashboard</h1>
           <p className="text-slate-500 font-medium mt-1">Welcome back to Gandhi Bank Admin Panel</p>
         </div>
       </div>
@@ -90,7 +90,7 @@ export function Dashboard() {
               <div className="flex justify-between items-start">
                 <div>
                   <p className="text-slate-500 font-bold text-xs uppercase tracking-wider">{item.title}</p>
-                  <h2 className="text-4xl font-black text-slate-800 mt-2">{loading ? "..." : item.value}</h2>
+                  <h2 className="text-2xl sm:text-3xl md:text-4xl font-black text-slate-800 mt-2">{loading ? "..." : item.value}</h2>
                 </div>
                 <div className={`${item.bg} p-4 rounded-2xl`}>
                   <Icon className="w-6 h-6" />
@@ -118,7 +118,7 @@ export function Dashboard() {
               recentContacts.map((contact) => (
                 <div key={contact._id} className="p-5 flex justify-between items-center hover:bg-slate-50 transition-colors">
                   <div>
-                    <p className="font-bold text-slate-900">{contact.name}</p>
+                    <p className="font-bold text-[#0A2342]">{contact.name}</p>
                     <p className="text-xs text-slate-400 font-medium">{contact.subject}</p>
                   </div>
                   <div className="text-right">

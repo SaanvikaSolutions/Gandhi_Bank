@@ -1,5 +1,9 @@
 import { useEffect, useState } from "react";
-import API from "../services/api";
+import {
+  getApplications,
+  updateApplicationStatus,
+  deleteApplication,
+} from "../../../services/applicationService";
 import {
   Search,
   Eye,
@@ -22,9 +26,7 @@ export function Applicants() {
 
   const fetchApplicants = async () => {
     try {
-      const res = await API.get(
-        "/applications"
-      );
+      const res = await getApplications();
 
       setApplicants(
         res.data.data || []
@@ -45,10 +47,7 @@ export function Applicants() {
     status: string
   ) => {
     try {
-      await API.put(
-        `/applications/${id}/status`,
-        { status }
-      );
+      await updateApplicationStatus(id, status);
 
       fetchApplicants();
     } catch (error) {
@@ -67,9 +66,7 @@ export function Applicants() {
       return;
 
     try {
-      await API.delete(
-        `/applications/${id}`
-      );
+     await deleteApplication(id);
 
       fetchApplicants();
     } catch (error) {
@@ -292,7 +289,7 @@ export function Applicants() {
 
       {/* View Modal */}
       {selectedApplicant && (
-        <div className="fixed inset-0 bg-black/50 flex items-center justify-center z-50">
+        <div className="fixed inset-0 bg-[#0A2342]/50 flex items-center justify-center z-50">
 
           <div className="bg-white p-6 rounded-xl w-full max-w-lg">
 
@@ -397,7 +394,7 @@ export function Applicants() {
                   null
                 )
               }
-              className="mt-6 w-full bg-[#003366] text-white py-2 rounded-lg"
+              className="mt-6 w-full bg-[#0A2342] text-white py-2 rounded-lg"
             >
               Close
             </button>

@@ -1,10 +1,11 @@
 import { motion, useScroll, useTransform } from 'framer-motion'; // Use framer-motion for consistency
-import { Mail, Phone, MapPin, Clock } from 'lucide-react';
-import { useState } from 'react';
-import axios from 'axios';
+import { Mail, Phone, MapPin, Clock } from 'lucide-react';;
+import { createContact } from "../../services/contactService";
 import { NavLink } from "react-router-dom";
 import bannerbg from "../../assets/hero-banner-bg.jpg";
 import { Home, ChevronRight } from 'lucide-react'; // Icons for the breadcrumb
+import { useEffect, useState } from "react";
+import { getContactSettings } from "../../services/contactSettingsService";
 
 export function Contact() {
   const [formData, setFormData] = useState({
@@ -15,6 +16,32 @@ export function Contact() {
     message: '',
   });
 
+  const [contactSettings, setContactSettings] = useState({
+    officeAddress: "",
+    phone1: "",
+    phone2: "",
+    email: "",
+    workingHours: "",
+    googleMapEmbed: "",
+  });
+
+
+  const fetchContactSettings = async () => {
+    try {
+      const res = await getContactSettings();
+
+      if (res.data.success) {
+        setContactSettings(res.data.data);
+      }
+    } catch (err) {
+      console.error(err);
+    }
+  };
+
+  useEffect(() => {
+    fetchContactSettings();
+  }, []);
+
   // 1. IMPROVED PARALLAX LOGIC
   // This tracks the scroll of the page. 
   // As you scroll from 0 to 800px, the image will move 150px downward.
@@ -24,7 +51,7 @@ export function Contact() {
   const handleSubmit = async (e: React.FormEvent<HTMLFormElement>) => {
     e.preventDefault();
     try {
-      const response = await axios.post("http://localhost:5000/api/contact", formData);
+      const response = await createContact(formData);
       if (response.data.success) {
         alert("Message sent successfully!");
         setFormData({ name: "", email: "", phone: "", subject: "", message: "" });
@@ -35,9 +62,9 @@ export function Contact() {
   };
 
   return (
-    <div className="min-h-screen  bg-white">
+    <div className="min-h-screen">
       {/* BANNER SECTION */}
-      <section className="relative h-[400px] overflow-hidden">
+      <section className="relative h-[260px] md:h-[400px] overflow-hidden">
         {/* Image Layer */}
         <motion.img
           src={bannerbg}
@@ -50,11 +77,11 @@ export function Contact() {
         />
 
         {/* Overlay */}
-        <div className="absolute inset-0 bg-[#002e5b]/10" />
+        <div className="absolute inset-0" />
 
         {/* Content */}
         <div className="relative z-10 flex flex-col items-center justify-center h-full text-white">
-          <h1 className="text-5xl font-bold mb-4">
+          <h1 className="text-3xl sm:text-4xl md:text-5xl font-bold mb-4">
             Contact Us
           </h1>
 
@@ -76,7 +103,7 @@ export function Contact() {
       </section>
 
       {/* REST OF THE CONTENT */}
-      <section className="py-20 bg-gray-50">
+      <section className="py-12 md:py-20 bg-gray-50">
         <div className="max-w-7xl mx-auto px-4">
           <div className="grid grid-cols-1 lg:grid-cols-2 gap-12">
 
@@ -90,20 +117,67 @@ export function Contact() {
               <h2 className="text-3xl font-bold text-gray-900 mb-8">Get in Touch</h2>
               {/* Info Cards */}
               {[
-                { icon: MapPin, title: "Head Office", text: "Museum Road, Governorpet, Vijayawada-520002" },
-                { icon: Phone, title: "Phone", text: "0866-2433379 / 0866-2436365" },
-                { icon: Mail, title: "Email", text: "info@gandhibank.com" },
-                { icon: Clock, title: "Working Hours", text: "Mon-Fri: 10AM-4PM, Sat: 10AM-1PM" },
+                {
+                  icon: MapPin,
+                  title: "Head Office",
+                  text: contactSettings.officeAddress,
+                },
+                {
+                  icon: Phone,
+                  title: "Phone",
+                  text: `${contactSettings.phone1}${contactSettings.phone2 ? " / " + contactSettings.phone2 : ""}`,
+                },
+                {
+                  icon: Mail,
+                  title: "Email",
+                  text: contactSettings.email,
+                },
+                {
+                  icon: Clock,
+                  title: "Working Hours",
+                  text: contactSettings.workingHours,
+                },
               ].map((item, idx) => (
                 <div key={idx} className="flex items-start gap-4 bg-white p-6 rounded-xl shadow-sm border border-gray-100">
-                  <item.icon className="w-6 h-6 text-[#0066cc] flex-shrink-0 mt-1" />
+                  <item.icon className="w-6 h-6 text-[#C9A24B] flex-shrink-0 mt-1" />
                   <div>
                     <h3 className="font-semibold text-gray-900 mb-1">{item.title}</h3>
                     <p className="text-gray-600 whitespace-pre-line">{item.text}</p>
                   </div>
                 </div>
               ))}
+               {/* Google Map */}
+<motion.div
+  initial={{ opacity: 0, y: 30 }}
+  whileInView={{ opacity: 1, y: 0 }}
+  viewport={{ once: true }}
+  className="mt-8"
+>
+  <h3 className="text-2xl font-bold text-gray-900 mb-4">
+    Find Us on Map
+  </h3>
+
+  {contactSettings.googleMapEmbed ? (
+    <div className="overflow-hidden rounded-xl shadow-lg border border-gray-200">
+      <iframe
+        src={contactSettings.googleMapEmbed}
+        width="100%"
+        height="350"
+        style={{ border: 0 }}
+        loading="lazy"
+        allowFullScreen
+        referrerPolicy="no-referrer-when-downgrade"
+      />
+    </div>
+  ) : (
+    <div className="h-[350px] rounded-xl border border-dashed border-gray-300 flex items-center justify-center text-gray-400">
+      Google Map Not Available
+    </div>
+  )}
+</motion.div>
             </motion.div>
+            
+           
 
             {/* Contact Form */}
             <motion.div
@@ -128,13 +202,13 @@ export function Contact() {
                     value={formData.message}
                     onChange={(e) => setFormData({ ...formData, message: e.target.value })}
                     rows={4}
-                    className="w-full px-4 py-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-[#0066cc] outline-none transition-all"
+                    className="w-full px-4 py-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-[#C9A24B] outline-none transition-all"
                     required
                   />
                 </div>
                 <button
                   type="submit"
-                  className="w-full px-8 py-4 bg-[#0066cc] text-white rounded-lg font-semibold hover:bg-[#004d99] transform active:scale-[0.98] transition-all shadow-lg"
+                  className="w-full px-8 py-4 bg-[#C9A24B] text-white rounded-lg font-semibold hover:bg-[#123a63] transform active:scale-[0.98] transition-all shadow-lg"
                 >
                   Send Message
                 </button>
@@ -156,7 +230,7 @@ function Input({ label, type, value, onChange }: { label: string, type: string, 
         type={type}
         value={value}
         onChange={(e) => onChange(e.target.value)}
-        className="w-full px-4 py-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-[#0066cc] outline-none transition-all"
+        className="w-full px-4 py-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-[#C9A24B] outline-none transition-all"
         required
       />
     </div>

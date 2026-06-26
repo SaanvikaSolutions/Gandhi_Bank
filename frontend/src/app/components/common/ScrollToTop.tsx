@@ -29,7 +29,7 @@
 //       {isVisible && (
 //         <button
 //           onClick={scrollToTop}
-//           className="fixed bottom-8 right-8 w-12 h-12 bg-[#0066cc] hover:bg-[#003366] text-white rounded-full shadow-lg flex items-center justify-center transition-all duration-300 z-50"
+//           className="fixed bottom-8 right-8 w-12 h-12 bg-[#C9A24B] hover:bg-[#0A2342] text-white rounded-full shadow-lg flex items-center justify-center transition-all duration-300 z-50"
 //           aria-label="Scroll to top"
 //         >
 //           <ArrowUp className="w-6 h-6" />

@@ -5,26 +5,21 @@ const express = require(
 const router =
   express.Router();
 
-const upload = require(
-  "../middleware/upload"
-);
+const upload = require("../middleware/documentUpload");
 
 const {
   createDownload,
   getDownloads,
   deleteDownload,
-} = require(
-  "../controllers/downloadController"
-);
+} = require("../controllers/downloadController");
 
 const auth = require("../middleware/auth");
 const adminAuth = require("../middleware/adminAuth");
 
-
 router.post(
   "/",
-  auth, adminAuth,
-
+  auth,
+  adminAuth,
   upload.single("file"),
   createDownload
 );

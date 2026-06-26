@@ -1,5 +1,8 @@
 import { useEffect, useState } from "react";
-import API from "../services/api";
+import {
+  getContacts,
+  updateContactStatus,
+} from "../../../services/contactService";
 
 interface Contact {
   _id: string;
@@ -18,7 +21,7 @@ export function Contacts() {
 
   const fetchContacts = async () => {
     try {
-      const res = await API.get("/contact");
+      const res = await getContacts();
       setContacts(res.data.data);
     } catch (err) {
       console.error(err);
@@ -29,12 +32,12 @@ export function Contacts() {
     fetchContacts();
   }, []);
 
-  const updateStatus = async (id: string, status: string) => {
+  const updateStatus = async (
+    id: string,
+    status: string
+  ) => {
     try {
-      await API.put(
-        `/contact/${id}/status`,
-        { status }
-      );
+      await updateContactStatus(id, status);
       fetchContacts();
     } catch (err) {
       console.error(err);
@@ -124,8 +127,8 @@ export function Contacts() {
                           onClick={() => updateStatus(contact._id, "Completed")}
                           title="Mark as Completed"
                           className={`p-2 rounded-full border transition-all ${contact.status === "Completed"
-                              ? "bg-green-500 border-green-500 text-white shadow-lg shadow-green-100"
-                              : "bg-white border-gray-200 text-gray-400 hover:border-green-500 hover:text-green-500"
+                            ? "bg-green-500 border-green-500 text-white shadow-lg shadow-green-100"
+                            : "bg-white border-gray-200 text-gray-400 hover:border-green-500 hover:text-green-500"
                             }`}
                         >
                           <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
@@ -138,8 +141,8 @@ export function Contacts() {
                           onClick={() => updateStatus(contact._id, "Pending")}
                           title="Mark as Pending"
                           className={`p-2 rounded-full border transition-all ${contact.status === "Pending"
-                              ? "bg-red-500 border-red-500 text-white shadow-lg shadow-red-100"
-                              : "bg-white border-gray-200 text-gray-400 hover:border-red-500 hover:text-red-500"
+                            ? "bg-red-500 border-red-500 text-white shadow-lg shadow-red-100"
+                            : "bg-white border-gray-200 text-gray-400 hover:border-red-500 hover:text-red-500"
                             }`}
                         >
                           <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
@@ -157,7 +160,7 @@ export function Contacts() {
                 ))
               ) : (
                 <tr>
-                  <td colSpan={5} className="px-6 py-20 text-center">
+                  <td colSpan={5} className="px-6 py-12 md:py-20 text-center">
                     <div className="flex flex-col items-center justify-center text-gray-400">
                       <svg className="w-12 h-12 mb-3 opacity-20" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                         <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M20 13V6a2 2 0 00-2-2H6a2 2 0 00-2 2v7m16 0v5a2 2 0 01-2 2H6a2 2 0 01-2-2v-5m16 0h-2.586a1 1 0 00-.707.293l-2.414 2.414a1 1 0 01-.707.293h-3.172a1 1 0 01-.707-.293l-2.414-2.414A1 1 0 006.586 13H4" />

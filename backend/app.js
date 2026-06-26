@@ -93,6 +93,61 @@ app.use(
   require("./routes/applicationRoutes")
 );
 
+
+app.use("/api/contact-settings", require("./routes/contactSettingsRoutes"));
+
+app.use(
+  "/api/history",
+  require("./routes/historyRoutes")
+);
+
+app.use(
+  "/api/management",
+  require("./routes/managementRoutes")
+);
+
+app.use(
+  "/api/media",
+  require("./routes/mediaRoutes")
+);
+
+app.use(
+  "/api/loan-categories",
+  require("./routes/loanCategoryRoutes")
+);
+
+app.use(
+  "/api/loans",
+  require("./routes/loanRoutes")
+);
+
+app.use(
+  "/api/service-categories",
+  require("./routes/serviceCategoryRoutes")
+);
+
+app.use(
+  "/api/service-pages",
+  require("./routes/servicePageRoutes")
+);
+
+app.use(
+  "/api/hero-banners",
+  require("./routes/heroBannerRoutes")
+);
+
+app.use(
+  "/api/interest-rates",
+  require("./routes/interestRateRoutes")
+);
+
+///////////////   About Routes   ///////////////
+///////////////   About Routes   ///////////////
+app.use(
+  "/api/about", 
+  require("./routes/about/aboutRoutes") // CORRECT: links to the parent router
+);
+
 // ================================
 // 404 Handler
 // ================================

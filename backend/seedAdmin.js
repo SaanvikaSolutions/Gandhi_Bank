@@ -10,13 +10,13 @@ mongoose.connect(process.env.MONGO_URI);
 
 async function seed() {
   const hash = await bcrypt.hash(
-    "Admin@123",
+    "Admin@1234",
     10
   );
 
   await Admin.create({
     name: "Super Admin",
-    email: "admin@gandhibank.com",
+    email: "admin2@gandhibank.com",
     password: hash,
   });
 

@@ -1,7 +1,7 @@
 import { useEffect, useState } from "react";
 import { ChevronDown, ChevronUp } from "lucide-react";
 
-export default function ScrollButton() {
+export default function ScrollButton({ isMenuOpen = false }) {
   const [showTop, setShowTop] = useState(false);
 
   useEffect(() => {
@@ -29,6 +29,7 @@ export default function ScrollButton() {
       });
     }
   };
+  if (isMenuOpen) return null;
 
   return (
     <>
@@ -42,14 +43,14 @@ export default function ScrollButton() {
             height: 56px;
             border: none;
             border-radius: 50%;
-            background: #0d4f9f;
+            background: #13386b;
             color: white;
             cursor: pointer;
             z-index: 9999;
             display: flex;
             align-items: center;
             justify-content: center;
-            box-shadow: 0 8px 25px rgba(0,0,0,0.2);
+            box-shadow: 0 8px 25px rgba(10, 35, 66, 0.30);
             transition: all 0.3s ease;
           }
 

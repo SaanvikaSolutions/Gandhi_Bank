@@ -2,23 +2,23 @@
 
 :root {
   --font-size: 16px;
-  --background: #ffffff;
-  --foreground: oklch(0.145 0 0);
+  --background: #f5f7fa;
+  --foreground: #15243d;
   --card: #ffffff;
-  --card-foreground: oklch(0.145 0 0);
+  --card-foreground: #15243d;
   --popover: oklch(1 0 0);
-  --popover-foreground: oklch(0.145 0 0);
-  --primary: #030213;
+  --popover-foreground: #15243d;
+  --primary: #0A2342;
   --primary-foreground: oklch(1 0 0);
   --secondary: oklch(0.95 0.0058 264.53);
-  --secondary-foreground: #030213;
+  --secondary-foreground: #0A2342;
   --muted: #ececf0;
-  --muted-foreground: #717182;
+  --muted-foreground: #5b6573;
   --accent: #e9ebef;
-  --accent-foreground: #030213;
+  --accent-foreground: #0A2342;
   --destructive: #d4183d;
   --destructive-foreground: #ffffff;
-  --border: rgba(0, 0, 0, 0.1);
+  --border: rgba(10, 35, 66, 0.12);
   --input: transparent;
   --input-background: #f3f3f5;
   --switch-background: #cbced4;
@@ -32,8 +32,8 @@
   --chart-5: oklch(0.769 0.188 70.08);
   --radius: 0.625rem;
   --sidebar: oklch(0.985 0 0);
-  --sidebar-foreground: oklch(0.145 0 0);
-  --sidebar-primary: #030213;
+  --sidebar-foreground: #15243d;
+  --sidebar-primary: #0A2342;
   --sidebar-primary-foreground: oklch(0.985 0 0);
   --sidebar-accent: oklch(0.97 0 0);
   --sidebar-accent-foreground: oklch(0.205 0 0);
@@ -125,7 +125,42 @@
   }
 
   body {
-    @apply bg-background text-foreground;
+    @apply text-foreground;
+    position: relative;
+    background-color: #f3f1ea;
+    min-height: 100vh;
+  }
+
+  /* Premium, professional backdrop: a soft brand-color mesh gradient that
+     slowly drifts, with a faint grid texture for depth. Sits behind all
+     content (z-index: -1) and stays fixed while scrolling. White cards
+     lift cleanly off it. */
+  body::before {
+    content: "";
+    position: fixed;
+    inset: 0;
+    z-index: -2;
+    background-color: #f6f4ee;
+    background-image:
+      radial-gradient(60% 50% at 12% 6%, rgba(10, 35, 66, 0.05), transparent 70%),
+      radial-gradient(55% 45% at 92% 4%, rgba(201, 162, 75, 0.06), transparent 70%),
+      linear-gradient(180deg, #f8f6f0 0%, #f3f0e8 100%);
+    background-repeat: no-repeat;
+  }
+
+  /* Whisper-fine grid texture for a hint of structure (very low contrast). */
+  body::after {
+    content: "";
+    position: fixed;
+    inset: 0;
+    z-index: -1;
+    pointer-events: none;
+    background-image:
+      linear-gradient(to right, rgba(10, 35, 66, 0.018) 1px, transparent 1px),
+      linear-gradient(to bottom, rgba(10, 35, 66, 0.018) 1px, transparent 1px);
+    background-size: 56px 56px;
+    -webkit-mask-image: radial-gradient(ellipse 75% 65% at 50% 25%, #000 30%, transparent 100%);
+            mask-image: radial-gradient(ellipse 75% 65% at 50% 25%, #000 30%, transparent 100%);
   }
 
   /**
@@ -135,6 +170,56 @@
 
   html {
     font-size: var(--font-size);
+    scroll-behavior: smooth;
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+    text-rendering: optimizeLegibility;
+  }
+
+  /* Professional, consistent focus ring for keyboard users (a11y). */
+  *:focus-visible {
+    outline: 2px solid #C9A24B;
+    outline-offset: 2px;
+    border-radius: 3px;
+  }
+
+  /* Branded, slim scrollbar for a polished, modern feel. */
+  * {
+    scrollbar-width: thin;
+    scrollbar-color: #C9A24B transparent;
+  }
+  ::-webkit-scrollbar {
+    width: 10px;
+    height: 10px;
+  }
+  ::-webkit-scrollbar-track {
+    background: transparent;
+  }
+  ::-webkit-scrollbar-thumb {
+    background: linear-gradient(180deg, #C9A24B, #0A2342);
+    border-radius: 999px;
+    border: 2px solid transparent;
+    background-clip: padding-box;
+  }
+  ::-webkit-scrollbar-thumb:hover {
+    background: #0A2342;
+    background-clip: padding-box;
+  }
+
+  /* Refined text selection in brand colors. */
+  ::selection {
+    background: rgba(201, 162, 75, 0.30);
+    color: #0A2342;
+  }
+
+  /* Slightly tighter heading tracking for a more corporate, polished look. */
+  h1, h2, h3, h4 {
+    letter-spacing: -0.01em;
+  }
+
+  /* Images never overflow their containers. */
+  img {
+    max-width: 100%;
   }
 
   h1 {

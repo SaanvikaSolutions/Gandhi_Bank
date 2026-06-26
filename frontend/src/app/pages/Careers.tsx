@@ -1,13 +1,17 @@
-import { motion } from "framer-motion";
+import { motion, useScroll, useTransform } from "framer-motion";
 import {
   Briefcase,
   MapPin,
   Users,
   X,
   Upload,
+  ChevronRight,
 } from "lucide-react";
 import { useEffect, useState } from "react";
-import API from "./services/api";
+import { NavLink } from "react-router-dom";
+import { getCareers } from "../../services/careerService";
+import { createApplication } from "../../services/applicationService";
+import bannerbg from "../../assets/hero-banner-bg.jpg";
 
 interface Career {
   _id: string;
@@ -38,13 +42,16 @@ export function Careers() {
   const [documents, setDocuments] =
     useState<FileList | null>(null);
 
+  const { scrollY } = useScroll();
+  const y = useTransform(scrollY, (value) => value * 0.3);
+
   useEffect(() => {
     fetchCareers();
   }, []);
 
   const fetchCareers = async () => {
     try {
-      const res = await API.get("/careers");
+     const res = await getCareers();
 
       setOpenings(
         (res.data.data || []).filter(
@@ -128,16 +135,7 @@ export function Careers() {
         );
       }
 
-      await API.post(
-        "/applications",
-        formData,
-        {
-          headers: {
-            "Content-Type":
-              "multipart/form-data",
-          },
-        }
-      );
+      await createApplication(formData);
 
       alert(
         "Application submitted successfully"
@@ -156,9 +154,21 @@ export function Careers() {
   return (
     <div className="min-h-screen">
       {/* Hero Section */}
-      <section className="relative h-[250px] flex items-center justify-center bg-gradient-to-r from-[#003366] to-[#0066cc]">
-        <div className="relative z-10 text-center text-white px-4">
-          <Briefcase className="w-16 h-16 mx-auto mb-6" />
+      <section className="relative h-[260px] md:h-[400px] overflow-hidden">
+        {/* Background */}
+        <motion.img
+          src={bannerbg}
+          alt="Careers Banner"
+          style={{ y }}
+          className="absolute inset-0 w-full h-[200%] object-cover"
+        />
+
+        {/* Dark Overlay */}
+        {/* <div className="absolute inset-0 bg-[#0A2342]/40 bg-gradient-to-r from-[#0A2342]/70 via-[#0A2342]/40 to-transparent" /> */}
+
+        {/* Content */}
+        <div className="relative z-10 text-center text-white px-4 flex flex-col items-center justify-center h-full">
+          <Briefcase className="w-16 h-16 mx-auto mb-6 text-[#C9A24B]" />
 
           <motion.h1
             initial={{
@@ -169,7 +179,7 @@ export function Careers() {
               opacity: 1,
               y: 0,
             }}
-            className="text-5xl font-bold mb-4"
+            className="text-3xl sm:text-4xl md:text-5xl font-bold mb-4"
           >
             Careers
           </motion.h1>
@@ -190,11 +200,24 @@ export function Careers() {
           >
             Join our team and grow with us
           </motion.p>
+
+          <div className="mt-4 flex items-center justify-center gap-2 text-white/80">
+            <NavLink
+              to="/"
+              className="hover:text-yellow-400 transition"
+            >
+              Home
+            </NavLink>
+
+            <ChevronRight size={16} />
+
+            <span className="text-yellow-400">Careers</span>
+          </div>
         </div>
       </section>
 
       {/* Jobs */}
-      <section className="py-20">
+      <section className="py-12 md:py-20">
         <div className="max-w-7xl mx-auto px-4">
 
           <h2 className="text-3xl font-bold text-gray-900 mb-12 text-center">
@@ -234,14 +257,14 @@ export function Careers() {
                   <div className="space-y-3 text-gray-600">
 
                     <div className="flex items-center gap-2">
-                      <MapPin className="w-5 h-5 text-[#0066cc]" />
+                      <MapPin className="w-5 h-5 text-[#C9A24B]" />
                       <span>
                         {job.location}
                       </span>
                     </div>
 
                     <div className="flex items-center gap-2">
-                      <Users className="w-5 h-5 text-[#0066cc]" />
+                      <Users className="w-5 h-5 text-[#C9A24B]" />
                       <span>
                         {job.experience}
                       </span>
@@ -254,7 +277,7 @@ export function Careers() {
                       setSelectedJob(job);
                       setShowModal(true);
                     }}
-                    className="mt-6 w-full px-6 py-3 bg-[#0066cc] text-white rounded-lg font-semibold hover:bg-[#003366]"
+                    className="mt-6 w-full px-6 py-3 bg-[#C9A24B] text-white rounded-lg font-semibold hover:bg-[#0A2342]"
                   >
                     Apply Now
                   </button>
@@ -267,7 +290,7 @@ export function Careers() {
 
       {/* Modal */}
       {showModal && (
-        <div className="fixed inset-0 z-50 bg-black/60 flex items-center justify-center p-4">
+        <div className="fixed inset-0 z-50 bg-[#0A2342]/60 flex items-center justify-center p-4">
 
           <div className="bg-white rounded-2xl w-full max-w-2xl p-6 relative max-h-[90vh] overflow-y-auto">
 
@@ -285,7 +308,7 @@ export function Careers() {
               Apply for Position
             </h2>
 
-            <p className="text-[#0066cc] font-semibold mb-6">
+            <p className="text-[#C9A24B] font-semibold mb-6">
               {selectedJob?.position}
             </p>
 
@@ -366,7 +389,7 @@ export function Careers() {
 
             <button
               onClick={handleApply}
-              className="mt-6 w-full bg-[#0066cc] text-white py-3 rounded-lg font-semibold hover:bg-[#003366]"
+              className="mt-6 w-full bg-[#C9A24B] text-white py-3 rounded-lg font-semibold hover:bg-[#0A2342]"
             >
               <div className="flex items-center justify-center gap-2">
                 <Upload size={18} />

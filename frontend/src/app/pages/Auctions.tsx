@@ -1,7 +1,7 @@
 import { useEffect, useState } from "react";
 import { NavLink } from "react-router-dom";
-import { Gavel, Calendar, MapPin, ChevronRight  } from "lucide-react";
-import API from "./services/api";
+import { Gavel, Calendar, MapPin, ChevronRight } from "lucide-react";
+import { getAuctions } from "../../services/auctionService";
 import { motion, useScroll, useTransform } from 'framer-motion';
 
 
@@ -21,16 +21,11 @@ export function Auctions() {
 
   const fetchAuctions = async () => {
     try {
-      const res = await API.get("/auctions");
+      const res = await getAuctions();
 
-      setAuctions(
-        res.data.data || res.data
-      );
+      setAuctions(res.data.data || res.data);
     } catch (error) {
-      console.error(
-        "Error fetching auctions:",
-        error
-      );
+      console.error("Error fetching auctions:", error);
     } finally {
       setLoading(false);
     }
@@ -39,7 +34,7 @@ export function Auctions() {
   return (
     <div className="min-h-screen">
       {/* Hero Section */}
-      <section className="relative h-[400px] overflow-hidden ">
+      <section className="relative h-[260px] md:h-[400px] overflow-hidden ">
 
         {/* Background */}
         <motion.img
@@ -50,7 +45,7 @@ export function Auctions() {
         />
 
         {/* Dark Overlay */}
-        <div className="absolute inset-0 bg-[#003366]/10" />
+        <div className="absolute inset-0" />
 
         {/* Content */}
         <div className="relative z-10 flex flex-col items-center justify-center h-full text-white">
@@ -60,7 +55,7 @@ export function Auctions() {
           <motion.h1
             initial={{ opacity: 0, y: 20 }}
             animate={{ opacity: 1, y: 0 }}
-            className="text-5xl font-bold mb-4"
+            className="text-3xl sm:text-4xl md:text-5xl font-bold mb-4"
           >
             Auctions
           </motion.h1>
@@ -91,16 +86,16 @@ export function Auctions() {
       </section>
 
       {/* Auction List */}
-      <section className="py-20">
+      <section className="py-12 md:py-20">
         <div className="max-w-7xl mx-auto px-4">
           {loading ? (
-            <div className="text-center py-20">
+            <div className="text-center py-12 md:py-20">
               <h4>
                 Loading Auctions...
               </h4>
             </div>
           ) : auctions.length === 0 ? (
-            <div className="text-center py-20">
+            <div className="text-center py-12 md:py-20">
               <h4>
                 No Auctions Available
               </h4>
@@ -131,7 +126,7 @@ export function Auctions() {
                     }}
                     className="bg-white rounded-xl shadow-lg overflow-hidden hover:shadow-2xl hover:-translate-y-1 transition-all duration-300"
                   >
-                    <div className="bg-gradient-to-r from-[#003366] to-[#0066cc] p-6 text-white">
+                    <div className="bg-gradient-to-r from-[#0A2342] to-[#C9A24B] p-6 text-white">
                       <div className="flex justify-between items-start">
                         <div>
                           <h3 className="text-xl font-bold mb-2">
@@ -150,7 +145,7 @@ export function Auctions() {
                               ? "bg-gray-500 text-white"
                               : auction.status === "Cancelled"
                                 ? "bg-red-500 text-white"
-                                : "bg-yellow-400 text-black"
+                                : "bg-yellow-400 text-[#0A2342]"
                             }`}
                         >
                           {auction.status}
@@ -159,7 +154,7 @@ export function Auctions() {
                     </div>
                     <div className="p-6 space-y-3">
                       <div className="flex items-center gap-2 text-gray-700">
-                        <Calendar className="w-5 h-5 text-[#0066cc]" />
+                        <Calendar className="w-5 h-5 text-[#C9A24B]" />
 
                         <span className="text-sm">
                           Auction Date:{" "}
@@ -172,7 +167,7 @@ export function Auctions() {
                       </div>
 
                       <div className="flex items-start gap-2 text-gray-700">
-                        <MapPin className="w-5 h-5 text-[#0066cc] flex-shrink-0 mt-0.5" />
+                        <MapPin className="w-5 h-5 text-[#C9A24B] flex-shrink-0 mt-0.5" />
 
                         <span className="text-sm">
                           {
@@ -190,7 +185,7 @@ export function Auctions() {
                           Reserve Price
                         </p>
 
-                        <p className="text-2xl font-bold text-[#0066cc]">
+                        <p className="text-2xl font-bold text-[#C9A24B]">
                           ₹
                           {Number(
                             auction.reservePrice
@@ -208,7 +203,7 @@ export function Auctions() {
                         </p>
                       )}
 
-                      <button className="w-full px-6 py-3 bg-[#0066cc] text-white rounded-lg font-semibold hover:bg-[#003366] transition-colors">
+                      <button className="w-full px-6 py-3 bg-[#C9A24B] text-white rounded-lg font-semibold hover:bg-[#0A2342] transition-colors">
                         View Details
                       </button>
                     </div>

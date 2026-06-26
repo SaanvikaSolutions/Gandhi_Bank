@@ -3,12 +3,16 @@ import {
   Download,
   FileText,
   Search,
+  ChevronRight,
 } from "lucide-react";
 import {
   useEffect,
   useState,
 } from "react";
-import API from "./services/api";
+import { NavLink } from "react-router-dom";
+import { useScroll, useTransform } from "framer-motion";
+import API from "../../api/api";
+import bannerbg from "../../assets/hero-banner-bg.jpg";
 
 export function Downloads() {
   const [searchTerm, setSearchTerm] =
@@ -19,6 +23,9 @@ export function Downloads() {
 
   const [loading, setLoading] =
     useState(true);
+
+  const { scrollY } = useScroll();
+  const y = useTransform(scrollY, (value) => value * 0.3);
 
   useEffect(() => {
     fetchDownloads();
@@ -54,9 +61,21 @@ export function Downloads() {
   return (
     <div className="min-h-screen">
       {/* Hero Section */}
-      <section className="relative h-[250px] flex items-center justify-center bg-gradient-to-r from-[#003366] to-[#0066cc]">
-        <div className="relative z-10 text-center text-white px-4">
-          <Download className="w-16 h-16 mx-auto mb-6" />
+      <section className="relative h-[260px] md:h-[400px] overflow-hidden">
+        {/* Background */}
+        <motion.img
+          src={bannerbg}
+          alt="Downloads Banner"
+          style={{ y }}
+          className="absolute inset-0 w-full h-[200%] object-cover"
+        />
+
+        {/* Dark Overlay */}
+        {/* <div className="absolute inset-0 bg-[#0A2342]/40 bg-gradient-to-r from-[#0A2342]/70 via-[#0A2342]/40 to-transparent" /> */}
+
+        {/* Content */}
+        <div className="relative z-10 flex flex-col items-center justify-center h-full text-white">
+          <Download className="w-16 h-16 mx-auto mb-6 text-[#C9A24B]" />
 
           <motion.h1
             initial={{
@@ -67,7 +86,7 @@ export function Downloads() {
               opacity: 1,
               y: 0,
             }}
-            className="text-5xl font-bold mb-4"
+            className="text-3xl sm:text-4xl md:text-5xl font-bold mb-4"
           >
             Downloads
           </motion.h1>
@@ -86,14 +105,26 @@ export function Downloads() {
             }}
             className="text-xl"
           >
-            Forms, reports and
-            important documents
+            Forms, reports and important documents
           </motion.p>
+
+          <div className="mt-4 flex items-center justify-center gap-2 text-white/80">
+            <NavLink
+              to="/"
+              className="hover:text-yellow-400 transition"
+            >
+              Home
+            </NavLink>
+
+            <ChevronRight size={16} />
+
+            <span className="text-yellow-400">Downloads</span>
+          </div>
         </div>
       </section>
 
       {/* Downloads Section */}
-      <section className="py-20">
+      <section className="py-12 md:py-20">
         <div className="max-w-7xl mx-auto px-4">
 
           {/* Search */}
@@ -110,13 +141,13 @@ export function Downloads() {
                     e.target.value
                   )
                 }
-                className="w-full pl-12 pr-4 py-4 border border-gray-300 rounded-lg focus:ring-2 focus:ring-[#0066cc] focus:border-transparent"
+                className="w-full pl-12 pr-4 py-4 border border-gray-300 rounded-lg focus:ring-2 focus:ring-[#C9A24B] focus:border-transparent"
               />
             </div>
           </div>
 
           {loading ? (
-            <div className="text-center py-20">
+            <div className="text-center py-12 md:py-20">
               <h4>
                 Loading Documents...
               </h4>
@@ -178,11 +209,11 @@ export function Downloads() {
                       </div>
 
                       <a
-                        href={`http://localhost:5000${file.fileUrl}`}
+                        href={file.fileUrl && file.fileUrl.startsWith("http") ? file.fileUrl : `http://localhost:5000${file.fileUrl}`}
                         target="_blank"
                         rel="noreferrer"
                         download
-                        className="mt-4 w-full px-4 py-2 bg-[#0066cc] text-white rounded-lg font-semibold hover:bg-[#003366] transition-colors flex items-center justify-center gap-2"
+                        className="mt-4 w-full px-4 py-2 bg-[#C9A24B] text-white rounded-lg font-semibold hover:bg-[#0A2342] transition-colors flex items-center justify-center gap-2"
                       >
                         <Download className="w-4 h-4" />
                         Download

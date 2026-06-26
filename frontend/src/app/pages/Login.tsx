@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { loginUser } from "./services/authService";
+import { loginUser } from "../../services/authService";
 import { useNavigate } from "react-router-dom";
 import { Lock, Mail, ShieldCheck, Eye, EyeOff, ArrowRight, Loader2 } from "lucide-react";
 
@@ -37,10 +37,10 @@ export default function AdminLogin() {
       <div className="relative z-10 w-full max-w-md">
         {/* Logo Section */}
         <div className="flex flex-col items-center mb-8">
-          <div className="w-16 h-16 bg-slate-900 rounded-2xl flex items-center justify-center shadow-xl shadow-slate-200 mb-4">
+          <div className="w-16 h-16 bg-[#0A2342] rounded-2xl flex items-center justify-center shadow-xl shadow-slate-200 mb-4">
             <ShieldCheck className="text-white w-8 h-8" />
           </div>
-          <h1 className="text-2xl font-bold text-slate-900 tracking-tight">Gandhi Bank</h1>
+          <h1 className="text-2xl font-bold text-[#0A2342] tracking-tight">Gandhi Bank</h1>
           <span className="text-xs font-semibold text-slate-400 uppercase tracking-[0.2em] mt-1">
             Admin Management Portal
           </span>
@@ -58,13 +58,13 @@ export default function AdminLogin() {
             <div className="space-y-2">
               <label className="text-xs font-bold text-slate-700 uppercase ml-1">Work Email</label>
               <div className="relative group">
-                <div className="absolute inset-y-0 left-0 pl-4 flex items-center pointer-events-none text-slate-400 group-focus-within:text-slate-900 transition-colors">
+                <div className="absolute inset-y-0 left-0 pl-4 flex items-center pointer-events-none text-slate-400 group-focus-within:text-[#0A2342] transition-colors">
                   <Mail size={18} />
                 </div>
                 <input
                   type="email"
                   required
-                  className="block w-full pl-11 pr-4 py-3.5 bg-slate-50 border border-slate-200 rounded-2xl text-slate-900 text-sm placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-slate-900/5 focus:border-slate-900 transition-all"
+                  className="block w-full pl-11 pr-4 py-3.5 bg-slate-50 border border-slate-200 rounded-2xl text-[#0A2342] text-sm placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-[#0A2342]/5 focus:border-[#0A2342] transition-all"
                   placeholder="admin@gandhibank.com"
                   value={email}
                   onChange={(e) => setEmail(e.target.value)}
@@ -76,16 +76,16 @@ export default function AdminLogin() {
             <div className="space-y-2">
               <div className="flex justify-between items-center ml-1">
                 <label className="text-xs font-bold text-slate-700 uppercase">Security Password</label>
-                <a href="#" className="text-xs font-semibold text-slate-400 hover:text-slate-900 transition-colors">Reset</a>
+                <a href="#" className="text-xs font-semibold text-slate-400 hover:text-[#0A2342] transition-colors">Reset</a>
               </div>
               <div className="relative group">
-                <div className="absolute inset-y-0 left-0 pl-4 flex items-center pointer-events-none text-slate-400 group-focus-within:text-slate-900 transition-colors">
+                <div className="absolute inset-y-0 left-0 pl-4 flex items-center pointer-events-none text-slate-400 group-focus-within:text-[#0A2342] transition-colors">
                   <Lock size={18} />
                 </div>
                 <input
                   type={showPassword ? "text" : "password"}
                   required
-                  className="block w-full pl-11 pr-12 py-3.5 bg-slate-50 border border-slate-200 rounded-2xl text-slate-900 text-sm placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-slate-900/5 focus:border-slate-900 transition-all"
+                  className="block w-full pl-11 pr-12 py-3.5 bg-slate-50 border border-slate-200 rounded-2xl text-[#0A2342] text-sm placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-[#0A2342]/5 focus:border-[#0A2342] transition-all"
                   placeholder="••••••••"
                   value={password}
                   onChange={(e) => setPassword(e.target.value)}
@@ -93,7 +93,7 @@ export default function AdminLogin() {
                 <button
                   type="button"
                   onClick={() => setShowPassword(!showPassword)}
-                  className="absolute inset-y-0 right-0 pr-4 flex items-center text-slate-400 hover:text-slate-900 transition-colors"
+                  className="absolute inset-y-0 right-0 pr-4 flex items-center text-slate-400 hover:text-[#0A2342] transition-colors"
                 >
                   {showPassword ? <EyeOff size={18} /> : <Eye size={18} />}
                 </button>
@@ -103,7 +103,7 @@ export default function AdminLogin() {
             {/* Submit Button */}
             <button
               disabled={loading}
-              className="w-full bg-slate-900 hover:bg-slate-800 disabled:bg-slate-400 text-white font-bold py-4 rounded-2xl shadow-lg shadow-slate-200 transition-all flex items-center justify-center gap-2 group"
+              className="w-full bg-[#0A2342] hover:bg-slate-800 disabled:bg-slate-400 text-white font-bold py-4 rounded-2xl shadow-lg shadow-slate-200 transition-all flex items-center justify-center gap-2 group"
             >
               {loading ? (
                 <Loader2 className="w-5 h-5 animate-spin" />
