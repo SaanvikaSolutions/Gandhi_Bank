@@ -75,6 +75,17 @@ app.use(
   require("./routes/downloadRoutes")
 );
 
+app.use(
+  "/api/auditors-reports",
+  require("./routes/auditorsReportRoutes")
+);
+
+app.use(
+  "/api/annual-reports",
+  require("./routes/annualReportRoutes")
+);
+
+
 
 app.use(
   "/api/contact",

@@ -100,6 +100,8 @@ import { Contacts } from "./pages/admin/Contacts";
 import { AdminCareers } from "./pages/admin/Careers";
 import { Applicants } from "./pages/admin/Applicants";
 import { AdminDownloads } from "./pages/admin/Downloads";
+import { AdminAuditorsReports } from "./pages/admin/AuditorsReports";
+import { AdminAnnualReports } from "./pages/admin/AnnualReports";
 import { Settings } from "./pages/admin/Settings";
 
 import { ContactSettings } from "./pages/admin/ContactSettings";
@@ -189,6 +191,14 @@ export const router = createBrowserRouter([
       {
         path: "media",
         Component: AdminMedia,
+      },
+      {
+        path: "auditors-reports",
+        Component: AdminAuditorsReports,
+      },
+      {
+        path: "annual-reports",
+        Component: AdminAnnualReports,
       },
       // ==========================
       // LOANS MANAGEMENT

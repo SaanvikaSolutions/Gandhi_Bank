@@ -15,6 +15,7 @@ import {
   FileText, // Added for Loan Management
   Image, // Added for Hero Banner
   Percent, // Added for Interest Rates
+  ShieldCheck,
 } from "lucide-react";
 
 import { NavLink } from "react-router-dom";
@@ -50,6 +51,16 @@ const menuItems = [
     title: "Media Management",
     icon: Film,
     path: "/admin/media",
+  },
+  {
+    title: "Auditors Reports",
+    icon: ShieldCheck,
+    path: "/admin/auditors-reports",
+  },
+  {
+    title: "Annual Reports",
+    icon: FileText,
+    path: "/admin/annual-reports",
   },
   // --- Loan Management Section ---
   {

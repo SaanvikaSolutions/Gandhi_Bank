@@ -27,17 +27,25 @@ export function Home() {
   // Fetch dynamic Hero Banners
   useEffect(() => {
     const fetchSlides = async () => {
-      try {
-        const res = await getHeroBanners();
-        setHeroSlides(res.data.data || []);
-      } catch (err) {
-        console.error("Failed to load hero slides:", err);
-      } finally {
-        setLoading(false);
-      }
-    };
+  try {
+    const res = await getHeroBanners();
+
+    console.log("API Response:", res.data);
+    console.log("Slides:", res.data.data);
+
+    setHeroSlides(res.data.data || []);
+  } catch (err) {
+    console.error("Failed to load hero slides:", err);
+  } finally {
+    setLoading(false);
+  }
+};
     fetchSlides();
   }, []);
+
+  useEffect(() => {
+  console.log("heroSlides:", heroSlides);
+}, [heroSlides]);
 
   // 1. IMAGE PRELOADING TO PREVENT LAG
   useEffect(() => {
