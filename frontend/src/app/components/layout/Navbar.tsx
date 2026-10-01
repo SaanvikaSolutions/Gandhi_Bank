@@ -1,6 +1,6 @@
-import { useState, useEffect } from 'react';
-import { Link, useLocation } from 'react-router-dom';
-import { Menu, X, ChevronDown, Phone, Search, MapPin, ArrowRight, Home, Info, Landmark, Briefcase, Download, Gavel, Mail,FileText } from 'lucide-react';
+import { useState, useEffect, useMemo } from 'react';
+import { Link, useLocation, useNavigate } from 'react-router-dom';
+import { Menu, X, ChevronDown, Phone, Search, MapPin, ArrowRight, Home, Info, Landmark, Briefcase, Download, Gavel, Mail,FileText, Globe } from 'lucide-react';
 import logo from "../../../assets/banklogo.jpeg";
 import { getCategoryTree } from "../../../services/loanCategoryService";
 import { getCategoryTree as getServicesTree } from "../../../services/serviceCategoryService";
@@ -17,10 +17,87 @@ export function Navbar({ isOpen, setIsOpen }: NavbarProps) {
   const [activeSubDropdown, setActiveSubDropdown] = useState<string | null>(null);
   const [activeMobileCategory, setActiveMobileCategory] = useState<string | null>(null);
   const location = useLocation();
+  const navigate = useNavigate();
   const [searchQuery, setSearchQuery] = useState('');
   const [showMobileSearch, setShowMobileSearch] = useState(false);
   const [dynamicLoans, setDynamicLoans] = useState<any[]>([]);
   const [dynamicServices, setDynamicServices] = useState<any[]>([]);
+
+  const [activeSearchIndex, setActiveSearchIndex] = useState<number>(-1);
+  const [showSearchDropdown, setShowSearchDropdown] = useState<boolean>(false);
+  const [selectedLanguage, setSelectedLanguage] = useState<string>('English');
+  const [showLanguageDropdown, setShowLanguageDropdown] = useState<boolean>(false);
+
+  const languages = useMemo(() => [
+    { name: 'English', code: 'en', label: 'English' },
+    { name: 'Telugu', code: 'te', label: 'తెలుగు' },
+    { name: 'Hindi', code: 'hi', label: 'हिन्दी' },
+    { name: 'Tamil', code: 'ta', label: 'தமிழ்' },
+    { name: 'Kannada', code: 'kn', label: 'ಕನ್ನಡ' },
+  ], []);
+
+  // Load Google Translate script dynamically
+  useEffect(() => {
+    if (!document.getElementById('google-translate-script')) {
+      const script = document.createElement('script');
+      script.id = 'google-translate-script';
+      script.type = 'text/javascript';
+      script.src = 'https://translate.google.com/translate_a/element.js?cb=googleTranslateElementInit';
+      document.body.appendChild(script);
+
+      (window as any).googleTranslateElementInit = () => {
+        new (window as any).google.translate.TranslateElement({
+          pageLanguage: 'en',
+          autoDisplay: false,
+          includedLanguages: 'en,te,hi,ta,kn',
+        }, 'google_translate_element');
+      };
+    }
+
+    const savedLangCode = localStorage.getItem('google_translate_lang') || 'en';
+    const savedLang = languages.find(l => l.code === savedLangCode);
+    if (savedLang) {
+      setSelectedLanguage(savedLang.name);
+    }
+  }, [languages]);
+
+  // Apply saved language when Widget loads
+  useEffect(() => {
+    const savedLangCode = localStorage.getItem('google_translate_lang') || 'en';
+    const interval = setInterval(() => {
+      const selectEl = document.querySelector('.goog-te-combo') as HTMLSelectElement;
+      if (selectEl) {
+        if (selectEl.value !== savedLangCode) {
+          selectEl.value = savedLangCode;
+          selectEl.dispatchEvent(new Event('change'));
+        }
+        clearInterval(interval);
+      }
+    }, 500);
+
+    const timeout = setTimeout(() => {
+      clearInterval(interval);
+    }, 10000);
+
+    return () => {
+      clearInterval(interval);
+      clearTimeout(timeout);
+    };
+  }, []);
+
+  const changeLanguage = (langCode: string, langName: string) => {
+    localStorage.setItem('google_translate_lang', langCode);
+    setSelectedLanguage(langName);
+
+    const selectEl = document.querySelector('.goog-te-combo') as HTMLSelectElement;
+    if (selectEl) {
+      selectEl.value = langCode;
+      selectEl.dispatchEvent(new Event('change'));
+    } else {
+      document.cookie = `googtrans=/en/${langCode}; path=/;`;
+      window.location.reload();
+    }
+  };
 
   useEffect(() => {
     const fetchServicesMenu = async () => {
@@ -261,6 +338,142 @@ export function Navbar({ isOpen, setIsOpen }: NavbarProps) {
     { title: 'CONTACT', path: '/contact', icon: <Mail className="w-4 h-4" /> },
   ];
 
+  const searchableItems = useMemo(() => {
+    const items: { title: string; path: string; category: string; subcategory?: string }[] = [];
+    
+    const normalizePath = (path: string) => {
+      let p = path.trim();
+      if (!p.startsWith('/')) {
+        p = '/' + p;
+      }
+      if (p.endsWith('/') && p.length > 1) {
+        p = p.slice(0, -1);
+      }
+      return p;
+    };
+
+    menuItems.forEach((menuItem) => {
+      if (menuItem.title === 'HOME') return;
+
+      const category = menuItem.title === 'ABOUT US' ? 'About Us' :
+                       menuItem.title === 'LOANS' ? 'Loans' :
+                       menuItem.title === 'SERVICES' ? 'Services' :
+                       menuItem.title === 'INVESTOR INFO' ? 'Investor Info' :
+                       menuItem.title === 'MEDIA' ? 'Media' : 'General';
+
+      if (menuItem.path) {
+        items.push({
+          title: menuItem.title,
+          path: normalizePath(menuItem.path),
+          category: 'General'
+        });
+      }
+
+      if (menuItem.submenu) {
+        menuItem.submenu.forEach((subItem: any) => {
+          if (subItem.submenu) {
+            subItem.submenu.forEach((innerItem: any) => {
+              if (innerItem.path) {
+                items.push({
+                  title: innerItem.title,
+                  path: normalizePath(innerItem.path),
+                  category: category,
+                  subcategory: subItem.title
+                });
+              }
+            });
+          } else {
+            if (subItem.path) {
+              items.push({
+                title: subItem.title,
+                path: normalizePath(subItem.path),
+                category: category
+              });
+            }
+          }
+        });
+      }
+    });
+
+    return items;
+  }, [dynamicLoans, dynamicServices]);
+
+  const filteredSearchItems = useMemo(() => {
+    if (!searchQuery.trim()) return [];
+    const query = searchQuery.toLowerCase();
+    return searchableItems.filter(item => 
+      item.title.toLowerCase().includes(query) ||
+      (item.subcategory && item.subcategory.toLowerCase().includes(query)) ||
+      item.category.toLowerCase().includes(query)
+    );
+  }, [searchQuery, searchableItems]);
+
+  const groupedSearchItems = useMemo(() => {
+    const groups: { [key: string]: typeof filteredSearchItems } = {};
+    filteredSearchItems.forEach(item => {
+      if (!groups[item.category]) {
+        groups[item.category] = [];
+      }
+      groups[item.category].push(item);
+    });
+    return groups;
+  }, [filteredSearchItems]);
+
+  useEffect(() => {
+    setActiveSearchIndex(filteredSearchItems.length > 0 ? 0 : -1);
+  }, [filteredSearchItems]);
+
+  useEffect(() => {
+    const handleOutsideClick = (e: MouseEvent) => {
+      const searchContainers = document.querySelectorAll('.search-container');
+      let clickedInsideSearch = false;
+      searchContainers.forEach(container => {
+        if (container.contains(e.target as Node)) {
+          clickedInsideSearch = true;
+        }
+      });
+      if (!clickedInsideSearch) {
+        setShowSearchDropdown(false);
+      }
+
+      const langContainers = document.querySelectorAll('.language-container');
+      let clickedInsideLang = false;
+      langContainers.forEach(container => {
+        if (container.contains(e.target as Node)) {
+          clickedInsideLang = true;
+        }
+      });
+      if (!clickedInsideLang) {
+        setShowLanguageDropdown(false);
+      }
+    };
+    document.addEventListener('mousedown', handleOutsideClick);
+    return () => document.removeEventListener('mousedown', handleOutsideClick);
+  }, []);
+
+  const handleSearchKeyDown = (e: React.KeyboardEvent<HTMLInputElement>) => {
+    if (filteredSearchItems.length === 0) return;
+
+    if (e.key === 'ArrowDown') {
+      e.preventDefault();
+      setActiveSearchIndex((prev) => (prev + 1) % filteredSearchItems.length);
+    } else if (e.key === 'ArrowUp') {
+      e.preventDefault();
+      setActiveSearchIndex((prev) => (prev - 1 + filteredSearchItems.length) % filteredSearchItems.length);
+    } else if (e.key === 'Enter') {
+      e.preventDefault();
+      if (activeSearchIndex >= 0 && activeSearchIndex < filteredSearchItems.length) {
+        const selected = filteredSearchItems[activeSearchIndex];
+        navigate(selected.path);
+        setSearchQuery('');
+        setShowSearchDropdown(false);
+        setShowMobileSearch(false);
+      }
+    } else if (e.key === 'Escape') {
+      setShowSearchDropdown(false);
+    }
+  };
+
   return (
     <>
       {/* Top Bar */}
@@ -274,16 +487,103 @@ export function Navbar({ isOpen, setIsOpen }: NavbarProps) {
             <span>Museum Road, Governorpet, Vijayawada - 520002</span>
           </div>
           <div className="flex items-center gap-4">
-            <div className="flex items-center bg-white/10 rounded-full px-3 py-1">
-              <Search className="w-4 h-4 mr-2 text-white/70" />
-              <input
-                type="text"
-                value={searchQuery}
-                onChange={(e) => setSearchQuery(e.target.value)}
-                placeholder="Search..."
-                className="bg-transparent outline-none text-white placeholder:text-white/60 w-40"
-              />
+            <div className="relative search-container">
+              <div className="flex items-center bg-white/10 rounded-full px-3 py-1">
+                <Search className="w-4 h-4 mr-2 text-white/70" />
+                <input
+                  type="text"
+                  value={searchQuery}
+                  onChange={(e) => {
+                    setSearchQuery(e.target.value);
+                    setShowSearchDropdown(true);
+                  }}
+                  onFocus={() => setShowSearchDropdown(true)}
+                  onKeyDown={handleSearchKeyDown}
+                  placeholder="Search..."
+                  className="bg-transparent outline-none text-white placeholder:text-white/60 w-40 text-sm focus:w-48 transition-all duration-300"
+                />
+              </div>
+              
+              {showSearchDropdown && searchQuery.trim() && (
+                <div className="absolute right-0 top-full mt-2 w-80 bg-white text-gray-800 rounded-xl shadow-2xl border border-gray-100 overflow-hidden z-[70] animate-in fade-in slide-in-from-top-2 duration-200">
+                  <div className="max-h-96 overflow-y-auto p-2 scrollbar-thin">
+                    {filteredSearchItems.length === 0 ? (
+                      <div className="py-6 px-4 text-center text-gray-500 text-sm">
+                        No results found for <span className="font-semibold">"{searchQuery}"</span>
+                      </div>
+                    ) : (
+                      Object.keys(groupedSearchItems).map((categoryName) => (
+                        <div key={categoryName} className="mb-2">
+                          <div className="px-3 py-1.5 text-[11px] font-bold text-gray-400 uppercase tracking-wider bg-gray-50/55 rounded-md">
+                            {categoryName}
+                          </div>
+                          <div className="mt-1 space-y-0.5">
+                            {groupedSearchItems[categoryName].map((item) => {
+                              const globalIndex = filteredSearchItems.findIndex(f => f.path === item.path);
+                              const isSelected = globalIndex === activeSearchIndex;
+                              return (
+                                <Link
+                                  key={item.path}
+                                  to={item.path}
+                                  onClick={() => {
+                                    setSearchQuery('');
+                                    setShowSearchDropdown(false);
+                                  }}
+                                  onMouseEnter={() => setActiveSearchIndex(globalIndex)}
+                                  className={`flex flex-col px-3 py-2 rounded-lg text-sm transition-all ${
+                                    isSelected 
+                                      ? 'bg-[#0A2342]/5 text-[#0A2342] font-medium border-l-4 border-[#C9A24B] pl-2' 
+                                      : 'hover:bg-gray-50 text-gray-700 pl-3'
+                                  }`}
+                                >
+                                  <span>{item.title}</span>
+                                  {item.subcategory && (
+                                    <span className="text-[10px] text-gray-400 mt-0.5">
+                                      {item.subcategory}
+                                    </span>
+                                  )}
+                                </Link>
+                              );
+                            })}
+                          </div>
+                        </div>
+                      ))
+                    )}
+                  </div>
+                </div>
+              )}
             </div>
+
+            {/* Language Selector */}
+            <div className="relative language-container">
+              <button 
+                onClick={() => setShowLanguageDropdown(!showLanguageDropdown)}
+                className="flex items-center gap-1.5 bg-white/10 hover:bg-white/20 px-3 py-1 rounded-full text-xs font-medium text-white transition-colors cursor-pointer"
+              >
+                <Globe className="w-3.5 h-3.5 text-[#C9A24B]" />
+                <span>{selectedLanguage}</span>
+                <ChevronDown className={`w-3 h-3 text-white/70 transition-transform ${showLanguageDropdown ? 'rotate-180' : ''}`} />
+              </button>
+              
+              {showLanguageDropdown && (
+                <div className="absolute right-0 top-full mt-2 w-48 bg-white text-gray-800 rounded-lg shadow-xl border border-gray-100 overflow-hidden z-[70] animate-in fade-in slide-in-from-top-1 duration-150">
+                  {languages.map((lang) => (
+                    <button 
+                      key={lang.code}
+                      onClick={() => {
+                        changeLanguage(lang.code, lang.name);
+                        setShowLanguageDropdown(false);
+                      }}
+                      className={`w-full text-left px-4 py-2.5 text-xs hover:bg-gray-50 transition-colors flex items-center justify-between ${selectedLanguage === lang.name ? 'font-semibold text-[#0A2342] bg-[#0A2342]/5' : 'text-gray-700'}`}
+                    >
+                      <span>{lang.name}</span>
+                      <span className="text-[10px] text-gray-400">{lang.label}</span>
+                    </button>
+                  ))}
+                </div>
+              )}
+            </div>
+
             <div className="flex items-center gap-2">
               <Phone className="w-4 h-4" />
               <span>0866-2433379 / 0866-2436365</span>
@@ -395,19 +695,116 @@ export function Navbar({ isOpen, setIsOpen }: NavbarProps) {
             </div>
 
             {/* Mobile Trigger Buttons */}
-            <div className="flex items-center lg:hidden">
+            <div className="flex items-center lg:hidden search-container">
               {showMobileSearch ? (
-                <div className="absolute inset-0 flex items-center bg-white px-2 z-20">
+                <div className="absolute inset-0 flex flex-col bg-white px-4 z-20 h-20 justify-center">
                   <div className="flex items-center bg-gray-100 rounded-lg px-3 py-2 w-full">
                     <Search className="w-4 h-4 text-gray-500 mr-2" />
-                    <input type="text" value={searchQuery} onChange={(e) => setSearchQuery(e.target.value)} placeholder="Search..." autoFocus className="bg-transparent outline-none w-full text-sm" />
-                    <button onClick={() => setShowMobileSearch(false)} className="ml-2"><X className="w-5 h-5 text-gray-500" /></button>
+                    <input
+                      type="text"
+                      value={searchQuery}
+                      onChange={(e) => {
+                        setSearchQuery(e.target.value);
+                        setShowSearchDropdown(true);
+                      }}
+                      onFocus={() => setShowSearchDropdown(true)}
+                      onKeyDown={handleSearchKeyDown}
+                      placeholder="Search..."
+                      autoFocus
+                      className="bg-transparent outline-none w-full text-sm text-gray-800"
+                    />
+                    <button 
+                      onClick={() => {
+                        setShowMobileSearch(false);
+                        setSearchQuery('');
+                      }} 
+                      className="ml-2"
+                    >
+                      <X className="w-5 h-5 text-gray-500" />
+                    </button>
                   </div>
+                  
+                  {showSearchDropdown && searchQuery.trim() && (
+                    <div className="absolute top-20 left-0 right-0 bg-white border-t border-b border-gray-100 shadow-2xl overflow-y-auto max-h-[60vh] z-30 animate-in fade-in slide-in-from-top-1 duration-200">
+                      <div className="p-3 scrollbar-none">
+                        {filteredSearchItems.length === 0 ? (
+                          <div className="py-8 px-4 text-center text-gray-500 text-sm">
+                            No results found for <span className="font-semibold">"{searchQuery}"</span>
+                          </div>
+                        ) : (
+                          Object.keys(groupedSearchItems).map((categoryName) => (
+                            <div key={categoryName} className="mb-3">
+                              <div className="px-2 py-1 text-[11px] font-bold text-gray-400 uppercase tracking-wider bg-gray-50 rounded-md">
+                                {categoryName}
+                              </div>
+                              <div className="mt-1 space-y-1">
+                                {groupedSearchItems[categoryName].map((item) => {
+                                  const globalIndex = filteredSearchItems.findIndex(f => f.path === item.path);
+                                  const isSelected = globalIndex === activeSearchIndex;
+                                  return (
+                                    <Link
+                                      key={item.path}
+                                      to={item.path}
+                                      onClick={() => {
+                                        setSearchQuery('');
+                                        setShowMobileSearch(false);
+                                        setShowSearchDropdown(false);
+                                      }}
+                                      className={`flex flex-col px-3 py-2 rounded-lg text-sm transition-all ${
+                                        isSelected 
+                                          ? 'bg-[#0A2342]/5 text-[#0A2342] font-medium border-l-4 border-[#C9A24B]' 
+                                          : 'active:bg-gray-100 text-gray-700'
+                                      }`}
+                                    >
+                                      <span className="font-semibold">{item.title}</span>
+                                      {item.subcategory && (
+                                        <span className="text-[10px] text-gray-400 mt-0.5">
+                                          {item.subcategory}
+                                        </span>
+                                      )}
+                                    </Link>
+                                  );
+                                })}
+                              </div>
+                            </div>
+                          ))
+                        )}
+                      </div>
+                    </div>
+                  )}
                 </div>
               ) : (
                 <div className="flex items-center gap-1">
-                  <button className="p-2 text-gray-700" onClick={() => setShowMobileSearch(true)}><Search className="w-6 h-6" /></button>
-                  <button className="p-2 text-gray-700" onClick={() => setIsOpen(true)}><Menu className="w-7 h-7" /></button>
+                  {/* Mobile Language Selector */}
+                  <div className="relative language-container">
+                    <button 
+                      onClick={() => setShowLanguageDropdown(!showLanguageDropdown)}
+                      className="p-2 text-gray-700 hover:text-[#C9A24B] transition-colors cursor-pointer"
+                    >
+                      <Globe className="w-6 h-6" />
+                    </button>
+                    
+                    {showLanguageDropdown && (
+                      <div className="absolute right-0 top-full mt-2 w-48 bg-white text-gray-800 rounded-lg shadow-xl border border-gray-100 overflow-hidden z-[70] animate-in fade-in slide-in-from-top-1 duration-150">
+                        {languages.map((lang) => (
+                          <button 
+                            key={lang.code}
+                            onClick={() => {
+                              changeLanguage(lang.code, lang.name);
+                              setShowLanguageDropdown(false);
+                            }}
+                            className={`w-full text-left px-4 py-2.5 text-xs hover:bg-gray-50 transition-colors flex items-center justify-between ${selectedLanguage === lang.name ? 'font-semibold text-[#0A2342] bg-[#0A2342]/5' : 'text-gray-700'}`}
+                          >
+                            <span>{lang.name}</span>
+                            <span className="text-[10px] text-gray-400">{lang.label}</span>
+                          </button>
+                        ))}
+                      </div>
+                    )}
+                  </div>
+
+                  <button className="p-2 text-gray-700 cursor-pointer" onClick={() => setShowMobileSearch(true)}><Search className="w-6 h-6" /></button>
+                  <button className="p-2 text-gray-700 cursor-pointer" onClick={() => setIsOpen(true)}><Menu className="w-7 h-7" /></button>
                 </div>
               )}
             </div>
@@ -544,6 +941,36 @@ export function Navbar({ isOpen, setIsOpen }: NavbarProps) {
           </div>
         </div>
       </nav>
+      
+      {/* Google Translate Target element (Hidden) */}
+      <div id="google_translate_element" className="hidden" style={{ display: 'none' }}></div>
+
+      <style>{`
+        /* Hide Google Translate toolbar */
+        iframe.goog-te-banner-frame {
+          display: none !important;
+        }
+        body {
+          top: 0px !important;
+        }
+        .goog-te-balloon-frame {
+          display: none !important;
+        }
+        /* Hide text highlight on hover */
+        .goog-text-highlight {
+          background-color: transparent !important;
+          box-shadow: none !important;
+        }
+        #goog-gt-tt {
+          display: none !important;
+        }
+        .goog-tooltip {
+          display: none !important;
+        }
+        .goog-tooltip:hover {
+          display: none !important;
+        }
+      `}</style>
     </>
   );
 }

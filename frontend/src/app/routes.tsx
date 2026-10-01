@@ -86,6 +86,9 @@ import { Contact } from "./pages/Contact";
 import { Downloads } from "./pages/Downloads";
 import { Auctions } from "./pages/Auctions";
 import { NotFound } from "./pages/NotFound";
+import { TermsConditions } from "./pages/TermsConditions";
+import { PrivacyPolicy } from "./pages/PrivacyPolicy";
+import { Disclaimer } from "./pages/Disclaimer";
 
 // Login
 import Login from "./pages/Login";
@@ -451,6 +454,19 @@ export const router = createBrowserRouter([
       {
         path: "Media/Videos",
         Component: Videos
+      },
+      // Legal Policies
+      {
+        path: "terms",
+        Component: TermsConditions,
+      },
+      {
+        path: "privacy",
+        Component: PrivacyPolicy,
+      },
+      {
+        path: "disclaimer",
+        Component: Disclaimer,
       },
       // 404
       {
