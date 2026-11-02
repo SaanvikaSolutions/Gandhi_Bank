@@ -1,86 +1,52 @@
-import { motion } from 'motion/react';
-import { CheckCircle } from 'lucide-react';
-import { ImageWithFallback } from '../../../components/figma/ImageWithFallback';
-import agriloan from '../../../../assets/loans/Poultry.jpg';
-export function PoultryLoan()
-{
-  const futures=[
-    "Title deeds of the applicant's land or residential property.",
-    "Lease document if the farm site is leased.",
-    "Latest land revenue payment receipt.",
-    "EC for the last 13 years.",
-    "Valid government-issued identity card.",
-    "6 recent passport-size photographs.",
-    "Area of the poultry/fish shed and site ownership details.",
-    "Details of the proposed shed structure.",
-    "Number of birds or fish to be reared.",
-    "Details of feed and water supply arrangements.",
-    "Biosecurity and safety practices to be adopted.",
-    "Sales and marketing arrangements for eggs, chicken, or fish."
-  ]
-    return(
-    <div className="min-h-screen">
-      <section className="relative h-[340px] md:h-[500px] flex items-center justify-center">
-        <div className="absolute inset-0">
-          <ImageWithFallback
-            src={agriloan}
-            className="w-full h-full object-cover object-center"
-          />
-          <div className="absolute inset-0 bg-gradient-to-r from-[#0A2342]/10 to-[#C9A24B]/20"></div>
-        </div>
-        <div className="relative z-10 text-center text-white px-4">
-          <motion.h1 initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }} className="text-3xl sm:text-4xl md:text-5xl font-bold mb-4 uppercase">
-            Poultry Farms / Pisci Culture Loans
-          </motion.h1>
-          <motion.p initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.2 }} className="text-xl capitalize">
-            Financial assistance for establishing and expanding poultry farms and fish farming activities to support sustainable income gene
-          </motion.p>
-        </div>
-      </section>
-      <section className="bg-[#0A2342] py-12">
-        <div className="max-w-7xl mx-auto px-4">
-            <div className="grid grid-cols-1 md:grid-cols-3 gap-8">
+import { LoanBulletList, LoanDetailLayout, LoanDetailList, LoanPage } from '../../../components/common/LoanSections';
 
-            <div className="text-center md:border-r border-white/20">
-                <h3 className="text-[#C9A24B] text-lg font-semibold mb-3 uppercase tracking-wide">
-                LOAN AMOUNT
-                </h3>
-                <p className="text-white text-4xl font-bold">
-                ₹20 Lakhs
-                </p>
-            </div>
-            <div className="text-center md:border-r border-white/20">
-                <h3 className="text-[#C9A24B] text-lg font-semibold mb-3 uppercase tracking-wide">
-                Interest Rate
-                </h3>
-                <p className="text-white text-4xl font-bold">
-                13.00% P.A
-                </p>
-            </div>
-            <div className="text-center">
-                <h3 className="text-[#C9A24B] text-lg font-semibold mb-3 uppercase tracking-wide">
-                REPAYMENT PERIOD
-                </h3>
-                <p className="text-white text-4xl font-bold">
-                60 Months
-                </p>
-            </div>
+const path = '/loans/poultry-pisciculture-loan';
 
-            </div>
-        </div>
-    </section>
-     <section className="py-12 md:py-20">
-        <div className="max-w-7xl mx-auto px-4">
-          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
-            {futures.map((feature, index) => (
-              <motion.div key={index} initial={{ opacity: 0, y: 20 }} whileInView={{ opacity: 1, y: 0 }} viewport={{ once: true }} className="flex items-center gap-3 bg-white p-6 rounded-xl shadow-md">
-                <CheckCircle className="w-6 h-6 text-green-500 flex-shrink-0" />
-                <span className="text-gray-700">{feature}</span>
-              </motion.div>
-            ))}
-          </div>
-        </div>
-      </section>
-    </div>
-    )
+// Terms as published by the bank
+const features = [
+  { label: 'Purpose', text: 'Rearing poultry or fish (poultry farms and pisciculture).' },
+  { label: 'Security', text: 'Title deeds of the applicant’s landed or residential property.' },
+  { label: 'Rate of Interest', text: '13.00% p.a., compounded quarterly.' },
+  { label: 'Period of Repayment', text: '60 months.' },
+  { label: 'Leased Farms', text: 'Accepted with a lease agreement from the owner of the land.' },
+];
+
+const documents = [
+  'Title deeds relating to the landed property / residential property of the applicant.',
+  'If the farm is on lease, the lease agreement from the owner of the land proposed for the poultry / fish farm.',
+  'Latest land revenue receipt.',
+  'Encumbrance Certificate for the last 13 years.',
+  'Photo identity card.',
+  'Latest 6 passport size photos.',
+];
+
+const projectDetails = [
+  'Estimates for the poultry shed: its area in square yards / cents, and whether the site is owned or leased.',
+  'Nature of the shed.',
+  'Number of birds the applicant wants to rear.',
+  'Source of supply of feed and water.',
+  'Safety measures the applicant proposes to adopt.',
+  'Marketing facility for the eggs / chicken / fish.',
+];
+
+export function PoultryLoan() {
+  return (
+    <LoanPage path={path}>
+      <LoanDetailLayout
+        path={path}
+        applyNote="Visit your nearest branch with your property documents and farm estimates, or write to us and our team will guide you."
+      >
+        <LoanDetailList title="Features & Benefits" rows={features} />
+        <LoanBulletList
+          title="Documents Required"
+          intro="Please bring the following with your application."
+          items={documents}
+        />
+        <LoanBulletList
+          title="Project Details to Furnish"
+          items={projectDetails}
+        />
+      </LoanDetailLayout>
+    </LoanPage>
+  );
 }

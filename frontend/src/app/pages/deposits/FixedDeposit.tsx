@@ -1,7 +1,7 @@
 import { motion } from 'motion/react';
-import { Link } from 'react-router';
-import { CheckCircle, TrendingUp } from 'lucide-react';
-import fixedDepositHero from '../../../assets/deposit/fixed.png';
+import { LoanChecklist } from '../../components/common/LoanSections';
+import { ServicePage } from '../../components/common/ServiceSections';
+import { SectionHeading, serif } from '../../components/common/PageHero';
 
 export function FixedDeposit() {
   const tenures = [
@@ -12,66 +12,51 @@ export function FixedDeposit() {
     { period: '5 Years', rate: '7.00%' },
   ];
 
+  const features = ['Minimum deposit: ₹10,000', 'Loan facility against FD', 'Premature withdrawal allowed', 'Auto-renewal option', 'Nomination facility', 'Senior citizen benefits'];
+
   return (
-    <div className="min-h-screen">
-      {/* Hero */}
-      <section className="relative h-[340px] md:h-[500px] flex items-center justify-center">
-        <div className="absolute inset-0">
-          <img src={fixedDepositHero} alt="Fixed Deposit" className="w-full h-full object-cover" />
-          <div className="absolute inset-0 bg-[#0A2342]/10 bg-gradient-to-r from-[#0A2342]/20 via-[#0A2342]/20 to-transparent"></div>
-        </div>
-        <div className="relative z-10 text-center text-white px-4 max-w-4xl mx-auto">
-          <motion.h1 initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }} className="text-3xl sm:text-4xl md:text-5xl font-bold mb-4">
-            Fixed Deposit
-          </motion.h1>
-          <motion.p initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.2 }} className="text-xl">
-            Guaranteed returns with competitive interest rates
-          </motion.p>
-        </div>
-      </section>
+    <ServicePage
+      path="/services/fixed-deposits"
+      cta={{
+        heading: 'Start Investing in Fixed Deposits Today',
+        primary: { label: 'Visit Our Branch', to: '/branches' },
+        secondary: { label: 'Contact Us', to: '/contact' },
+      }}
+    >
+      {/* Interest Rates */}
+      <section className="pt-16 md:pt-28">
+        <div className="max-w-7xl mx-auto px-4 md:px-8">
+          <SectionHeading
+            align="center"
+            eyebrow="Returns"
+            title="Interest Rates"
+            description="Choose the tenure that suits you best"
+            className="mb-10 md:mb-14"
+          />
 
-      <section className="py-12 md:py-20">
-        <div className="max-w-7xl mx-auto px-4">
-          <div className="text-center mb-12">
-            <h2 className="text-3xl font-bold text-gray-900 mb-4">Interest Rates</h2>
-            <p className="text-gray-600">Choose the tenure that suits you best</p>
-          </div>
-
-          <div className="grid grid-cols-1 md:grid-cols-3 lg:grid-cols-5 gap-6">
-            {tenures.map((tenure, index) => (
-              <motion.div key={index} initial={{ opacity: 0, y: 20 }} whileInView={{ opacity: 1, y: 0 }} viewport={{ once: true }} transition={{ delay: index * 0.1 }} className="bg-white p-6 rounded-xl shadow-lg text-center">
-                <TrendingUp className="w-12 h-12 text-[#C9A24B] mx-auto mb-4" />
-                <h3 className="text-xl font-bold text-gray-900 mb-2">{tenure.period}</h3>
-                <p className="text-3xl font-bold text-[#C9A24B]">{tenure.rate}</p>
-                <p className="text-sm text-gray-600 mt-1">per annum</p>
-              </motion.div>
-            ))}
-          </div>
-        </div>
-      </section>
-
-      <section className="py-12 md:py-20 bg-gray-50">
-        <div className="max-w-7xl mx-auto px-4">
-          <h3 className="text-2xl font-bold text-gray-900 mb-8 text-center">Key Features</h3>
-          <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-            {['Minimum deposit: ₹10,000', 'Loan facility against FD', 'Premature withdrawal allowed', 'Auto-renewal option', 'Nomination facility', 'Senior citizen benefits'].map((feature, index) => (
-              <motion.div key={index} initial={{ opacity: 0, x: index % 2 === 0 ? -20 : 20 }} whileInView={{ opacity: 1, x: 0 }} viewport={{ once: true }} className="flex items-start gap-3 bg-white p-6 rounded-xl shadow-md">
-                <CheckCircle className="w-6 h-6 text-green-500 flex-shrink-0" />
-                <span className="text-gray-700">{feature}</span>
-              </motion.div>
-            ))}
+          <div className="relative bg-white rounded-sm border border-[#0A2342]/10 overflow-hidden shadow-[0_30px_70px_-45px_rgba(10,35,66,0.45)]">
+            <div className="absolute inset-x-0 top-0 h-[3px] bg-gradient-to-r from-[#C9A24B] via-[#E8D29C] to-[#C9A24B]" />
+            <div className="grid grid-cols-2 md:grid-cols-5 md:divide-x divide-[#0A2342]/10">
+              {tenures.map((tenure, index) => (
+                <motion.div
+                  key={index}
+                  initial={{ opacity: 0, y: 20 }}
+                  whileInView={{ opacity: 1, y: 0 }}
+                  viewport={{ once: true }}
+                  transition={{ delay: index * 0.08 }}
+                  className="px-4 py-7 md:py-10 text-center border-b border-[#0A2342]/10 md:border-b-0 last:col-span-2 md:last:col-span-1 last:border-b-0"
+                >
+                  <h3 className="text-[11px] font-semibold uppercase tracking-[0.2em] text-[#A07C2C] mb-3">{tenure.period}</h3>
+                  <p className={`${serif} text-3xl md:text-4xl font-medium text-[#0A2342] tabular-nums`}>{tenure.rate}</p>
+                  <p className="mt-2 text-xs text-slate-500">per annum</p>
+                </motion.div>
+              ))}
+            </div>
           </div>
         </div>
       </section>
 
-      <section className="py-12 md:py-20 bg-gradient-to-r from-[#0A2342] to-[#C9A24B] text-center text-white">
-        <div className="max-w-4xl mx-auto px-4">
-          <h2 className="text-3xl font-bold mb-8">Start Investing in Fixed Deposits Today</h2>
-          <Link to="/branches" className="px-8 py-4 bg-white text-[#C9A24B] rounded-lg font-semibold hover:bg-gray-100 transition-colors">
-            Visit Our Branch
-          </Link>
-        </div>
-      </section>
-    </div>
+      <LoanChecklist eyebrow="Why Choose It" title="Key Features" items={features} />
+    </ServicePage>
   );
 }

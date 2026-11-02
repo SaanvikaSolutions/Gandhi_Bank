@@ -12,6 +12,7 @@ import {
 import { getAuditorsReports } from "../../../services/auditorsReportService";
 
 import headerbanner from "../../../assets/headerbanner.jpg";
+import { PageHero, SectionHeading, serif } from '../../components/common/PageHero';
 
 export default function AuditorsReport() {
   const [reports, setReports] = useState<any[]>([]);
@@ -34,120 +35,76 @@ export default function AuditorsReport() {
   const latestReport = reports[0];
 
   return (
-    <div className="min-h-screen bg-slate-50">
+    <div className="min-h-screen selection:bg-[#C9A24B]/30 selection:text-[#0A2342]">
 
-      {/* Hero */}
-      <section className="relative h-[320px] md:h-[450px] flex items-center justify-center">
-
-        <img
-          src={headerbanner}
-          className="absolute inset-0 w-full h-full object-cover"
-          alt=""
-        />
-
-        <div className="absolute inset-0 bg-[#07162B]/70" />
-
-        <div className="relative z-10 text-center text-white max-w-4xl px-4">
-
-          <motion.p
-            initial={{ opacity: 0 }}
-            animate={{ opacity: 1 }}
-            className="uppercase tracking-[5px] text-[#D8B25C] mb-4"
-          >
-            Financial Transparency
-          </motion.p>
-
-          <motion.h1
-            initial={{ opacity: 0, y: 25 }}
-            animate={{ opacity: 1, y: 0 }}
-            className="text-4xl md:text-5xl font-bold"
-          >
-            Independent Auditor's Reports
-          </motion.h1>
-
-          <p className="mt-6 text-lg text-gray-200">
-            Access statutory audit reports and financial disclosures
-            published by The Gandhi Cooperative Urban Bank Ltd.
-            in accordance with regulatory requirements.
-          </p>
-
-        </div>
-
-      </section>
+      <PageHero
+        image={headerbanner}
+        eyebrow="Financial Transparency"
+        title="Independent Auditor's Reports"
+        description="Access statutory audit reports and financial disclosures published by The Gandhi Cooperative Urban Bank Ltd. in accordance with regulatory requirements."
+        parent={{ label: 'About Us', path: '/about' }}
+      />
 
       {/* Overview */}
-
-      <section className="py-16">
-
-        <div className="max-w-7xl mx-auto px-4">
-
-          <div className="bg-white rounded-3xl shadow-lg p-8">
-
-            <div className="flex items-center gap-3 mb-5">
-
-              <ShieldCheck className="text-[#0A2342]" size={32} />
-
-              <h2 className="text-2xl font-bold text-[#0A2342]">
+      <section className="pt-16 md:pt-28 pb-12 md:pb-16">
+        <div className="max-w-7xl mx-auto px-4 md:px-8">
+          <div className="grid lg:grid-cols-12 gap-8 lg:gap-14 items-start">
+            <div className="lg:col-span-5">
+              <span className="inline-flex items-center gap-3 text-[#A07C2C] font-semibold uppercase tracking-[0.28em] text-[11px] mb-5">
+                <span className="w-10 h-px bg-[#C9A24B]" />
+                Overview
+              </span>
+              <h2 className={`${serif} flex items-start gap-4 text-3xl md:text-[2.6rem] font-medium text-[#0A2342] leading-[1.2]`}>
                 About the Audit Reports
               </h2>
-
             </div>
 
-            <p className="text-gray-700 leading-8">
-              The Independent Auditor's Report provides an independent opinion
-              on the Bank's financial statements for each financial year.
-              These reports are prepared by statutory auditors in accordance
-              with the Banking Regulation Act, RBI guidelines and applicable
-              accounting standards. The reports are published to ensure
-              transparency, accountability and regulatory compliance.
-            </p>
-
+            <div className="lg:col-span-7 flex gap-5">
+              <ShieldCheck strokeWidth={1.3} className="hidden sm:block text-[#A07C2C] flex-shrink-0 mt-1" size={34} />
+              <p className="text-slate-600 text-base md:text-lg leading-relaxed">
+                The Independent Auditor's Report provides an independent opinion
+                on the Bank's financial statements for each financial year.
+                These reports are prepared by statutory auditors in accordance
+                with the Banking Regulation Act, RBI guidelines and applicable
+                accounting standards. The reports are published to ensure
+                transparency, accountability and regulatory compliance.
+              </p>
+            </div>
           </div>
-
         </div>
-
       </section>
 
       {/* Reports */}
+      <section className="pb-12 md:pb-16">
+        <div className="max-w-7xl mx-auto px-4 md:px-8">
+          <div className="relative bg-white rounded-sm border border-[#0A2342]/10 overflow-hidden shadow-[0_30px_70px_-40px_rgba(10,35,66,0.45)]">
+            <div className="absolute inset-x-0 top-0 h-[3px] bg-gradient-to-r from-[#C9A24B] via-[#E8D29C] to-[#C9A24B]" />
 
-      <section className="pb-16">
-
-        <div className="max-w-7xl mx-auto px-4">
-
-          <div className="bg-white rounded-3xl shadow-lg overflow-hidden">
-
-            <div className="bg-[#0A2342] text-white px-8 py-5">
-
-              <h2 className="text-2xl font-semibold">
+            <div className="px-6 md:px-8 pt-8 pb-6">
+              <h2 className={`${serif} text-2xl md:text-3xl font-medium text-[#0A2342]`}>
                 Audit Reports
               </h2>
-
             </div>
 
             <div className="overflow-x-auto">
+              <table className={`w-full text-sm md:text-base ${reports.length > 0 ? 'min-w-[640px]' : ''}`}>
 
-              <table className="w-full">
-
-                <thead className="bg-gray-100">
-
-                  <tr className="text-left">
-
-                    <th className="p-5">Financial Year</th>
-                    <th className="p-5">Report</th>
-                    <th className="p-5">Published</th>
-                    <th className="p-5">Size</th>
-                    <th className="p-5 text-center">Download</th>
-
+                <thead className={reports.length > 0 ? '' : 'hidden md:table-header-group'}>
+                  <tr className="text-left bg-[#0A2342] text-[11px] font-semibold uppercase tracking-[0.18em] text-[#E2C582]">
+                    <th className="px-6 md:px-8 py-4 font-semibold">Financial Year</th>
+                    <th className="px-6 md:px-8 py-4 font-semibold">Report</th>
+                    <th className="px-6 md:px-8 py-4 font-semibold">Published</th>
+                    <th className="px-6 md:px-8 py-4 font-semibold">Size</th>
+                    <th className="px-6 md:px-8 py-4 font-semibold text-center">Download</th>
                   </tr>
-
                 </thead>
 
                 <tbody>
                   {loading ? (
                     <tr>
-                      <td colSpan={5} className="p-10 text-center">
-                        <div className="flex items-center justify-center gap-2 text-gray-500">
-                          <Loader2 className="animate-spin text-[#0A2342]" size={24} />
+                      <td colSpan={5} className="p-12 text-center">
+                        <div className="flex items-center justify-center gap-2 text-slate-500">
+                          <Loader2 className="animate-spin text-[#C9A24B]" size={24} />
                           <span>Loading audit reports...</span>
                         </div>
                       </td>
@@ -156,31 +113,31 @@ export default function AuditorsReport() {
                     reports.map((report, index) => (
                       <tr
                         key={report._id || index}
-                        className="border-t hover:bg-gray-50"
+                        className="border-t border-[#0A2342]/10 text-slate-700 transition-colors hover:bg-[#C9A24B]/[0.08]"
                       >
-                        <td className="p-5 font-medium">
+                        <td className={`${serif} px-6 md:px-8 py-5 text-lg font-medium text-[#0A2342] whitespace-nowrap`}>
                           {report.year}
                         </td>
-                        <td className="p-5">
+                        <td className="px-6 md:px-8 py-5">
                           {report.title}
                         </td>
-                        <td className="p-5">
+                        <td className="px-6 md:px-8 py-5 whitespace-nowrap">
                           <div className="flex items-center gap-2">
-                            <CalendarDays size={18} />
+                            <CalendarDays strokeWidth={1.5} size={17} className="text-[#A07C2C]" />
                             {report.published}
                           </div>
                         </td>
-                        <td className="p-5">
+                        <td className="px-6 md:px-8 py-5 whitespace-nowrap tabular-nums">
                           {report.fileSize || report.size || "N/A"}
                         </td>
-                        <td className="p-5 text-center">
+                        <td className="px-6 md:px-8 py-5 text-center">
                           <a
                             href={report.fileUrl || report.file}
                             target="_blank"
                             rel="noreferrer"
-                            className="inline-flex items-center gap-2 bg-[#0A2342] text-white px-4 py-2 rounded-lg hover:bg-[#143B6D]"
+                            className="inline-flex items-center gap-2 bg-[#0A2342] text-white px-4 py-2.5 rounded-sm text-xs font-semibold uppercase tracking-[0.14em] hover:bg-[#C9A24B] hover:text-[#0A2342] transition-colors"
                           >
-                            <Download size={18} />
+                            <Download size={16} />
                             PDF
                           </a>
                         </td>
@@ -188,7 +145,8 @@ export default function AuditorsReport() {
                     ))
                   ) : (
                     <tr>
-                      <td colSpan={5} className="p-10 text-center text-gray-400">
+                      <td colSpan={5} className="px-6 py-14 text-center text-slate-500">
+                        <FileText strokeWidth={1.2} className="mx-auto text-[#C9A24B] mb-4" size={36} />
                         No auditor reports available at this time.
                       </td>
                     </tr>
@@ -196,113 +154,100 @@ export default function AuditorsReport() {
                 </tbody>
 
               </table>
-
             </div>
-
           </div>
-
         </div>
-
       </section>
 
       {/* Information */}
+      <section className="pb-16 md:pb-24">
+        <div className="max-w-7xl mx-auto px-4 md:px-8">
+          <div className="grid md:grid-cols-2 gap-5 md:gap-8">
 
-      <section className="pb-16">
-
-        <div className="max-w-7xl mx-auto px-4">
-
-          <div className="grid md:grid-cols-2 gap-8">
-
-            <div className="bg-white rounded-3xl shadow-lg p-8">
-
-              <div className="flex items-center gap-3 mb-6">
-
-                <Building2 className="text-[#0A2342]" />
-
-                <h3 className="text-xl font-bold text-[#0A2342]">
+            <div className="bg-white rounded-sm border border-[#0A2342]/10 p-7 md:p-10">
+              <div className="flex items-center gap-4 mb-7">
+                <div className="w-12 h-12 flex-shrink-0 rounded-full border border-[#C9A24B]/60 flex items-center justify-center">
+                  <Building2 strokeWidth={1.4} size={20} className="text-[#A07C2C]" />
+                </div>
+                <h3 className={`${serif} text-2xl font-medium text-[#0A2342]`}>
                   Audit Information
                 </h3>
-
               </div>
 
-              <div className="space-y-5">
-
-                <div className="flex justify-between border-b pb-3">
-                  <span className="text-gray-500">Audit Firm</span>
-                  <strong>Garre & Co.</strong>
+              <div className="divide-y divide-[#0A2342]/10 text-sm md:text-base">
+                <div className="flex justify-between gap-4 py-3.5">
+                  <span className="text-slate-500">Audit Firm</span>
+                  <strong className="font-semibold text-[#0A2342] text-right">Garre & Co.</strong>
                 </div>
 
-                <div className="flex justify-between border-b pb-3">
-                  <span className="text-gray-500">Firm Registration</span>
-                  <strong>002460S</strong>
+                <div className="flex justify-between gap-4 py-3.5">
+                  <span className="text-slate-500">Firm Registration</span>
+                  <strong className="font-semibold text-[#0A2342] text-right">002460S</strong>
                 </div>
 
-                <div className="flex justify-between border-b pb-3">
-                  <span className="text-gray-500">Partner</span>
-                  <strong>Raghava Gupta Garre</strong>
+                <div className="flex justify-between gap-4 py-3.5">
+                  <span className="text-slate-500">Partner</span>
+                  <strong className="font-semibold text-[#0A2342] text-right">Raghava Gupta Garre</strong>
                 </div>
 
-                <div className="flex justify-between border-b pb-3">
-                  <span className="text-gray-500">Membership No.</span>
-                  <strong>021797</strong>
+                <div className="flex justify-between gap-4 py-3.5">
+                  <span className="text-slate-500">Membership No.</span>
+                  <strong className="font-semibold text-[#0A2342] text-right">021797</strong>
                 </div>
 
-                <div className="flex justify-between border-b pb-3">
-                  <span className="text-gray-500">Audit Period</span>
-                  <strong>FY 2024-25</strong>
+                <div className="flex justify-between gap-4 py-3.5">
+                  <span className="text-slate-500">Audit Period</span>
+                  <strong className="font-semibold text-[#0A2342] text-right">FY 2024-25</strong>
                 </div>
 
-                <div className="flex justify-between">
-                  <span className="text-gray-500">Audit Date</span>
-                  <strong>31 May 2025</strong>
+                <div className="flex justify-between gap-4 pt-3.5">
+                  <span className="text-slate-500">Audit Date</span>
+                  <strong className="font-semibold text-[#0A2342] text-right">31 May 2025</strong>
                 </div>
-
               </div>
-
             </div>
 
-            <div className="bg-[#0A2342] rounded-3xl text-white p-8">
+            <div className="relative bg-[#0A2342] rounded-sm text-white p-7 md:p-10 overflow-hidden">
+              <div className="absolute -bottom-40 -right-32 w-[26rem] h-[26rem] rounded-full bg-[#C9A24B]/10 blur-3xl pointer-events-none" />
+              <div className="absolute inset-3 border border-[#C9A24B]/30 rounded-sm pointer-events-none" />
+              <div className="relative">
+                <div className="flex items-center gap-4 mb-7">
+                  <div className="w-12 h-12 flex-shrink-0 rounded-full border border-[#C9A24B]/60 flex items-center justify-center">
+                    <Info strokeWidth={1.4} size={20} className="text-[#C9A24B]" />
+                  </div>
+                  <h3 className={`${serif} text-2xl font-medium`}>
+                    Important Notice
+                  </h3>
+                </div>
 
-              <div className="flex items-center gap-3 mb-6">
-
-                <Info />
-
-                <h3 className="text-xl font-bold">
-                  Important Notice
-                </h3>
-
+                <p className="leading-relaxed text-slate-200 text-sm md:text-base">
+                  The audit reports available on this page are official
+                  statutory documents published by The Gandhi Cooperative
+                  Urban Bank Ltd. These reports are provided for information,
+                  transparency and regulatory compliance. Users are advised
+                  to refer to the latest financial year report for the most
+                  current audited financial information.
+                </p>
               </div>
-
-              <p className="leading-8 text-gray-200">
-                The audit reports available on this page are official
-                statutory documents published by The Gandhi Cooperative
-                Urban Bank Ltd. These reports are provided for information,
-                transparency and regulatory compliance. Users are advised
-                to refer to the latest financial year report for the most
-                current audited financial information.
-              </p>
-
             </div>
 
           </div>
-
         </div>
-
       </section>
 
       {/* Download */}
       {latestReport && (
-        <section className="pb-24">
-          <div className="max-w-7xl mx-auto px-4">
-            <div className="bg-white rounded-3xl shadow-lg text-center py-14">
-              <FileText
-                className="mx-auto text-[#0A2342] mb-5"
-                size={50}
-              />
-              <h2 className="text-3xl font-bold text-[#0A2342]">
+        <section className="pb-16 md:pb-24">
+          <div className="max-w-7xl mx-auto px-4 md:px-8">
+            <div className="relative bg-white rounded-sm border border-[#0A2342]/10 text-center px-6 py-14 md:py-16 overflow-hidden">
+              <div className="absolute inset-x-0 top-0 h-[3px] bg-gradient-to-r from-[#C9A24B] via-[#E8D29C] to-[#C9A24B]" />
+              <div className="w-16 h-16 rounded-full border border-[#C9A24B]/60 flex items-center justify-center mx-auto mb-6">
+                <FileText strokeWidth={1.3} className="text-[#A07C2C]" size={28} />
+              </div>
+              <h2 className={`${serif} text-3xl md:text-4xl font-medium text-[#0A2342]`}>
                 Latest Audit Report
               </h2>
-              <p className="text-gray-600 mt-3 mb-8">
+              <p className="text-slate-600 mt-4 mb-9 max-w-xl mx-auto">
                 Download the latest Independent Auditor's Report
                 for the financial year {latestReport.year}.
               </p>
@@ -310,9 +255,9 @@ export default function AuditorsReport() {
                 href={latestReport.fileUrl}
                 target="_blank"
                 rel="noreferrer"
-                className="inline-flex items-center gap-3 bg-[#0A2342] hover:bg-[#143B6D] text-white px-8 py-4 rounded-xl text-lg font-medium"
+                className="inline-flex items-center gap-3 bg-[#0A2342] hover:bg-[#C9A24B] hover:text-[#0A2342] text-white px-8 py-4 rounded-sm text-xs font-semibold uppercase tracking-[0.16em] transition-colors"
               >
-                <Download size={22} />
+                <Download size={18} />
                 Download Report (PDF)
               </a>
             </div>

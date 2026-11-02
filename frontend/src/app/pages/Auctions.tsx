@@ -1,10 +1,8 @@
 import { useEffect, useState } from "react";
-import { NavLink } from "react-router-dom";
-import { Gavel, Calendar, MapPin, ChevronRight } from "lucide-react";
+import { Gavel, Calendar, MapPin } from "lucide-react";
 import { getAuctions } from "../../services/auctionService";
-import { motion, useScroll, useTransform } from 'framer-motion';
-
-
+import { motion } from 'framer-motion';
+import { PageHero, SectionHeading, serif } from "../components/common/PageHero";
 import bannerbg from "../../assets/hero-banner-bg.jpg";
 
 
@@ -15,9 +13,6 @@ export function Auctions() {
   useEffect(() => {
     fetchAuctions();
   }, []);
-
-  const { scrollY } = useScroll();
-  const y = useTransform(scrollY, (value) => value * 0.3);
 
   const fetchAuctions = async () => {
     try {
@@ -31,77 +26,41 @@ export function Auctions() {
     }
   };
 
+  const statusClass = (status: string) =>
+    status === "Live"
+      ? "bg-emerald-600 text-white"
+      : status === "Completed"
+        ? "bg-slate-500 text-white"
+        : status === "Cancelled"
+          ? "bg-red-600 text-white"
+          : "bg-[#C9A24B] text-[#0A2342]";
+
   return (
-    <div className="min-h-screen">
+    <div className="min-h-screen selection:bg-[#C9A24B]/30 selection:text-[#0A2342]">
       {/* Hero Section */}
-      <section className="relative h-[260px] md:h-[400px] overflow-hidden ">
-
-        {/* Background */}
-        <motion.img
-          src={bannerbg}
-          alt="Contact Banner"
-          style={{ y }}
-          className="absolute inset-0 w-full h-[200%] object-cover"
-        />
-
-        {/* Dark Overlay */}
-        <div className="absolute inset-0" />
-
-        {/* Content */}
-        <div className="relative z-10 flex flex-col items-center justify-center h-full text-white">
-
-          <Gavel className="w-16 h-16 mx-auto mb-6" />
-
-          <motion.h1
-            initial={{ opacity: 0, y: 20 }}
-            animate={{ opacity: 1, y: 0 }}
-            className="text-3xl sm:text-4xl md:text-5xl font-bold mb-4"
-          >
-            Auctions
-          </motion.h1>
-
-          <motion.p
-            initial={{ opacity: 0, y: 20 }}
-            animate={{ opacity: 1, y: 0 }}
-            transition={{ delay: 0.2 }}
-            className="text-xl"
-          >
-            Upcoming Property Auctions
-          </motion.p>
-
-          <div className="mt-4 flex items-center justify-center gap-2 text-white/80">
-            <NavLink
-              to="/"
-              className="hover:text-yellow-400 transition"
-            >
-              Home
-            </NavLink>
-
-            <ChevronRight size={16} />
-
-            <span className="text-yellow-400">Auctions</span>
-          </div>
-
-        </div>
-      </section>
+      <PageHero image={bannerbg} title="Auctions" tagline="Upcoming Property Auctions" />
 
       {/* Auction List */}
-      <section className="py-12 md:py-20">
-        <div className="max-w-7xl mx-auto px-4">
+      <section className="py-14 md:py-24">
+        <div className="max-w-7xl mx-auto px-4 md:px-8">
+          <SectionHeading eyebrow="Notices" title="Properties Under Auction" className="mb-10 md:mb-14" />
+
           {loading ? (
-            <div className="text-center py-12 md:py-20">
-              <h4>
+            <div className="text-center py-16 md:py-20">
+              <div className="animate-spin rounded-full h-10 w-10 border-b-2 border-[#C9A24B] mx-auto mb-4"></div>
+              <h4 className="text-slate-500">
                 Loading Auctions...
               </h4>
             </div>
           ) : auctions.length === 0 ? (
-            <div className="text-center py-12 md:py-20">
-              <h4>
+            <div className="text-center py-16 md:py-20 bg-white rounded-sm border border-[#0A2342]/10">
+              <Gavel strokeWidth={1.2} className="w-10 h-10 text-[#C9A24B] mx-auto mb-4" />
+              <h4 className="text-slate-500">
                 No Auctions Available
               </h4>
             </div>
           ) : (
-            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5 md:gap-6">
               {auctions.map(
                 (
                   auction,
@@ -122,70 +81,69 @@ export function Auctions() {
                     }}
                     transition={{
                       delay:
-                        index * 0.1,
+                        Math.min(index * 0.1, 0.5),
                     }}
-                    className="bg-white rounded-xl shadow-lg overflow-hidden hover:shadow-2xl hover:-translate-y-1 transition-all duration-300"
+                    className="group flex flex-col bg-white rounded-sm border border-[#0A2342]/10 overflow-hidden transition-all duration-300 hover:border-[#C9A24B]/50 hover:shadow-[0_30px_60px_-34px_rgba(10,35,66,0.55)]"
                   >
-                    <div className="bg-gradient-to-r from-[#0A2342] to-[#C9A24B] p-6 text-white">
-                      <div className="flex justify-between items-start">
+                    <div className="relative bg-gradient-to-br from-[#0A2342] to-[#16396a] p-6 md:p-7 text-white overflow-hidden">
+                      <Gavel strokeWidth={1} className="absolute -right-5 -bottom-7 w-28 h-28 text-white/[0.07]" />
+                      <div className="relative flex justify-between items-start gap-3">
                         <div>
-                          <h3 className="text-xl font-bold mb-2">
+                          <h3 className={`${serif} text-xl md:text-2xl font-medium mb-2 leading-snug`}>
                             {auction.property}
                           </h3>
 
-                          <p className="text-white/90">
+                          <p className="text-sm text-slate-300">
                             Area: {auction.area}
                           </p>
                         </div>
 
                         <span
-                          className={`px-3 py-1 rounded-full text-xs font-semibold ${auction.status === "Live"
-                            ? "bg-green-500 text-white"
-                            : auction.status === "Completed"
-                              ? "bg-gray-500 text-white"
-                              : auction.status === "Cancelled"
-                                ? "bg-red-500 text-white"
-                                : "bg-yellow-400 text-[#0A2342]"
-                            }`}
+                          className={`flex-shrink-0 px-3 py-1 rounded-full text-[10px] font-semibold uppercase tracking-[0.14em] ${statusClass(auction.status)}`}
                         >
                           {auction.status}
                         </span>
                       </div>
+                      <span className="absolute left-0 bottom-0 h-[3px] w-0 bg-[#C9A24B] transition-all duration-500 group-hover:w-full" />
                     </div>
-                    <div className="p-6 space-y-3">
-                      <div className="flex items-center gap-2 text-gray-700">
-                        <Calendar className="w-5 h-5 text-[#C9A24B]" />
+                    <div className="flex flex-col flex-1 p-6 md:p-7">
+                      <div className="space-y-3">
+                        <div className="flex items-center gap-3 text-slate-700">
+                          <Calendar strokeWidth={1.5} className="w-[18px] h-[18px] text-[#A07C2C] flex-shrink-0" />
 
-                        <span className="text-sm">
-                          Auction Date:{" "}
-                          {new Date(
-                            auction.auctionDate
-                          ).toLocaleDateString(
-                            "en-IN"
-                          )}
-                        </span>
+                          <span className="text-sm">
+                            Auction Date:{" "}
+                            <span className="font-semibold text-[#0A2342] tabular-nums">
+                              {new Date(
+                                auction.auctionDate
+                              ).toLocaleDateString(
+                                "en-IN"
+                              )}
+                            </span>
+                          </span>
+                        </div>
+
+                        <div className="flex items-start gap-3 text-slate-700">
+                          <MapPin strokeWidth={1.5} className="w-[18px] h-[18px] text-[#A07C2C] flex-shrink-0 mt-0.5" />
+
+                          <span className="text-sm leading-relaxed">
+                            {
+                              auction.location
+                            }
+                            {auction.district &&
+                              `, ${auction.district}`}
+                            {auction.state &&
+                              `, ${auction.state}`}
+                          </span>
+                        </div>
                       </div>
 
-                      <div className="flex items-start gap-2 text-gray-700">
-                        <MapPin className="w-5 h-5 text-[#C9A24B] flex-shrink-0 mt-0.5" />
-
-                        <span className="text-sm">
-                          {
-                            auction.location
-                          }
-                          {auction.district &&
-                            `, ${auction.district}`}
-                          {auction.state &&
-                            `, ${auction.state}`}
-                        </span>
-                      </div>
-
-                      <div className="pt-3 border-t">
-                        <p className="text-sm text-gray-600 mb-1">
+                      <div className="mt-5 pt-5 border-t border-[#0A2342]/10">
+                        <p className="text-[11px] font-semibold uppercase tracking-[0.2em] text-[#A07C2C] mb-1.5">
                           Reserve Price
                         </p>
 
-                        <p className="text-2xl font-bold text-[#C9A24B]">
+                        <p className={`${serif} text-3xl font-medium text-[#0A2342] tabular-nums`}>
                           ₹
                           {Number(
                             auction.reservePrice
@@ -196,16 +154,18 @@ export function Auctions() {
                       </div>
 
                       {auction.description && (
-                        <p className="text-sm text-gray-600">
+                        <p className="mt-4 text-sm text-slate-600 leading-relaxed">
                           {
                             auction.description
                           }
                         </p>
                       )}
 
-                      <button className="w-full px-6 py-3 bg-[#C9A24B] text-white rounded-lg font-semibold hover:bg-[#0A2342] transition-colors">
-                        View Details
-                      </button>
+                      <div className="mt-auto pt-6">
+                        <button className="w-full px-6 py-3.5 bg-[#0A2342] text-white rounded-sm text-xs font-semibold uppercase tracking-[0.16em] hover:bg-[#C9A24B] hover:text-[#0A2342] transition-colors cursor-pointer">
+                          View Details
+                        </button>
+                      </div>
                     </div>
                   </motion.div>
                 )

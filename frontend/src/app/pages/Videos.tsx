@@ -7,6 +7,8 @@ import gallery1 from "../../assets/gallery/gallery1.jpg";
 import gallery2 from "../../assets/gallery/gallery2.jpg";
 import gallery3 from "../../assets/gallery/gallery3.jpg";
 import { getMedia } from "../../services/mediaService";
+import { ArrowRight, Play } from "lucide-react";
+import { PageHero, SectionHeading, serif } from "../components/common/PageHero";
 
 interface VideoItem {
   thumbnail: string;
@@ -67,115 +69,93 @@ export function Videos() {
   const displayVideos = videos.length > 0 ? videos : fallbackVideos;
 
   return (
-    <div className="min-h-screen bg-gray-50">
+    <div className="min-h-screen selection:bg-[#C9A24B]/30 selection:text-[#0A2342]">
       {/* Hero Section */}
-      <section className="relative h-[350px] md:h-[500px] flex items-center justify-center">
-        <div className="absolute inset-0">
-          <img
-            src={galleryBanner}
-            alt="Video Gallery Banner"
-            className="w-full h-full object-cover"
-          />
-          <div className="absolute inset-0 bg-[#0A2342]/75"></div>
-        </div>
-
-        <div className="relative z-10 text-center text-white px-4">
-          <motion.p
-            initial={{ opacity: 0 }}
-            animate={{ opacity: 1 }}
-            className="uppercase tracking-[4px] text-[#EAB308] mb-4"
-          >
-            Video Gallery
-          </motion.p>
-
-          <motion.h1
-            initial={{ opacity: 0, y: 20 }}
-            animate={{ opacity: 1, y: 0 }}
-            className="text-4xl md:text-5xl font-bold mb-4 uppercase"
-          >
-            Videos
-          </motion.h1>
-
-          <p className="max-w-3xl mx-auto text-lg text-gray-200 capitalize">
-            Watch videos showcasing bank events, customer programs, annual
-            meetings, community initiatives, celebrations, and key milestones
-            of The Gandhi Co-operative Urban Bank Ltd.
-          </p>
-        </div>
-      </section>
+      <PageHero
+        image={galleryBanner}
+        eyebrow="Video Gallery"
+        title="Videos"
+        description="Watch videos showcasing bank events, customer programs, annual meetings, community initiatives, celebrations, and key milestones of The Gandhi Co-operative Urban Bank Ltd."
+        parent={{ label: 'Media' }}
+      />
 
       {/* Intro Section */}
-      <section className="py-16">
-        <div className="max-w-5xl mx-auto px-4 text-center">
-          <div className="w-20 h-1 bg-[#EAB308] mx-auto mb-4"></div>
-
-          <h2 className="text-3xl font-bold text-[#0A2342] mb-4">
-            Bank Videos & Highlights
-          </h2>
-
-          <p className="text-gray-600 leading-relaxed">
-            Explore our collection of videos featuring annual general meetings,
-            customer awareness programs, community service initiatives, special
-            events, celebrations, and major achievements of the Bank.
-          </p>
+      <section className="pt-16 md:pt-28 pb-12 md:pb-16">
+        <div className="max-w-7xl mx-auto px-4 md:px-8">
+          <SectionHeading
+            align="center"
+            eyebrow="On Film"
+            title="Bank Videos & Highlights"
+            description="Explore our collection of videos featuring annual general meetings, customer awareness programs, community service initiatives, special events, celebrations, and major achievements of the Bank."
+          />
         </div>
       </section>
 
       {/* Video Cards */}
-      <section className="pb-20">
-        <div className="max-w-7xl mx-auto px-4">
-          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-8">
-            {displayVideos.map((video, index) => (
-              <motion.div
-                key={index}
-                whileHover={{ y: -8 }}
-                className="group bg-white rounded-2xl shadow-lg overflow-hidden hover:shadow-2xl transition-all duration-300"
-              >
-                {/* Thumbnail */}
-                <div className="relative overflow-hidden">
-                  <img
-                    src={video.thumbnail}
-                    alt={video.title}
-                    className="w-full h-64 object-cover transition-transform duration-500 group-hover:scale-110"
-                  />
+      <section className="pb-16 md:pb-24">
+        <div className="max-w-7xl mx-auto px-4 md:px-8">
+          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5 md:gap-8">
+            {displayVideos.map((video, index) => {
+              // The whole card links to the video when there is one to watch
+              const Card = video.videoUrl ? motion.a : motion.div;
+              const linkProps = video.videoUrl
+                ? { href: video.videoUrl, target: "_blank", rel: "noopener noreferrer" }
+                : {};
 
-                  {/* Play Button */}
-                  <div className="absolute inset-0 flex items-center justify-center bg-black/30">
-                    <div className="w-16 h-16 rounded-full bg-white/90 flex items-center justify-center shadow-lg">
-                      <span className="text-[#0A2342] text-2xl ml-1">
-                        ▶
-                      </span>
+              return (
+                <Card
+                  key={index}
+                  {...linkProps}
+                  initial={{ opacity: 0, y: 20 }}
+                  whileInView={{ opacity: 1, y: 0 }}
+                  viewport={{ once: true }}
+                  transition={{ delay: Math.min(index * 0.08, 0.4) }}
+                  className="group flex flex-col bg-white rounded-sm border border-[#0A2342]/10 overflow-hidden transition-all duration-300 hover:border-[#C9A24B]/50 hover:shadow-[0_30px_60px_-34px_rgba(10,35,66,0.55)]"
+                >
+                  {/* Thumbnail */}
+                  <div className="relative aspect-video overflow-hidden bg-[#0A2342]">
+                    <img
+                      src={video.thumbnail}
+                      alt=""
+                      className="absolute inset-0 w-full h-full object-cover transition-transform duration-700 group-hover:scale-105"
+                      loading="lazy"
+                    />
+
+                    {/* Play Button */}
+                    <div className="absolute inset-0 flex items-center justify-center bg-[#06172d]/35 transition-colors duration-300 group-hover:bg-[#06172d]/55">
+                      <div className="w-16 h-16 rounded-full border border-[#C9A24B] bg-[#0A2342]/70 flex items-center justify-center transition-transform duration-300 group-hover:scale-110">
+                        <Play strokeWidth={1.5} className="w-6 h-6 text-[#E2C582] ml-0.5 fill-[#E2C582]" />
+                      </div>
+                    </div>
+                    <span className="absolute left-0 bottom-0 h-[3px] w-0 bg-[#C9A24B] transition-all duration-500 group-hover:w-full" />
+                  </div>
+
+                  {/* Content */}
+                  <div className="flex flex-col flex-1 p-6 md:p-7">
+                    <h3 className={`${serif} text-xl md:text-2xl font-medium text-[#0A2342] mb-3 leading-snug`}>
+                      {video.title}
+                    </h3>
+
+                    <p className="text-slate-600 text-sm md:text-base leading-relaxed">
+                      {video.description}
+                    </p>
+
+                    <div className="mt-auto pt-6">
+                      {video.videoUrl ? (
+                        <span className="flex items-center gap-2 text-[11px] font-semibold uppercase tracking-[0.18em] text-[#0A2342] transition-colors group-hover:text-[#A07C2C]">
+                          Watch Video
+                          <ArrowRight className="w-3.5 h-3.5 transition-transform group-hover:translate-x-1.5" />
+                        </span>
+                      ) : (
+                        <span className="text-[11px] font-semibold uppercase tracking-[0.18em] text-slate-400">
+                          Video coming soon
+                        </span>
+                      )}
                     </div>
                   </div>
-                </div>
-
-                {/* Content */}
-                <div className="p-6">
-                  <h3 className="text-xl font-bold text-[#0A2342] mb-3">
-                    {video.title}
-                  </h3>
-
-                  <p className="text-gray-600 leading-relaxed">
-                    {video.description}
-                  </p>
-
-                  {video.videoUrl ? (
-                    <a
-                      href={video.videoUrl}
-                      target="_blank"
-                      rel="noopener noreferrer"
-                      className="inline-block mt-5 bg-[#0A2342] text-white px-5 py-2 rounded-lg hover:bg-[#EAB308] hover:text-[#0A2342] transition-all duration-300 font-medium text-center"
-                    >
-                      Watch Video
-                    </a>
-                  ) : (
-                    <button className="mt-5 bg-[#0A2342] text-white px-5 py-2 rounded-lg hover:bg-[#EAB308] hover:text-[#0A2342] transition-all duration-300 font-medium">
-                      Watch Video
-                    </button>
-                  )}
-                </div>
-              </motion.div>
-            ))}
+                </Card>
+              );
+            })}
           </div>
         </div>
       </section>

@@ -4,6 +4,8 @@ import { Navbar } from "./Navbar";
 import { Footer } from "./Footer";
 import ScrollToTopp from "../common/ScrollToTopp";
 import ScrollButton from "../common/ScrollButton";
+import QuickActions from "../common/QuickActions";
+import AnnouncementPopup from "../common/AnnouncementPopup";
 
 export function Layout() {
   const [isMenuOpen, setIsMenuOpen] = useState(false);
@@ -23,7 +25,11 @@ export function Layout() {
 
       <Footer />
 
+      <QuickActions hidden={isMenuOpen} />
+
       <ScrollButton isMenuOpen={isMenuOpen} />
+
+      <AnnouncementPopup />
     </div>
   );
 }

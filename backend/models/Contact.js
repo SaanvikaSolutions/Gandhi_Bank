@@ -17,6 +17,11 @@ const contactSchema = new mongoose.Schema(
             required: true,
             trim: true,
         },
+        requestType: {
+            type: String,
+            enum: ["General Enquiry", "Fraud Complaint", "Lodge a Complaint", "Feedback"],
+            default: "General Enquiry",
+        },
         subject: {
             type: String,
             required: true,

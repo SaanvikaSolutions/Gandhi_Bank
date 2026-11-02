@@ -3,6 +3,7 @@ import { motion } from "motion/react";
 import { FileText, Download, ShieldCheck, Loader2 } from "lucide-react";
 import { getAnnualReports } from "../../services/annualReportService";
 import annualReportBanner from "../../assets/headerbanner.jpg"; // Update your image path
+import { PageHero, SectionHeading, serif } from "../components/common/PageHero";
 
 export default function AnnualReports() {
   const [reports, setReports] = useState<any[]>([]);
@@ -23,138 +24,107 @@ export default function AnnualReports() {
   }, []);
 
   return (
-    <div className="min-h-screen bg-gray-50">
+    <div className="min-h-screen selection:bg-[#C9A24B]/30 selection:text-[#0A2342]">
       {/* Hero Section */}
-      <section className="relative h-[350px] md:h-[500px] flex items-center justify-center">
-        <div className="absolute inset-0">
-          <img
-            src={annualReportBanner}
-            alt="Annual Reports"
-            className="w-full h-full object-cover"
-          />
-          <div className="absolute inset-0 bg-[#0A2342]/70"></div>
-        </div>
-
-        <div className="relative z-10 text-center text-white px-4">
-          <motion.p
-            initial={{ opacity: 0 }}
-            animate={{ opacity: 1 }}
-            className="uppercase tracking-[4px] text-[#C9A24B] mb-4"
-          >
-            Financial Reports
-          </motion.p>
-
-          <motion.h1
-            initial={{ opacity: 0, y: 20 }}
-            animate={{ opacity: 1, y: 0 }}
-            className="text-4xl md:text-5xl font-bold mb-4"
-          >
-            Annual Reports
-          </motion.h1>
-
-          <p className="max-w-3xl mx-auto text-lg text-gray-200">
-            Explore the Bank's annual financial statements, performance reports,
-            and regulatory disclosures.
-          </p>
-        </div>
-      </section>
+      <PageHero
+        image={annualReportBanner}
+        eyebrow="Financial Reports"
+        title="Annual Reports"
+        description="Explore the Bank's annual financial statements, performance reports, and regulatory disclosures."
+        parent={{ label: 'Investor Info' }}
+      />
 
       {/* About Section */}
-      <section className="py-16">
-        <div className="max-w-5xl mx-auto px-4 text-center">
-          <h2 className="text-3xl font-bold text-[#0A2342] mb-4">
-            Annual Financial Statements
-          </h2>
-
-          <p className="text-gray-600 leading-relaxed">
-            Annual Reports provide a comprehensive overview of the Bank's
-            financial performance, balance sheet position, operational
-            achievements, and regulatory compliance for the financial year.
-          </p>
+      <section className="pt-16 md:pt-28 pb-12 md:pb-16">
+        <div className="max-w-7xl mx-auto px-4 md:px-8">
+          <SectionHeading
+            align="center"
+            eyebrow="Disclosures"
+            title="Annual Financial Statements"
+            description="Annual Reports provide a comprehensive overview of the Bank's financial performance, balance sheet position, operational achievements, and regulatory compliance for the financial year."
+          />
         </div>
       </section>
 
       {/* Report Cards */}
-      <section className="pb-16">
-        <div className="max-w-7xl mx-auto px-4">
+      <section className="pb-12 md:pb-16">
+        <div className="max-w-7xl mx-auto px-4 md:px-8">
           {loading ? (
-            <div className="flex flex-col items-center justify-center py-20 text-gray-500 gap-2">
-              <Loader2 className="animate-spin text-[#0A2342]" size={36} />
-              <p className="text-lg">Loading annual reports...</p>
+            <div className="flex flex-col items-center justify-center py-20 text-slate-500 gap-3">
+              <Loader2 className="animate-spin text-[#C9A24B]" size={36} />
+              <p>Loading annual reports...</p>
             </div>
           ) : reports.length > 0 ? (
-            <div className="grid md:grid-cols-2 lg:grid-cols-3 gap-8">
+            <div className="grid sm:grid-cols-2 lg:grid-cols-3 gap-5 md:gap-6">
               {reports.map((report, index) => (
                 <motion.div
                   key={report._id || index}
-                  whileHover={{ y: -5 }}
-                  className="bg-white rounded-2xl shadow-lg overflow-hidden flex flex-col justify-between animate-fadeIn"
+                  initial={{ opacity: 0, y: 20 }}
+                  whileInView={{ opacity: 1, y: 0 }}
+                  viewport={{ once: true }}
+                  transition={{ delay: Math.min(index * 0.06, 0.4) }}
+                  whileHover={{ y: -4 }}
+                  className="group relative flex flex-col bg-white rounded-sm border border-[#0A2342]/10 p-6 md:p-8 overflow-hidden transition-all duration-300 hover:border-[#C9A24B]/50 hover:shadow-[0_30px_60px_-34px_rgba(10,35,66,0.55)]"
                 >
-                  <div>
-                    <div className="bg-[#0A2342] text-white p-6">
-                      <div className="flex items-center gap-3">
-                        <FileText className="w-8 h-8 text-[#C9A24B]" />
-                        <h3 className="text-2xl font-bold">{report.year}</h3>
-                      </div>
+                  <span className="absolute left-0 top-0 h-[2px] w-0 bg-[#C9A24B] transition-all duration-500 group-hover:w-full" />
+                  <div className="flex items-start justify-between gap-4 mb-7">
+                    <div className="w-12 h-12 flex-shrink-0 rounded-full border border-[#C9A24B]/60 flex items-center justify-center transition-colors duration-300 group-hover:bg-[#0A2342] group-hover:border-[#0A2342]">
+                      <FileText strokeWidth={1.4} className="w-5 h-5 text-[#A07C2C] transition-colors duration-300 group-hover:text-[#C9A24B]" />
                     </div>
-
-                    <div className="p-6">
-                      <h4 className="text-xl font-semibold text-[#0A2342] mb-3">
-                        {report.title}
-                      </h4>
-                      <p className="text-gray-600 mb-6 text-sm">
-                        {report.description}
-                      </p>
-                    </div>
-                  </div>
-
-                  <div className="p-6 pt-0 flex justify-between items-center mt-auto">
-                    <a
-                      href={report.fileUrl || report.pdf}
-                      target="_blank"
-                      rel="noopener noreferrer"
-                      className="inline-flex items-center gap-2 bg-[#C9A24B] text-white px-5 py-3 rounded-lg hover:bg-[#b38f3f] transition text-sm font-semibold"
-                    >
-                      <Download size={16} />
-                      View Report
-                    </a>
                     {(report.fileSize || report.size) && (
-                      <span className="text-xs text-gray-400 font-mono">
+                      <span className="mt-1.5 text-[10px] font-semibold uppercase tracking-[0.18em] text-slate-500 tabular-nums">
                         {report.fileSize || report.size}
                       </span>
                     )}
                   </div>
+
+                  <h3 className={`${serif} text-2xl md:text-3xl font-medium text-[#0A2342] mb-2`}>{report.year}</h3>
+                  <h4 className="text-[11px] font-semibold uppercase tracking-[0.18em] text-[#A07C2C] mb-3">
+                    {report.title}
+                  </h4>
+                  <p className="text-slate-600 text-sm leading-relaxed mb-7">
+                    {report.description}
+                  </p>
+
+                  <a
+                    href={report.fileUrl || report.pdf}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="mt-auto inline-flex items-center justify-center gap-2.5 bg-[#0A2342] text-white px-6 py-3 rounded-sm text-xs font-semibold uppercase tracking-[0.16em] hover:bg-[#C9A24B] hover:text-[#0A2342] transition-colors"
+                  >
+                    <Download size={16} />
+                    View Report
+                  </a>
                 </motion.div>
               ))}
             </div>
           ) : (
-            <div className="text-center py-20 text-gray-400">
-              <p className="text-lg font-medium">No annual reports available at this time.</p>
+            <div className="text-center py-16 md:py-20 bg-white rounded-sm border border-[#0A2342]/10">
+              <FileText strokeWidth={1.2} className="w-10 h-10 text-[#C9A24B] mx-auto mb-4" />
+              <p className="text-slate-500">No annual reports available at this time.</p>
             </div>
           )}
         </div>
       </section>
 
       {/* Transparency Notice */}
-      <section className="pb-20">
-        <div className="max-w-7xl mx-auto px-4">
-          <div className="border-l-4 border-green-500 bg-green-50 p-6 rounded-r-xl">
-            <div className="flex items-start gap-3">
-              <ShieldCheck className="text-green-600 mt-1" />
+      <section className="pb-16 md:pb-24">
+        <div className="max-w-7xl mx-auto px-4 md:px-8">
+          <div className="flex gap-4 md:gap-5 border-l-2 border-[#C9A24B] bg-[#C9A24B]/10 px-6 py-6 md:px-8 md:py-7 rounded-r-sm">
+            <ShieldCheck strokeWidth={1.4} className="w-6 h-6 text-[#A07C2C] flex-shrink-0 mt-0.5" />
 
-              <div>
-                <h3 className="font-bold text-lg mb-2">
-                  Financial Transparency
-                </h3>
+            <div>
+              <h3 className={`${serif} text-xl font-medium text-[#0A2342] mb-2`}>
+                Financial Transparency
+              </h3>
 
-                <p className="text-gray-700">
-                  The Bank publishes annual reports to ensure transparency,
-                  accountability, and compliance with applicable banking
-                  regulations. These reports provide stakeholders with a clear
-                  understanding of the Bank's financial position and
-                  performance.
-                </p>
-              </div>
+              <p className="text-slate-700 leading-relaxed">
+                The Bank publishes annual reports to ensure transparency,
+                accountability, and compliance with applicable banking
+                regulations. These reports provide stakeholders with a clear
+                understanding of the Bank's financial position and
+                performance.
+              </p>
             </div>
           </div>
         </div>

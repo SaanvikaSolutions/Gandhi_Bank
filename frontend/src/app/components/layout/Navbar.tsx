@@ -1,4 +1,4 @@
-import { useState, useEffect, useMemo } from 'react';
+import { useState, useEffect, useMemo, useRef } from 'react';
 import { Link, useLocation, useNavigate } from 'react-router-dom';
 import { Menu, X, ChevronDown, Phone, Search, MapPin, ArrowRight, Home, Info, Landmark, Briefcase, Download, Gavel, Mail,FileText, Globe } from 'lucide-react';
 import logo from "../../../assets/banklogo.jpeg";
@@ -15,6 +15,26 @@ export function Navbar({ isOpen, setIsOpen }: NavbarProps) {
   const [isScrolled, setIsScrolled] = useState(false);
   const [activeDropdown, setActiveDropdown] = useState<string | null>(null);
   const [activeSubDropdown, setActiveSubDropdown] = useState<string | null>(null);
+  const dropdownCloseTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
+
+  const cancelDropdownClose = () => {
+    if (dropdownCloseTimer.current) {
+      clearTimeout(dropdownCloseTimer.current);
+      dropdownCloseTimer.current = null;
+    }
+  };
+
+  const closeDropdowns = () => {
+    cancelDropdownClose();
+    setActiveDropdown(null);
+    setActiveSubDropdown(null);
+  };
+
+  // Short grace period so a desktop dropdown does not vanish when the pointer briefly slips off it
+  const scheduleDropdownClose = () => {
+    cancelDropdownClose();
+    dropdownCloseTimer.current = setTimeout(closeDropdowns, 180);
+  };
   const [activeMobileCategory, setActiveMobileCategory] = useState<string | null>(null);
   const location = useLocation();
   const navigate = useNavigate();
@@ -252,7 +272,7 @@ export function Navbar({ isOpen, setIsOpen }: NavbarProps) {
         {
           title: 'Monitoring & Recovery',
           submenu: [
-            { title: 'SMN/NPA Classification Loan', path: 'loans/sma-npa-loan' }
+            { title: 'SMA/NPA Classification', path: '/loans/sma-npa-loan' }
           ]
         },
         {
@@ -321,16 +341,16 @@ export function Navbar({ isOpen, setIsOpen }: NavbarProps) {
       title:'INVESTOR INFO',
       icon: <FileText className="w-4 h-4" />,
       submenu:[
-          { title: 'ANNUAL REPORTS', path: 'investor-info/annual-reports', icon: <Download className="w-4 h-4" /> },
-          { title: 'DOWNLOADS', path: 'investor-info/downloads', icon: <Download className="w-4 h-4" /> },
-          { title: 'OMBUDSMAN', path: 'investor-info/banking-ombudsman', icon: <Download className="w-4 h-4" /> },
+          { title: 'Annual Reports', path: '/investor-info/annual-reports', icon: <Download className="w-4 h-4" /> },
+          { title: 'Downloads', path: '/investor-info/downloads', icon: <Download className="w-4 h-4" /> },
+          { title: 'Ombudsman', path: '/investor-info/banking-ombudsman', icon: <Download className="w-4 h-4" /> },
         ]
     },
     {
       title: 'MEDIA',
       submenu: [
-        { title: 'Gallery', path: 'Media/gallery/' },
-        { title: 'Videos', path: 'Media/Videos' },
+        { title: 'Gallery', path: '/Media/gallery' },
+        { title: 'Videos', path: '/Media/Videos' },
       ]
     },
     { title: 'CAREERS', path: '/careers', icon: <Briefcase className="w-4 h-4" /> },
@@ -398,13 +418,71 @@ export function Navbar({ isOpen, setIsOpen }: NavbarProps) {
     return items;
   }, [dynamicLoans, dynamicServices]);
 
+  // Forgiving search: words can be typed in any order, punctuation and case are
+  // ignored, common shorthand is understood and a single typo per word is tolerated.
   const filteredSearchItems = useMemo(() => {
-    if (!searchQuery.trim()) return [];
-    const query = searchQuery.toLowerCase();
-    return searchableItems.filter(item => 
-      item.title.toLowerCase().includes(query) ||
-      (item.subcategory && item.subcategory.toLowerCase().includes(query)) ||
-      item.category.toLowerCase().includes(query)
+    const normalize = (text: string) =>
+      text.toLowerCase().replace(/[^\p{L}\p{N}]+/gu, ' ').trim();
+
+    const query = normalize(searchQuery);
+    if (!query) return [];
+
+    const aliases: Record<string, string> = {
+      fd: 'fixed deposit',
+      rd: 'recurring deposit',
+      emi: 'calculator',
+    };
+
+    const withinOneEdit = (a: string, b: string) => {
+      if (Math.abs(a.length - b.length) > 1) return false;
+      let i = 0;
+      let j = 0;
+      let edits = 0;
+      while (i < a.length && j < b.length) {
+        if (a[i] === b[j]) { i++; j++; continue; }
+        if (++edits > 1) return false;
+        if (a.length > b.length) i++;
+        else if (a.length < b.length) j++;
+        else { i++; j++; }
+      }
+      return edits + (a.length - i) + (b.length - j) <= 1;
+    };
+
+    const tokens = query.split(' ');
+
+    const scored: { item: (typeof searchableItems)[number]; score: number }[] = [];
+    searchableItems.forEach((item) => {
+      const title = normalize(item.title);
+      const haystack = `${title} ${normalize(item.subcategory || '')} ${normalize(item.category)}`;
+      const words = haystack.split(' ');
+
+      let fuzzy = false;
+      const matchesAll = tokens.every((token) => {
+        if (haystack.includes(token)) return true;
+        if (aliases[token] && haystack.includes(aliases[token])) return true;
+        if (token.length >= 4 && words.some((word) => withinOneEdit(token, word))) {
+          fuzzy = true;
+          return true;
+        }
+        return false;
+      });
+      if (!matchesAll) return;
+
+      // Best matches first: title starts with the query, then contains it, then the rest
+      const score = fuzzy ? 4
+        : title.startsWith(query) ? 0
+        : title.includes(query) ? 1
+        : tokens.every((token) => title.includes(token)) ? 2
+        : 3;
+      scored.push({ item, score });
+    });
+
+    scored.sort((a, b) => a.score - b.score);
+
+    // Keep each category's results together so arrow-key order matches the grouped list
+    const categories = Array.from(new Set(scored.map(({ item }) => item.category)));
+    return categories.flatMap((category) =>
+      scored.filter(({ item }) => item.category === category).map(({ item }) => item)
     );
   }, [searchQuery, searchableItems]);
 
@@ -479,17 +557,18 @@ export function Navbar({ isOpen, setIsOpen }: NavbarProps) {
       {/* Top Bar */}
       <div className="hidden lg:block bg-[#0A2342] text-white py-2 px-4 relative z-[60]">
         <div className="max-w-7xl mx-auto flex items-center justify-between text-sm">
-          <div className="flex items-center gap-4">
+          <div className="flex items-center gap-4 flex-shrink-0">
             <span>Savings</span><span>|</span><span>Possessions List</span><span>|</span><span>DEA Fund</span>
           </div>
-          <div className="flex items-center gap-2 text-white/90">
-            <MapPin className="w-4 h-4 text-[#C9A24B]" />
-            <span>Museum Road, Governorpet, Vijayawada - 520002</span>
+          {/* The address gives up room (truncates) when the search field expands */}
+          <div className="flex items-center gap-2 text-white/90 min-w-0 mx-2">
+            <MapPin className="w-4 h-4 text-[#C9A24B] flex-shrink-0" />
+            <span className="truncate">Museum Road, Governorpet, Vijayawada - 520002</span>
           </div>
-          <div className="flex items-center gap-4">
+          <div className="flex items-center gap-4 flex-shrink-0">
             <div className="relative search-container">
-              <div className="flex items-center bg-white/10 rounded-full px-3 py-1">
-                <Search className="w-4 h-4 mr-2 text-white/70" />
+              <div className="flex items-center bg-white/10 rounded-full px-3 py-1 border border-transparent transition-colors duration-300 hover:bg-white/15 focus-within:bg-white/15 focus-within:border-[#C9A24B]/70">
+                <Search className="w-4 h-4 mr-2 text-white/70 flex-shrink-0" />
                 <input
                   type="text"
                   value={searchQuery}
@@ -499,9 +578,21 @@ export function Navbar({ isOpen, setIsOpen }: NavbarProps) {
                   }}
                   onFocus={() => setShowSearchDropdown(true)}
                   onKeyDown={handleSearchKeyDown}
-                  placeholder="Search..."
-                  className="bg-transparent outline-none text-white placeholder:text-white/60 w-40 text-sm focus:w-48 transition-all duration-300"
+                  placeholder="Search the site..."
+                  aria-label="Search the site"
+                  className={`bg-transparent outline-none text-white placeholder:text-white/60 text-sm focus:w-72 transition-all duration-300 ${searchQuery ? 'w-72' : 'w-36'}`}
                 />
+                <button
+                  type="button"
+                  onClick={() => {
+                    setSearchQuery('');
+                    setShowSearchDropdown(false);
+                  }}
+                  aria-label="Clear search"
+                  className={`ml-1 flex-shrink-0 rounded-full p-0.5 text-white/70 hover:text-white hover:bg-white/15 transition-opacity ${searchQuery ? 'opacity-100' : 'opacity-0 pointer-events-none'}`}
+                >
+                  <X className="w-3.5 h-3.5" />
+                </button>
               </div>
               
               {showSearchDropdown && searchQuery.trim() && (
@@ -598,99 +689,147 @@ export function Navbar({ isOpen, setIsOpen }: NavbarProps) {
           <div className="flex justify-between items-center h-20 lg:h-24 relative">
 
             {/* Logo */}
-            <Link to="/" className={`flex items-center gap-2 md:gap-3 flex-shrink-0 transition-opacity duration-200 ${showMobileSearch ? 'opacity-0 pointer-events-none' : 'opacity-100'}`}>
-              <img src={logo} alt="Bank Logo" className="w-12 h-12 md:w-16 md:h-16 object-contain" />
+            <Link to="/" className={`flex items-center gap-2 md:gap-3 min-w-0 lg:flex-shrink-0 transition-opacity duration-200 ${showMobileSearch ? 'opacity-0 pointer-events-none' : 'opacity-100'}`}>
+              {/* Light sweep + sparkles on the emblem, shimmering gold wordmark */}
+              <style>{`
+                  @keyframes logo-sweep { 0% { transform: translateX(0) skewX(-20deg); } 55%, 100% { transform: translateX(450%) skewX(-20deg); } }
+                  @keyframes logo-shimmer { from { background-position: 100% 0; } to { background-position: 0% 0; } }
+                  @keyframes logo-twinkle { 0%, 100% { opacity: 0; transform: scale(0.3) rotate(0deg); } 50% { opacity: 1; transform: scale(1) rotate(45deg); } }
+                `}</style>
+              <span className="relative flex-shrink-0">
+                <span className="relative block overflow-hidden rounded-sm">
+                  <img src={logo} alt="Bank Logo" className="w-10 h-10 sm:w-12 sm:h-12 md:w-16 md:h-16 object-contain" />
+                  <span aria-hidden="true" className="absolute inset-y-0 -left-full w-1/2 bg-gradient-to-r from-transparent via-[#FFE9A8]/80 to-transparent pointer-events-none animate-[logo-sweep_3.6s_ease-in-out_infinite] motion-reduce:hidden" />
+                </span>
+                <span aria-hidden="true" className="absolute -top-1.5 -right-1.5 text-[11px] md:text-sm leading-none text-[#E2B84B] pointer-events-none animate-[logo-twinkle_2.4s_ease-in-out_infinite] motion-reduce:hidden">✦</span>
+                <span aria-hidden="true" className="absolute -bottom-1 -left-1.5 text-[8px] md:text-[10px] leading-none text-[#E2B84B] pointer-events-none animate-[logo-twinkle_2.4s_ease-in-out_1.2s_infinite_backwards] motion-reduce:hidden">✦</span>
+              </span>
               <div className="flex flex-col">
-                <h1 className="text-[13px] md:text-xl font-bold text-[#0A2342] leading-tight">Gandhi Co-Operative</h1>
-                <h2 className="text-[16px] md:text-2xl font-bold text-[#C9A24B] leading-tight">Urban Bank Ltd.</h2>
+                <h1 className="text-[clamp(11px,3.3vw,13px)] md:text-xl lg:text-lg xl:text-xl font-bold text-[#0A2342] leading-tight whitespace-nowrap">Gandhi Co-Operative</h1>
+                <h2 className={`text-[clamp(13px,4vw,16px)] md:text-2xl lg:text-xl xl:text-2xl font-bold leading-tight whitespace-nowrap bg-[linear-gradient(110deg,#C9A24B_40%,#FFF1C1_50%,#C9A24B_60%)] bg-[length:300%_100%] bg-clip-text text-transparent animate-[logo-shimmer_3.6s_linear_infinite] motion-reduce:animate-none`}>Urban Bank Ltd.</h2>
                 <p className="text-[10px] text-gray-400 md:block hidden">Since 1928</p>
               </div>
-              <img src={gandhi} alt="Mahatma Gandhi" className="w-12 h-12 object-contain lg:hidden ml-1" />
+              <img src={gandhi} alt="Mahatma Gandhi" className="w-10 h-10 sm:w-12 sm:h-12 flex-shrink-0 object-contain lg:hidden ml-1" />
             </Link>
 
             {/* ===================== DESKTOP MENU ===================== */}
-            <div className="hidden lg:flex items-center gap-1">
-              {menuItems.map((item, index) => (
-                <div
-                  key={index}
-                  className="relative"
-                  onMouseEnter={() => {
-                    if (item.submenu) setActiveDropdown(item.title);
-                  }}
-                  onMouseLeave={() => {
-                    setActiveDropdown(null);
-                    setActiveSubDropdown(null);
-                  }}
-                >
-                  {item.submenu ? (
-                    <>
-                      <button className={`relative px-3 py-2 text-sm font-semibold transition-colors flex items-center gap-1 after:absolute after:left-3 after:right-3 after:-bottom-0.5 after:h-0.5 after:rounded-full after:bg-[#C9A24B] after:transition-transform after:duration-300 after:origin-left ${isActive(item) ? 'text-[#0A2342] after:scale-x-100' : 'text-gray-700 hover:text-[#0A2342] after:scale-x-0 hover:after:scale-x-100'}`}>
-                        {item.title}
-                        <ChevronDown className={`w-4 h-4 transition-transform duration-200 ${activeDropdown === item.title ? 'rotate-180' : ''}`} />
-                      </button>
+            <div className="hidden lg:flex items-stretch self-stretch gap-0.5 xl:gap-1">
+              {menuItems.map((item, index) => {
+                const isDropdownOpen = activeDropdown === item.title;
+                const rowClass = 'flex items-center justify-between gap-4 mx-2 px-3 py-2.5 rounded-md text-sm text-left transition-colors';
+                const rowIdle = 'text-gray-700 hover:bg-[#C9A24B]/20 hover:text-[#0A2342] hover:shadow-[inset_3px_0_0_#C9A24B]';
+                const rowCurrent = 'bg-[#C9A24B]/30 text-[#0A2342] font-semibold shadow-[inset_3px_0_0_#C9A24B]';
+                const panelClass = 'bg-white border border-gray-100 border-t-2 border-t-[#C9A24B] rounded-b-xl py-2 shadow-[0_20px_45px_-15px_rgba(10,35,66,0.35)]';
 
-                      {activeDropdown === item.title && (
-                        <div className="absolute top-full left-0 w-56 bg-white shadow-xl border border-gray-100 rounded-lg overflow-visible pt-1 animate-in fade-in slide-in-from-top-1 duration-200">
-                          {item.submenu.map((subItem: any, subIndex: number) => (
-                            <div key={subIndex} className="relative">
+                return (
+                  <div
+                    key={index}
+                    className="relative flex items-center"
+                    onMouseEnter={() => {
+                      cancelDropdownClose();
+                      if (activeDropdown !== item.title) setActiveSubDropdown(null);
+                      setActiveDropdown(item.submenu ? item.title : null);
+                    }}
+                    onMouseLeave={scheduleDropdownClose}
+                    onBlur={(e) => {
+                      if (!e.currentTarget.contains(e.relatedTarget as Node)) closeDropdowns();
+                    }}
+                    onKeyDown={(e) => {
+                      if (e.key === 'Escape') closeDropdowns();
+                    }}
+                  >
+                    {item.submenu ? (
+                      <>
+                        <button
+                          type="button"
+                          aria-haspopup="true"
+                          aria-expanded={isDropdownOpen}
+                          onClick={() => {
+                            cancelDropdownClose();
+                            setActiveDropdown(item.title);
+                          }}
+                          className={`relative px-1.5 xl:px-2 py-2 text-xs xl:text-sm font-semibold whitespace-nowrap transition-colors flex items-center gap-0.5 xl:gap-1 cursor-pointer after:absolute after:left-1.5 after:right-1.5 xl:after:left-2 xl:after:right-2 after:-bottom-0.5 after:h-0.5 after:rounded-full after:bg-[#C9A24B] after:transition-transform after:duration-300 after:origin-left ${isActive(item) || isDropdownOpen ? 'text-[#0A2342] after:scale-x-100' : 'text-gray-700 hover:text-[#0A2342] after:scale-x-0 hover:after:scale-x-100'}`}
+                        >
+                          {item.title}
+                          <ChevronDown className={`w-3.5 h-3.5 xl:w-4 xl:h-4 flex-shrink-0 transition-transform duration-200 ${isDropdownOpen ? 'rotate-180 text-[#C9A24B]' : ''}`} />
+                        </button>
 
-                              {/* ── Has nested submenu (e.g. LOANS categories) ── */}
-                              {'submenu' in subItem ? (
-                                <div
-                                  className="relative"
-                                  onMouseEnter={() => setActiveSubDropdown(subItem.title)}
-                                  onMouseLeave={() => setActiveSubDropdown(null)}
-                                >
-                                  <div className={`flex items-center justify-between px-4 py-3 text-sm cursor-pointer transition-colors ${activeSubDropdown === subItem.title ? 'bg-[#0A2342] text-white' : 'text-gray-700 hover:bg-[#0A2342] hover:text-white'}`}>
-                                    {subItem.title}
-                                    <ChevronDown className="w-3 h-3 -rotate-90 flex-shrink-0" />
-                                  </div>
+                        {/* Panel hangs from the bottom edge of the navbar */}
+                        {isDropdownOpen && (
+                          <div className="absolute top-full left-0 z-50 animate-in fade-in slide-in-from-top-1 duration-200">
+                            <div className={`min-w-60 w-max max-w-xs ${panelClass}`}>
+                              {item.submenu.map((subItem: any, subIndex: number) => (
+                                <div key={subIndex} className="relative">
 
-                                  {/* Inner submenu panel */}
-                                  {activeSubDropdown === subItem.title && (
-                                    <div
-                                      className="absolute left-full top-0 w-64 bg-white shadow-xl border border-gray-100 rounded-lg overflow-hidden z-50"
-                                      onMouseEnter={() => setActiveSubDropdown(subItem.title)}
-                                      onMouseLeave={() => setActiveSubDropdown(null)}
+                                  {/* ── Has nested submenu (e.g. LOANS categories) ── */}
+                                  {'submenu' in subItem ? (
+                                    <>
+                                      <button
+                                        type="button"
+                                        aria-haspopup="true"
+                                        aria-expanded={activeSubDropdown === subItem.title}
+                                        onMouseEnter={() => setActiveSubDropdown(subItem.title)}
+                                        onClick={() => setActiveSubDropdown(subItem.title)}
+                                        className={`w-[calc(100%-1rem)] cursor-pointer ${rowClass} ${
+                                          activeSubDropdown === subItem.title
+                                            ? 'bg-[#C9A24B]/20 text-[#0A2342] font-medium shadow-[inset_3px_0_0_#C9A24B]'
+                                            : subItem.submenu.some((innerItem: any) => innerItem.path === location.pathname)
+                                              ? 'text-[#0A2342] font-semibold hover:bg-[#C9A24B]/20 hover:shadow-[inset_3px_0_0_#C9A24B]'
+                                              : rowIdle
+                                        }`}
+                                      >
+                                        {subItem.title}
+                                        <ChevronDown className={`w-3.5 h-3.5 -rotate-90 flex-shrink-0 transition-all duration-200 ${activeSubDropdown === subItem.title ? 'text-[#C9A24B] translate-x-0.5' : 'text-gray-400'}`} />
+                                      </button>
+
+                                      {/* Inner submenu panel: stays open until another row is hovered */}
+                                      {activeSubDropdown === subItem.title && subItem.submenu.length > 0 && (
+                                        <div className="absolute left-full top-0 -mt-2.5 pl-1.5 z-50 animate-in fade-in slide-in-from-left-1 duration-150">
+                                          <div className={`w-64 max-h-[70vh] overflow-y-auto ${panelClass}`}>
+                                            {subItem.submenu.map((innerItem: any, innerIndex: number) => (
+                                              <Link
+                                                key={innerIndex}
+                                                to={innerItem.path}
+                                                onClick={closeDropdowns}
+                                                className={`${rowClass} ${location.pathname === innerItem.path ? rowCurrent : rowIdle}`}
+                                              >
+                                                {innerItem.title}
+                                              </Link>
+                                            ))}
+                                          </div>
+                                        </div>
+                                      )}
+                                    </>
+
+                                  ) : (
+                                    /* ── Flat link (ABOUT US, DEPOSITS, SERVICES) ── */
+                                    <Link
+                                      to={subItem.path}
+                                      onClick={closeDropdowns}
+                                      onMouseEnter={() => setActiveSubDropdown(null)}
+                                      className={`${rowClass} ${location.pathname === subItem.path ? rowCurrent : rowIdle}`}
                                     >
-                                      {subItem.submenu.map((innerItem: any, innerIndex: number) => (
-                                        <Link
-                                          key={innerIndex}
-                                          to={innerItem.path}
-                                          className={`block px-4 py-3 text-sm transition-colors ${location.pathname === innerItem.path ? 'bg-[#C9A24B]/15 text-[#0A2342] font-semibold' : 'text-gray-700 hover:bg-[#0A2342] hover:text-white'}`}
-                                        >
-                                          {innerItem.title}
-                                        </Link>
-                                      ))}
-                                    </div>
+                                      {subItem.title}
+                                    </Link>
                                   )}
                                 </div>
-
-                              ) : (
-                                /* ── Flat link (ABOUT US, DEPOSITS, SERVICES) ── */
-                                <Link
-                                  to={subItem.path}
-                                  className={`block px-4 py-3 text-sm transition-colors ${location.pathname === subItem.path ? 'bg-[#C9A24B]/15 text-[#0A2342] font-semibold' : 'text-gray-700 hover:bg-[#0A2342] hover:text-white'}`}
-                                >
-                                  {subItem.title}
-                                </Link>
-                              )}
+                              ))}
                             </div>
-                          ))}
-                        </div>
-                      )}
-                    </>
-                  ) : (
-                    <Link to={item.path!} className={`relative px-3 py-2 text-sm font-semibold transition-colors after:absolute after:left-3 after:right-3 after:-bottom-0.5 after:h-0.5 after:rounded-full after:bg-[#C9A24B] after:transition-transform after:duration-300 after:origin-left ${isActive(item) ? 'text-[#0A2342] after:scale-x-100' : 'text-gray-700 hover:text-[#0A2342] after:scale-x-0 hover:after:scale-x-100'}`}>
-                      {item.title}
-                    </Link>
-                  )}
-                </div>
-              ))}
+                          </div>
+                        )}
+                      </>
+                    ) : (
+                      <Link to={item.path!} className={`relative px-1.5 xl:px-2 py-2 text-xs xl:text-sm font-semibold whitespace-nowrap transition-colors flex items-center after:absolute after:left-1.5 after:right-1.5 xl:after:left-2 xl:after:right-2 after:-bottom-0.5 after:h-0.5 after:rounded-full after:bg-[#C9A24B] after:transition-transform after:duration-300 after:origin-left ${isActive(item) ? 'text-[#0A2342] after:scale-x-100' : 'text-gray-700 hover:text-[#0A2342] after:scale-x-0 hover:after:scale-x-100'}`}>
+                        {item.title}
+                      </Link>
+                    )}
+                  </div>
+                );
+              })}
             </div>
 
             {/* Gandhi Image - Desktop */}
-            <div className="hidden lg:block flex-shrink-0 mr-2">
+            <div className="hidden xl:block flex-shrink-0 mr-2">
               <img src={gandhi} alt="Mahatma Gandhi" className="w-12 h-12 xl:w-16 xl:h-16 object-contain" />
             </div>
 
@@ -774,12 +913,12 @@ export function Navbar({ isOpen, setIsOpen }: NavbarProps) {
                   )}
                 </div>
               ) : (
-                <div className="flex items-center gap-1">
+                <div className="flex items-center sm:gap-1 flex-shrink-0">
                   {/* Mobile Language Selector */}
                   <div className="relative language-container">
                     <button 
                       onClick={() => setShowLanguageDropdown(!showLanguageDropdown)}
-                      className="p-2 text-gray-700 hover:text-[#C9A24B] transition-colors cursor-pointer"
+                      className="p-1.5 sm:p-2 text-gray-700 hover:text-[#C9A24B] transition-colors cursor-pointer"
                     >
                       <Globe className="w-6 h-6" />
                     </button>
@@ -803,8 +942,8 @@ export function Navbar({ isOpen, setIsOpen }: NavbarProps) {
                     )}
                   </div>
 
-                  <button className="p-2 text-gray-700 cursor-pointer" onClick={() => setShowMobileSearch(true)}><Search className="w-6 h-6" /></button>
-                  <button className="p-2 text-gray-700 cursor-pointer" onClick={() => setIsOpen(true)}><Menu className="w-7 h-7" /></button>
+                  <button className="p-1.5 sm:p-2 text-gray-700 cursor-pointer" onClick={() => setShowMobileSearch(true)}><Search className="w-6 h-6" /></button>
+                  <button className="p-1.5 sm:p-2 text-gray-700 cursor-pointer" onClick={() => setIsOpen(true)}><Menu className="w-7 h-7" /></button>
                 </div>
               )}
             </div>
@@ -947,7 +1086,10 @@ export function Navbar({ isOpen, setIsOpen }: NavbarProps) {
 
       <style>{`
         /* Hide Google Translate toolbar */
-        iframe.goog-te-banner-frame {
+        iframe.goog-te-banner-frame,
+        iframe.skiptranslate,
+        body > .skiptranslate,
+        .VIpgJd-ZVi9od-ORHb-OEVmcd {
           display: none !important;
         }
         body {

@@ -10,6 +10,7 @@ import {
   CalendarCheck
 } from 'lucide-react';
 import { Link } from 'react-router-dom';
+import { PageHero, serif } from '../../components/common/PageHero';
 import interestRatesHero from '../../../assets/hero-banner-bg.jpg';
 import { getInterestRates, InterestRatesData } from '../../../services/interestRateService';
 
@@ -70,106 +71,111 @@ export default function InterestRates() {
   const loanRates = ratesData?.loanRates || defaultLoanRates;
   const terms = ratesData?.terms || defaultTerms;
 
-  return (
-    <div className="min-h-screen bg-gray-50/50 pb-20">
-      {/* Hero Header */}
-      <div className="relative bg-[#0A2342] text-white py-20 md:py-24 px-4 overflow-hidden">
-        <div className="absolute inset-0">
-          <img src={interestRatesHero} alt="Interest Rates" className="w-full h-full object-cover" />
-          <div className="absolute inset-0 bg-[#0A2342]/10 bg-gradient-to-r from-[#0A2342]/20 via-[#0A2342]/20 to-transparent"></div>
-        </div>
-        <div className="relative z-10 max-w-6xl mx-auto">
-          <div className="flex flex-col md:flex-row justify-between items-start md:items-center gap-6">
-            <div>
-              <div className="flex items-center gap-2 text-blue-400 font-bold mb-4">
-                <BadgePercent className="w-6 h-6 text-[#C9A24B]" />
-                <span className="tracking-widest uppercase text-sm text-[#C9A24B]">Rate Charts</span>
-              </div>
-              <h1 className="text-4xl md:text-5xl font-black mb-4">Interest Rates</h1>
-              <p className="text-slate-300 max-w-xl leading-relaxed">
-                We offer competitive interest rates on all our deposit and loan products. 
-                Grow your wealth and fund your dreams with Gandhi Bank.
-              </p>
-            </div>
-            <div className="bg-white/10 backdrop-blur-md p-6 rounded-2xl border border-white/10">
-              <div className="flex items-center gap-2 text-slate-300 mb-2">
-                <Clock className="w-4 h-4 text-[#C9A24B]" />
-                <span className="text-xs font-bold uppercase">Last Updated</span>
-              </div>
-              {loading ? (
-                <div className="h-8 w-28 bg-white/20 animate-pulse rounded"></div>
-              ) : (
-                <p className="text-2xl font-black text-white">{lastUpdated}</p>
-              )}
-            </div>
-          </div>
-        </div>
-      </div>
+  const tabClass = (tab: string) =>
+    `flex items-center gap-2.5 px-5 md:px-8 py-3 rounded-sm text-xs font-semibold uppercase tracking-[0.14em] transition-colors cursor-pointer ${
+      activeTab === tab ? 'bg-[#0A2342] text-white' : 'text-slate-500 hover:text-[#0A2342]'
+    }`;
 
-      <div className="max-w-6xl mx-auto px-4 -mt-8 mt-8">
+  return (
+    <div className="min-h-screen selection:bg-[#C9A24B]/30 selection:text-[#0A2342]">
+      {/* Hero Header */}
+      <PageHero
+        image={interestRatesHero}
+        eyebrow="Rate Charts"
+        title="Interest Rates"
+        description="We offer competitive interest rates on all our deposit and loan products. Grow your wealth and fund your dreams with Gandhi Bank."
+        parent={{ label: 'Services', path: '/services' }}
+        aside={
+          <div className="inline-block bg-white/10 backdrop-blur-md px-6 py-5 rounded-sm border border-white/15">
+            <div className="flex items-center gap-2 text-[#E2C582] mb-2">
+              <Clock strokeWidth={1.6} className="w-4 h-4" />
+              <span className="text-[11px] font-semibold uppercase tracking-[0.2em]">Last Updated</span>
+            </div>
+            {loading ? (
+              <div className="h-8 w-28 bg-white/20 animate-pulse rounded-sm"></div>
+            ) : (
+              <p className={`${serif} text-2xl font-medium text-white`}>{lastUpdated}</p>
+            )}
+          </div>
+        }
+      />
+
+      <div className="max-w-7xl mx-auto px-4 md:px-8 py-12 md:py-20">
         {/* Tab Switcher */}
-        <div className="bg-white p-2 rounded-2xl shadow-xl inline-flex gap-2 mb-10 border border-gray-100">
-          <button 
+        <div className="bg-white p-1.5 rounded-sm inline-flex gap-1 mb-10 border border-[#0A2342]/10" role="tablist" aria-label="Rate charts">
+          <button
+            role="tab"
+            aria-selected={activeTab === 'deposits'}
             onClick={() => setActiveTab('deposits')}
-            className={`flex items-center gap-2 px-8 py-3 rounded-xl font-bold transition-all cursor-pointer ${activeTab === 'deposits' ? 'bg-blue-600 text-white shadow-lg shadow-blue-200' : 'text-gray-500 hover:bg-gray-50'}`}
+            className={tabClass('deposits')}
           >
-            <PiggyBank className="w-5 h-5" /> Deposits
+            <PiggyBank strokeWidth={1.6} className="w-4 h-4" /> Deposits
           </button>
-          <button 
+          <button
+            role="tab"
+            aria-selected={activeTab === 'loans'}
             onClick={() => setActiveTab('loans')}
-            className={`flex items-center gap-2 px-8 py-3 rounded-xl font-bold transition-all cursor-pointer ${activeTab === 'loans' ? 'bg-blue-600 text-white shadow-lg shadow-blue-200' : 'text-gray-500 hover:bg-gray-50'}`}
+            className={tabClass('loans')}
           >
-            <CreditCard className="w-5 h-5" /> Loans & Advances
+            <CreditCard strokeWidth={1.6} className="w-4 h-4" /> Loans & Advances
           </button>
         </div>
 
         {loading ? (
           <div className="flex flex-col items-center justify-center py-20 gap-4">
-            <div className="w-10 h-10 border-4 border-blue-600 border-t-transparent rounded-full animate-spin"></div>
-            <p className="text-gray-500 font-medium">Loading rate charts...</p>
+            <div className="w-10 h-10 border-2 border-[#C9A24B] border-t-transparent rounded-full animate-spin"></div>
+            <p className="text-slate-500 font-medium">Loading rate charts...</p>
           </div>
         ) : activeTab === 'deposits' ? (
-          <div className="space-y-8 animate-in fade-in duration-500">
+          <div className="space-y-6 md:space-y-8 animate-in fade-in duration-500">
             {/* Savings Rate Card */}
-            <div className="bg-[#C9A24B] rounded-3xl p-8 text-white flex flex-col md:flex-row justify-between items-center gap-6 shadow-2xl shadow-blue-100">
-              <div className="text-center md:text-left">
-                <h3 className="text-2xl font-bold mb-2">Savings Account Interest</h3>
-                <p className="text-blue-100">{savingsDescription}</p>
+            <div className="relative bg-[#0A2342] rounded-sm px-7 py-9 md:px-12 md:py-11 text-white flex flex-col md:flex-row justify-between items-center gap-6 overflow-hidden">
+              <div className="absolute -top-40 -right-32 w-[30rem] h-[30rem] rounded-full bg-[#C9A24B]/10 blur-3xl pointer-events-none" />
+              <div className="absolute inset-3 border border-[#C9A24B]/30 rounded-sm pointer-events-none" />
+              <div className="relative text-center md:text-left">
+                <h3 className={`${serif} text-2xl md:text-3xl font-medium mb-2`}>Savings Account Interest</h3>
+                <p className="text-slate-300">{savingsDescription}</p>
               </div>
-              <div className="text-center">
-                <span className="text-3xl sm:text-4xl md:text-5xl font-black tracking-tighter">{savingsRate}</span>
-                <span className="ml-2 font-bold opacity-80 uppercase">Per Annum</span>
+              <div className="relative text-center">
+                <span className={`${serif} text-5xl md:text-6xl font-medium text-[#C9A24B] tabular-nums`}>{savingsRate}</span>
+                <span className="ml-3 text-[11px] font-semibold uppercase tracking-[0.2em] text-slate-300">Per Annum</span>
               </div>
             </div>
 
             {/* FD Table Card */}
-            <div className="bg-white rounded-3xl shadow-sm border border-gray-100 overflow-hidden">
-              <div className="px-8 py-6 border-b border-gray-50 bg-gray-50/50 flex flex-col md:flex-row justify-between items-start md:items-center gap-4">
+            <div className="relative bg-white rounded-sm border border-[#0A2342]/10 overflow-hidden shadow-[0_30px_70px_-45px_rgba(10,35,66,0.45)]">
+              <div className="absolute inset-x-0 top-0 h-[3px] bg-gradient-to-r from-[#C9A24B] via-[#E8D29C] to-[#C9A24B]" />
+              <div className="px-6 md:px-8 pt-8 pb-6 flex flex-col md:flex-row justify-between items-start md:items-center gap-4">
                 <div>
-                  <h3 className="text-xl font-bold text-gray-900">Fixed Deposit Rates</h3>
-                  <p className="text-gray-500 text-sm italic mt-1">*Rates applicable for deposits below ₹2 Crore</p>
+                  <h3 className={`${serif} text-2xl md:text-3xl font-medium text-[#0A2342]`}>Fixed Deposit Rates</h3>
+                  <p className="text-slate-500 text-sm mt-1.5">*Rates applicable for deposits below ₹2 Crore</p>
                 </div>
-                <div className="flex items-center gap-2 bg-amber-50 text-amber-700 px-4 py-2 rounded-lg border border-amber-100">
-                  <CalendarCheck className="w-4 h-4" />
-                  <span className="text-sm font-bold">Special Senior Citizen Bonus: +0.50%</span>
+                <div className="flex items-center gap-2 bg-[#C9A24B]/15 text-[#0A2342] px-4 py-2 rounded-sm border border-[#C9A24B]/40">
+                  <CalendarCheck strokeWidth={1.6} className="w-4 h-4 text-[#A07C2C]" />
+                  <span className="text-sm font-semibold">Special Senior Citizen Bonus: +0.50%</span>
                 </div>
               </div>
-              
+
               <div className="overflow-x-auto">
                 <table className="w-full text-left">
                   <thead>
-                    <tr className="bg-slate-50 text-slate-500 uppercase text-[11px] font-black tracking-widest">
-                      <th className="px-8 py-5">Maturity Period</th>
-                      <th className="px-8 py-5">General Public (p.a)</th>
-                      <th className="px-8 py-5">Senior Citizens (p.a)</th>
+                    <tr className="bg-[#0A2342] text-[#E2C582] uppercase text-[11px] font-semibold tracking-[0.18em]">
+                      <th className="px-3 md:px-8 py-4 font-semibold align-bottom">Maturity Period</th>
+                      <th className="px-3 md:px-8 py-4 font-semibold align-bottom">General Public (p.a)</th>
+                      <th className="px-3 md:px-8 py-4 font-semibold align-bottom">Senior Citizens (p.a)</th>
                     </tr>
                   </thead>
-                  <tbody className="divide-y divide-gray-50">
+                  <tbody className="divide-y divide-[#0A2342]/10">
                     {depositRates.map((row, idx) => (
-                      <tr key={idx} className={`hover:bg-blue-50/30 transition-colors ${row.highlight ? 'bg-blue-50/50' : ''}`}>
-                        <td className="px-8 py-5 font-bold text-gray-800">{row.period}</td>
-                        <td className="px-8 py-5 font-black text-blue-600 text-lg">{row.general}</td>
-                        <td className="px-8 py-5 font-black text-emerald-600 text-lg">{row.senior}</td>
+                      <tr key={idx} className={`transition-colors hover:bg-[#C9A24B]/[0.08] ${row.highlight ? 'bg-[#C9A24B]/15' : ''}`}>
+                        <td className="px-3 md:px-8 py-4 text-sm md:text-base font-medium text-[#0A2342]">
+                          {row.period}
+                          {row.highlight && (
+                            <span className="ml-2 md:ml-3 inline-block align-middle whitespace-nowrap text-[9px] font-semibold uppercase tracking-[0.16em] text-[#0A2342] bg-[#C9A24B] rounded-full px-2 py-0.5">Best Rate</span>
+                          )}
+                        </td>
+                        <td className={`${serif} px-3 md:px-8 py-4 text-lg md:text-xl font-medium text-[#0A2342] tabular-nums`}>{row.general}</td>
+                        <td className={`${serif} px-3 md:px-8 py-4 text-lg md:text-xl font-medium text-[#A07C2C] tabular-nums`}>{row.senior}</td>
                       </tr>
                     ))}
                   </tbody>
@@ -178,26 +184,27 @@ export default function InterestRates() {
             </div>
           </div>
         ) : (
-          <div className="grid grid-cols-1 md:grid-cols-2 gap-6 animate-in fade-in duration-500">
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-5 md:gap-6 animate-in fade-in duration-500">
             {loanRates.map((loan, idx) => (
-              <div key={idx} className="bg-white p-8 rounded-3xl border border-gray-100 hover:shadow-xl transition-all group">
-                <div className="flex justify-between items-start mb-6">
+              <div key={idx} className="group relative bg-white p-7 md:p-9 rounded-sm border border-[#0A2342]/10 overflow-hidden transition-all duration-300 hover:border-[#C9A24B]/50 hover:shadow-[0_30px_60px_-34px_rgba(10,35,66,0.55)]">
+                <span className="absolute left-0 top-0 h-[2px] w-0 bg-[#C9A24B] transition-all duration-500 group-hover:w-full" />
+                <div className="flex justify-between items-start gap-4 mb-7">
                   <div>
-                    <h3 className="text-2xl font-black text-gray-900 group-hover:text-blue-600 transition-colors">{loan.type}</h3>
-                    <p className="text-sm font-bold text-gray-400 uppercase tracking-widest mt-1">ROI (Fixed/Floating)</p>
+                    <h3 className={`${serif} text-2xl md:text-3xl font-medium text-[#0A2342]`}>{loan.type}</h3>
+                    <p className="text-[11px] font-semibold text-[#A07C2C] uppercase tracking-[0.2em] mt-2">ROI (Fixed/Floating)</p>
                   </div>
-                  <div className="bg-gray-100 p-3 rounded-2xl text-gray-400 group-hover:bg-blue-600 group-hover:text-white transition-all">
-                    <TrendingUp className="w-6 h-6" />
+                  <div className="w-12 h-12 flex-shrink-0 rounded-full border border-[#C9A24B]/60 flex items-center justify-center transition-colors duration-300 group-hover:bg-[#0A2342] group-hover:border-[#0A2342]">
+                    <TrendingUp strokeWidth={1.5} className="w-5 h-5 text-[#A07C2C] transition-colors duration-300 group-hover:text-[#C9A24B]" />
                   </div>
                 </div>
-                <div className="flex justify-between items-end">
-                   <div>
-                      <p className="text-2xl sm:text-3xl md:text-4xl font-black text-gray-900 mb-1">{loan.rate}</p>
-                      <p className="text-xs text-gray-500 font-medium">Processing Fee: {loan.fee}</p>
-                   </div>
-                   <Link to="/loans/loan-calculator" className="flex items-center gap-2 text-sm font-bold text-blue-600 hover:underline">
-                      Calc EMI <ArrowRight className="w-4 h-4" />
-                   </Link>
+                <div className="flex flex-wrap justify-between items-end gap-4">
+                  <div>
+                    <p className={`${serif} text-3xl md:text-4xl font-medium text-[#0A2342] mb-1.5 tabular-nums`}>{loan.rate}</p>
+                    <p className="text-sm text-slate-500">Processing Fee: {loan.fee}</p>
+                  </div>
+                  <Link to="/loans/loan-calculator" className="group/link flex items-center gap-2 text-[11px] font-semibold uppercase tracking-[0.18em] text-[#0A2342] hover:text-[#A07C2C] transition-colors">
+                    Calc EMI <ArrowRight className="w-4 h-4 group-hover/link:translate-x-1 transition-transform" />
+                  </Link>
                 </div>
               </div>
             ))}
@@ -206,19 +213,15 @@ export default function InterestRates() {
 
         {/* Footer info/Disclosure */}
         {!loading && (
-          <div className="mt-12 p-8 bg-white rounded-3xl border border-gray-100">
-            <div className="flex items-start gap-4">
-              <div className="bg-gray-100 p-2 rounded-lg mt-1">
-                <Info className="w-5 h-5 text-gray-500" />
-              </div>
-              <div className="text-sm text-gray-500 leading-relaxed space-y-4">
-                <p className="font-bold text-gray-700">Terms & Conditions Apply:</p>
-                <ul className="list-disc pl-5 space-y-2">
-                  {terms.map((term, idx) => (
-                    <li key={idx}>{term}</li>
-                  ))}
-                </ul>
-              </div>
+          <div className="mt-10 md:mt-12 flex gap-4 md:gap-5 border-l-2 border-[#C9A24B] bg-[#C9A24B]/10 px-6 py-6 md:px-8 md:py-7 rounded-r-sm">
+            <Info strokeWidth={1.4} className="w-6 h-6 text-[#A07C2C] flex-shrink-0 mt-0.5" />
+            <div className="text-sm text-slate-700 leading-relaxed">
+              <p className={`${serif} text-xl font-medium text-[#0A2342] mb-3`}>Terms & Conditions Apply:</p>
+              <ul className="list-disc pl-5 space-y-2 marker:text-[#C9A24B]">
+                {terms.map((term, idx) => (
+                  <li key={idx}>{term}</li>
+                ))}
+              </ul>
             </div>
           </div>
         )}

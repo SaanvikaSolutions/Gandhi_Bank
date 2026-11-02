@@ -2,12 +2,13 @@ const Contact = require("../models/Contact");
 
 exports.createContact = async (req, res) => {
   try {
-    const { name, email, phone, subject, message } = req.body;
+    const { name, email, phone, requestType, subject, message } = req.body;
 
     const contact = await Contact.create({
       name,
       email,
       phone,
+      requestType,
       subject,
       message,
     });

@@ -1,20 +1,19 @@
 import { useEffect, useState } from "react";
-import { Link } from "react-router-dom";
+import { Link, useSearchParams } from "react-router-dom";
 import { getCategoryTree } from "../../../services/serviceCategoryService";
 import { motion } from "motion/react";
 import { Landmark, ArrowRight } from "lucide-react";
-import { ImageWithFallback } from "../../components/figma/ImageWithFallback";
+import { PageHero, serif } from "../../components/common/PageHero";
+import { serviceDirectory } from "./serviceDirectory";
 import defaultHero from "../../../assets/loans/home.jpg"; // fallback asset
-
-interface FAQ {
-  question: string;
-  answer: string;
-}
+import heroImage from "../../../assets/headerbanner.jpg";
 
 interface ServicePage {
   _id: string;
   title: string;
   slug: string;
+  /** Set for the built-in service pages, which have their own routes */
+  path?: string;
   hero: {
     image: string;
     heading: string;
@@ -34,169 +33,182 @@ interface ServiceCategory {
   pages: ServicePage[];
 }
 
+// Shown when no service categories are published from the admin panel
+const builtInCategories: ServiceCategory[] = serviceDirectory.map((group, order) => ({
+  _id: group.slug,
+  name: group.name,
+  slug: group.slug,
+  order,
+  isActive: true,
+  pages: group.services.map((entry) => ({
+    _id: entry.path,
+    title: entry.title,
+    slug: "",
+    path: entry.path,
+    hero: { image: entry.image, heading: entry.title, description: entry.summary },
+    description: "",
+    isActive: true,
+  })),
+}));
+
 export function ServicesCatalog() {
   const [categories, setCategories] = useState<ServiceCategory[]>([]);
   const [activeCategoryId, setActiveCategoryId] = useState<string>("");
   const [loading, setLoading] = useState(false);
+  const [searchParams, setSearchParams] = useSearchParams();
+  const requestedCategory = searchParams.get("category");
 
   useEffect(() => {
     const fetchTree = async () => {
       setLoading(true);
+      let tree: ServiceCategory[] = [];
       try {
         const res = await getCategoryTree();
-        const tree = res.data.data || [];
-        setCategories(tree);
-        if (tree.length > 0) {
-          setActiveCategoryId(tree[0]._id);
-        }
+        tree = res.data.data || [];
       } catch (err) {
         console.error("Error loading service categories tree:", err);
       } finally {
+        if (tree.length === 0) tree = builtInCategories;
+        setCategories(tree);
+        setActiveCategoryId(tree[0]._id);
         setLoading(false);
       }
     };
     fetchTree();
   }, []);
 
+  // ?category=<slug> in the address selects that category's tab
+  useEffect(() => {
+    const requested = categories.find((c) => c.slug === requestedCategory);
+    if (requested) setActiveCategoryId(requested._id);
+  }, [categories, requestedCategory]);
+
+  const selectCategory = (category: ServiceCategory) => {
+    setActiveCategoryId(category._id);
+    setSearchParams({ category: category.slug }, { replace: true });
+  };
+
   const activeCategory = categories.find((c) => c._id === activeCategoryId);
 
   return (
-    <div className="min-h-screen bg-slate-50/50">
-      {/* Banner */}
-      <section className="relative h-[220px] md:h-[350px] flex items-center justify-center bg-[#0A2342]">
-        <div className="absolute inset-0 opacity-40">
-          <ImageWithFallback
-            src={defaultHero}
-            alt="Gandhi Urban Bank Services"
-            className="w-full h-full object-cover"
-          />
-          <div className="absolute inset-0 bg-[#0A2342] mix-blend-multiply"></div>
-        </div>
-        <div className="relative z-10 text-center text-white px-4 max-w-4xl mx-auto">
-          <motion.h1
-            initial={{ opacity: 0, y: 15 }}
-            animate={{ opacity: 1, y: 0 }}
-            className="text-3xl md:text-5xl font-bold mb-3"
-          >
-            Our Services
-          </motion.h1>
-          <motion.p
-            initial={{ opacity: 0, y: 15 }}
-            animate={{ opacity: 1, y: 0 }}
-            transition={{ delay: 0.15 }}
-            className="text-base md:text-xl text-slate-200"
-          >
-            Explore our range of personal accounts, digital banking channels, and safe lockers
-          </motion.p>
-        </div>
-      </section>
+    <div className="min-h-screen selection:bg-[#C9A24B]/30 selection:text-[#0A2342]">
+      <PageHero
+        image={heroImage}
+        title="Our Services"
+        description="Explore our range of personal accounts, digital banking channels, and safe lockers"
+      />
 
       {/* Main Catalog Selector */}
-      <div className="max-w-7xl mx-auto px-4 py-12">
+      <div className="max-w-7xl mx-auto px-4 md:px-8 py-14 md:py-24">
         {loading ? (
           <div className="py-24 text-center">
             <div className="animate-spin rounded-full h-10 w-10 border-b-2 border-[#C9A24B] mx-auto mb-4"></div>
             <p className="text-slate-500 font-medium">Fetching bank services...</p>
           </div>
         ) : categories.length > 0 ? (
-          <div className="grid grid-cols-1 lg:grid-cols-4 gap-8">
+          <div className="grid grid-cols-1 lg:grid-cols-4 gap-8 lg:gap-12 items-start">
             {/* Sidebar Tabs */}
-            <div className="lg:col-span-1 space-y-2">
-              <h3 className="text-xs font-bold text-slate-400 uppercase tracking-wider px-3 mb-3">
+            <div className="lg:col-span-1 lg:sticky lg:top-28">
+              <h3 className="flex items-center gap-3 text-[11px] font-semibold text-[#A07C2C] uppercase tracking-[0.28em] mb-5">
+                <span className="w-10 h-px bg-[#C9A24B]" />
                 Categories
               </h3>
-              <div className="flex flex-row lg:flex-col overflow-x-auto lg:overflow-x-visible gap-2 pb-3 lg:pb-0 scrollbar-thin">
+              <div className="flex flex-row lg:flex-col overflow-x-auto lg:overflow-x-visible gap-2 lg:gap-0 pb-3 lg:pb-0 lg:border-l lg:border-[#0A2342]/10 scrollbar-thin">
                 {categories.map((cat) => (
                   <button
                     key={cat._id}
-                    onClick={() => setActiveCategoryId(cat._id)}
-                    className={`px-4 py-3 rounded-xl font-bold text-sm text-left transition duration-200 flex-shrink-0 flex items-center gap-3 border ${
+                    onClick={() => selectCategory(cat)}
+                    aria-pressed={activeCategoryId === cat._id}
+                    className={`flex-shrink-0 flex items-center justify-between gap-3 text-left text-sm transition-colors duration-200 cursor-pointer rounded-sm lg:rounded-none border lg:border-0 lg:border-l-2 lg:-ml-px px-4 py-2.5 lg:py-3 ${
                       activeCategoryId === cat._id
-                        ? "bg-[#0A2342] text-white border-[#0A2342] shadow-md shadow-[#0A2342]/10"
-                        : "bg-white text-slate-700 hover:bg-slate-100 border-slate-200"
+                        ? "bg-[#0A2342] lg:bg-[#C9A24B]/15 text-white lg:text-[#0A2342] border-[#0A2342] lg:border-[#C9A24B] font-semibold"
+                        : "bg-white lg:bg-transparent text-slate-600 border-[#0A2342]/15 lg:border-transparent hover:text-[#0A2342] lg:hover:border-[#C9A24B]/50"
                     }`}
                   >
-                    <Landmark size={16} className={activeCategoryId === cat._id ? "text-[#C9A24B]" : "text-slate-400"} />
                     <span>{cat.name}</span>
+                    <span className={`text-xs tabular-nums ${activeCategoryId === cat._id ? "text-[#E2C582] lg:text-[#A07C2C]" : "text-slate-400"}`}>
+                      {cat.pages?.length ?? 0}
+                    </span>
                   </button>
                 ))}
               </div>
             </div>
 
             {/* Services Display Grid */}
-            <div className="lg:col-span-3 space-y-6">
+            <div className="lg:col-span-3">
               {activeCategory ? (
                 <div>
-                  <div className="mb-6">
-                    <h2 className="text-2xl font-bold text-slate-800 flex items-center gap-2">
+                  <div className="mb-8 md:mb-10">
+                    <h2 className={`${serif} text-3xl md:text-4xl font-medium text-[#0A2342]`}>
                       {activeCategory.name}
                     </h2>
-                    <p className="text-slate-500 text-sm mt-1">
+                    <p className="text-slate-600 mt-3">
                       Explore dynamic banking solutions under {activeCategory.name}
                     </p>
                   </div>
 
                   {activeCategory.pages && activeCategory.pages.length > 0 ? (
-                    <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+                    <div className="grid grid-cols-1 md:grid-cols-2 gap-5 md:gap-6">
                       {activeCategory.pages.map((page, idx) => (
                         <motion.div
                           key={page._id}
                           initial={{ opacity: 0, y: 15 }}
                           animate={{ opacity: 1, y: 0 }}
                           transition={{ delay: idx * 0.05 }}
-                          className="bg-white rounded-2xl border border-slate-150 shadow-sm overflow-hidden flex flex-col justify-between hover:shadow-md transition-all duration-300 group"
                         >
-                          <div>
+                          <Link
+                            to={page.path || `/services/${activeCategory.slug}/${page.slug}`}
+                            className="group flex flex-col h-full bg-white rounded-sm border border-[#0A2342]/10 overflow-hidden transition-all duration-300 hover:border-[#C9A24B]/50 hover:shadow-[0_30px_60px_-34px_rgba(10,35,66,0.55)]"
+                          >
                             {/* Banner Image */}
-                            <div className="h-40 bg-slate-900 overflow-hidden relative">
+                            <div className="h-44 bg-[#0A2342] overflow-hidden relative">
                               <img
                                 src={page.hero?.image || defaultHero}
-                                alt={page.title}
-                                className="w-full h-full object-cover group-hover:scale-105 transition duration-500 opacity-90"
+                                alt=""
+                                className="w-full h-full object-cover transition-transform duration-700 group-hover:scale-105"
+                                loading="lazy"
                               />
-                              <div className="absolute inset-0 bg-gradient-to-t from-[#0A2342]/70 via-transparent to-transparent"></div>
-                              <h3 className="absolute bottom-4 left-4 text-white text-lg font-bold drop-shadow-sm">
-                                {page.title}
-                              </h3>
+                              <div className="absolute inset-0 bg-gradient-to-t from-[#06172d] via-[#0A2342]/40 to-transparent"></div>
+                              <div className="absolute inset-x-0 bottom-0 p-5">
+                                <span className="block h-px w-8 bg-[#C9A24B] mb-3 transition-all duration-500 group-hover:w-14" />
+                                <h3 className={`${serif} text-white text-xl md:text-2xl font-medium leading-snug`}>
+                                  {page.title}
+                                </h3>
+                              </div>
                             </div>
 
                             {/* Details description */}
-                            <div className="p-6">
-                              <p className="text-slate-500 text-sm line-clamp-3">
+                            <div className="flex flex-col flex-1 p-5 md:p-6">
+                              <p className="text-slate-600 text-sm leading-relaxed line-clamp-3">
                                 {page.hero?.description}
                               </p>
-                            </div>
-                          </div>
 
-                          <div className="p-6 pt-0">
-                            <Link
-                              to={`/services/${activeCategory.slug}/${page.slug}`}
-                              className="w-full flex items-center justify-center gap-2 bg-[#0A2342] hover:bg-[#C9A24B] text-white py-3 px-4 rounded-xl font-bold text-sm transition duration-300 shadow-md shadow-[#0A2342]/10"
-                            >
-                              <span>Learn More</span>
-                              <ArrowRight size={14} />
-                            </Link>
-                          </div>
+                              <div className="mt-auto pt-5 flex items-center gap-2 text-[11px] font-semibold uppercase tracking-[0.18em] text-[#0A2342] transition-colors group-hover:text-[#A07C2C]">
+                                <span>Learn More</span>
+                                <ArrowRight size={14} className="transition-transform group-hover:translate-x-1.5" />
+                              </div>
+                            </div>
+                          </Link>
                         </motion.div>
                       ))}
                     </div>
                   ) : (
-                    <div className="bg-white border rounded-2xl p-12 text-center text-slate-500">
-                      <Landmark className="w-12 h-12 text-slate-300 mx-auto mb-3" />
-                      <h4 className="font-bold text-slate-700">No Services Under This Category</h4>
-                      <p className="text-sm text-slate-400 mt-1">Explore other service sections in our menus.</p>
+                    <div className="bg-white border border-[#0A2342]/10 rounded-sm p-12 text-center">
+                      <Landmark strokeWidth={1.2} className="w-10 h-10 text-[#C9A24B] mx-auto mb-4" />
+                      <h4 className={`${serif} text-xl font-medium text-[#0A2342]`}>No Services Under This Category</h4>
+                      <p className="text-sm text-slate-500 mt-2">Explore other service sections in our menus.</p>
                     </div>
                   )}
                 </div>
               ) : (
-                <div className="py-12 text-center text-slate-500 bg-white border rounded-2xl shadow-sm">
+                <div className="py-12 text-center text-slate-500 bg-white border border-[#0A2342]/10 rounded-sm">
                   Select a category to view bank services
                 </div>
               )}
             </div>
           </div>
         ) : (
-          <div className="py-24 text-center text-slate-500 bg-white border rounded-2xl shadow-sm">
+          <div className="py-24 text-center text-slate-500 bg-white border border-[#0A2342]/10 rounded-sm">
             No service categories currently published.
           </div>
         )}

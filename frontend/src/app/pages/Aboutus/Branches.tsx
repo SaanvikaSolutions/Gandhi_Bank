@@ -1,7 +1,8 @@
 import { useState, useEffect } from 'react';
 import { motion } from 'motion/react';
-import { MapPin, Phone, Clock, File, Mail, Loader2 } from 'lucide-react';
-import branchHero from "../../../assets/about/branches.jpeg";
+import { MapPin, Phone, Clock, File, Mail, Loader2, Search, X, Navigation } from 'lucide-react';
+import headerBanner from "../../../assets/headerbanner.jpg";
+import { PageHero, SectionHeading, serif } from '../../components/common/PageHero';
 import { getBranches } from '../../../services/branchService'; // Import the service
 
 // Define the interface to match your backend model
@@ -18,9 +19,23 @@ interface Branch {
   micr: string;
 }
 
+// Google Maps search text for a branch, built from its address
+const mapQuery = (branch: Branch) =>
+  encodeURIComponent(`Gandhi Co-operative Urban Bank, ${branch.address}`);
+
 export function Branches() {
   const [branches, setBranches] = useState<Branch[]>([]);
   const [loading, setLoading] = useState(true);
+  const [search, setSearch] = useState('');
+
+  // Match the search text against every field shown on the card
+  const query = search.trim().toLowerCase();
+  const filteredBranches = query
+    ? branches.filter((branch) =>
+        [branch.name, branch.city, branch.address, branch.phone, branch.mail, branch.ifsc, branch.micr]
+          .some((field) => field?.toLowerCase().includes(query))
+      )
+    : branches;
 
   // Fetch data from backend on component mount
   useEffect(() => {
@@ -39,127 +54,173 @@ export function Branches() {
   }, []);
 
   return (
-    <div className="min-h-screen">
-      {/* Hero Section - Static content with dynamic counts */}
-      <section className="relative min-h-[500px] md:min-h-[650px] flex items-center overflow-hidden">
-        <div className="max-w-7xl mx-auto px-4 w-full">
-          <div className="grid lg:grid-cols-2 gap-16 items-center">
-            {/* Left Content */}
-            <div className="lg:-mt-40">
-              <motion.span
-                initial={{ opacity: 0, y: 20 }}
-                animate={{ opacity: 1, y: 0 }}
-                className="inline-block text-[#C9A24B] font-semibold uppercase tracking-[0.25em] text-sm mb-4"
-              >
-                Our Network
-              </motion.span>
+    <div className="min-h-screen selection:bg-[#C9A24B]/30 selection:text-[#0A2342]">
+      <PageHero
+        image={headerBanner}
+        eyebrow="Our Network"
+        title="Our Branches"
+        description="With branches across Vijayawada and surrounding regions, Gandhi Co-operative Urban Bank is committed to providing convenient, reliable and customer-focused banking services wherever you are."
+        parent={{ label: 'About Us', path: '/about' }}
+      />
 
-              <motion.h1
-                initial={{ opacity: 0, y: 20 }}
-                animate={{ opacity: 1, y: 0 }}
-                className="text-4xl md:text-6xl font-bold text-[#0A2342] mb-6"
-              >
-                Our Branches
-              </motion.h1>
-
-              <motion.p
-                initial={{ opacity: 0, y: 20 }}
-                animate={{ opacity: 1, y: 0 }}
-                transition={{ delay: 0.2 }}
-                className="text-lg md:text-xl text-slate-600 leading-relaxed max-w-xl"
-              >
-                With branches across Vijayawada and surrounding regions,
-                Gandhi Co-operative Urban Bank is committed to providing
-                convenient, reliable and customer-focused banking services
-                wherever you are.
-              </motion.p>
-
-              <div className="w-20 h-1 bg-[#C9A24B] mt-8 rounded-full"></div>
-
-              <div className="mt-8 flex flex-wrap gap-4">
-                <div className="bg-white shadow-md rounded-xl px-5 py-3">
-                  <h4 className="text-2xl font-bold text-[#0A2342]">
-                    {loading ? "..." : `${branches.length}+`}
-                  </h4>
-                  <p className="text-sm text-gray-500">Branches</p>
-                </div>
-                <div className="bg-white shadow-md rounded-xl px-5 py-3">
-                  <h4 className="text-2xl font-bold text-[#0A2342]">95+</h4>
-                  <p className="text-sm text-gray-500">Years of Trust</p>
-                </div>
-              </div>
-            </div>
-
-            {/* Right Image */}
-            <motion.div
-              initial={{ opacity: 0, x: 50 }}
-              animate={{ opacity: 1, x: 0 }}
-              transition={{ duration: 0.6 }}
-              className="relative lg:-mt-40"
-            >
-              <img src={branchHero} alt="Our Branches" className="w-full h-[350px] md:h-[650px] object-contain" />
-            </motion.div>
+      {/* Network figures: floats over the bottom edge of the hero */}
+      <section className="relative z-20 max-w-7xl mx-auto px-4 md:px-8 -mt-6 md:-mt-12">
+        <div className="relative inline-grid grid-cols-2 divide-x divide-[#0A2342]/10 bg-white rounded-sm overflow-hidden shadow-[0_30px_70px_-30px_rgba(10,35,66,0.45)]">
+          <div className="absolute inset-x-0 top-0 h-[3px] bg-gradient-to-r from-[#C9A24B] via-[#E8D29C] to-[#C9A24B]" />
+          <div className="px-7 py-5 md:px-12 md:py-7 text-center">
+            <h4 className={`${serif} text-3xl md:text-4xl font-medium text-[#0A2342] tabular-nums`}>
+              {loading ? "..." : branches.length > 0 ? `${branches.length}+` : "—"}
+            </h4>
+            <p className="mt-1.5 text-[10px] md:text-[11px] font-semibold uppercase tracking-[0.2em] text-[#A07C2C]">Branches</p>
+          </div>
+          <div className="px-7 py-5 md:px-12 md:py-7 text-center">
+            <h4 className={`${serif} text-3xl md:text-4xl font-medium text-[#0A2342]`}>95+</h4>
+            <p className="mt-1.5 text-[10px] md:text-[11px] font-semibold uppercase tracking-[0.2em] text-[#A07C2C]">Years of Trust</p>
           </div>
         </div>
       </section>
 
       {/* Branches Grid Section */}
-      <section className="py-12 md:py-20">
-        <div className="max-w-7xl mx-auto px-4">
-          
+      <section className="py-14 md:py-24">
+        <div className="max-w-7xl mx-auto px-4 md:px-8">
+          <SectionHeading eyebrow="Find Us" title="Branch Directory" className="mb-8 md:mb-10" />
+
+          {/* Search Bar */}
+          {!loading && branches.length > 0 && (
+            <div className="mb-8 md:mb-10 flex flex-col sm:flex-row sm:items-center gap-3 sm:gap-5">
+              <div className="relative w-full sm:max-w-md">
+                <Search strokeWidth={1.6} className="pointer-events-none absolute left-4 top-1/2 -translate-y-1/2 w-[18px] h-[18px] text-[#A07C2C]" />
+                <input
+                  type="text"
+                  value={search}
+                  onChange={(e) => setSearch(e.target.value)}
+                  placeholder="Search by branch, city, address or IFSC"
+                  aria-label="Search branches"
+                  className="w-full bg-white rounded-sm border border-[#0A2342]/15 pl-11 pr-10 py-3 text-sm text-[#0A2342] placeholder:text-slate-400 outline-none transition-colors focus:border-[#C9A24B] focus:ring-2 focus:ring-[#C9A24B]/20"
+                />
+                {search && (
+                  <button
+                    type="button"
+                    onClick={() => setSearch('')}
+                    aria-label="Clear search"
+                    className="absolute right-3 top-1/2 -translate-y-1/2 p-1 text-slate-400 hover:text-[#0A2342] transition-colors"
+                  >
+                    <X strokeWidth={1.8} className="w-4 h-4" />
+                  </button>
+                )}
+              </div>
+              <p className="text-[11px] font-semibold uppercase tracking-[0.18em] text-slate-500">
+                {query
+                  ? `${filteredBranches.length} of ${branches.length} branches`
+                  : `${branches.length} branches`}
+              </p>
+            </div>
+          )}
+
           {loading ? (
             <div className="flex flex-col items-center justify-center py-20">
               <Loader2 className="w-10 h-10 animate-spin text-[#C9A24B]" />
               <p className="mt-4 text-slate-500">Locating branches...</p>
             </div>
+          ) : branches.length > 0 && filteredBranches.length === 0 ? (
+            <div className="text-center py-16 md:py-20 bg-white rounded-sm border border-[#0A2342]/10">
+              <Search strokeWidth={1.2} className="w-10 h-10 text-[#C9A24B] mx-auto mb-4" />
+              <p className="text-slate-500">No branches match "{search.trim()}".</p>
+              <button
+                type="button"
+                onClick={() => setSearch('')}
+                className="mt-4 text-sm font-semibold text-[#A07C2C] hover:text-[#0A2342] transition-colors"
+              >
+                Clear search
+              </button>
+            </div>
           ) : branches.length > 0 ? (
-            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
-              {branches.map((branch, index) => (
+            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5 md:gap-6">
+              {filteredBranches.map((branch, index) => (
                 <motion.div
                   key={branch._id}
                   initial={{ opacity: 0, y: 20 }}
                   whileInView={{ opacity: 1, y: 0 }}
                   viewport={{ once: true }}
-                  transition={{ delay: index * 0.1 }}
-                  className="bg-white rounded-xl shadow-lg p-6 hover:shadow-2xl transition-all border-t-4 border-[#C9A24B]"
+                  transition={{ delay: Math.min(index * 0.08, 0.5) }}
+                  className="group relative flex flex-col bg-white rounded-sm border border-[#0A2342]/10 p-6 md:p-7 overflow-hidden transition-all duration-300 hover:border-[#C9A24B]/50 hover:shadow-[0_30px_60px_-34px_rgba(10,35,66,0.55)]"
                 >
-                  <h3 className="text-xl font-bold text-[#0A2342] mb-4">{branch.name}</h3>
-                  <div className="space-y-3">
+                  <span className="absolute left-0 top-0 h-[2px] w-12 bg-[#C9A24B] transition-all duration-500 group-hover:w-full" />
+                  <div className="flex items-start justify-between gap-3 mb-5">
+                    <h3 className={`${serif} text-xl md:text-2xl font-medium text-[#0A2342] leading-snug`}>{branch.name}</h3>
+                    {branch.city && (
+                      <span className="flex-shrink-0 mt-1 text-[10px] font-semibold uppercase tracking-[0.16em] text-[#A07C2C] border border-[#C9A24B]/50 rounded-full px-2.5 py-1">
+                        {branch.city}
+                      </span>
+                    )}
+                  </div>
+                  <div className="space-y-3.5">
                     <div className="flex items-start gap-3">
-                      <MapPin className="w-5 h-5 text-[#C9A24B] flex-shrink-0 mt-1" />
-                      <span className="text-gray-700 text-sm">{branch.address}</span>
+                      <MapPin strokeWidth={1.5} className="w-[18px] h-[18px] text-[#A07C2C] flex-shrink-0 mt-0.5" />
+                      <span className="text-slate-700 text-sm leading-relaxed">{branch.address}</span>
                     </div>
                     <div className="flex items-center gap-3">
-                      <Phone className="w-5 h-5 text-gray-400" />
-                      <span className="text-gray-700 text-sm">{branch.phone}</span>
+                      <Phone strokeWidth={1.5} className="w-[18px] h-[18px] text-[#A07C2C] flex-shrink-0" />
+                      <a href={`tel:${branch.phone}`} className="text-slate-700 text-sm hover:text-[#A07C2C] transition-colors">{branch.phone}</a>
                     </div>
                     <div className="flex items-center gap-3">
-                      <Mail className="w-5 h-5 text-gray-400" />
-                      <span className="text-gray-700 text-sm">{branch.mail}</span>
+                      <Mail strokeWidth={1.5} className="w-[18px] h-[18px] text-[#A07C2C] flex-shrink-0" />
+                      <a href={`mailto:${branch.mail}`} className="text-slate-700 text-sm break-all hover:text-[#A07C2C] transition-colors">{branch.mail}</a>
                     </div>
-                    <div className="flex items-center gap-3">
-                      <Clock className="w-5 h-5 text-gray-400 flex-shrink-0" />
-                      <div className="text-sm text-gray-700">
-                        <p className="font-medium">{branch.workingDays}</p>
+                    <div className="flex items-start gap-3">
+                      <Clock strokeWidth={1.5} className="w-[18px] h-[18px] text-[#A07C2C] flex-shrink-0 mt-0.5" />
+                      <div className="text-sm text-slate-700">
+                        <p className="font-medium text-[#0A2342]">{branch.workingDays}</p>
                         <p>{branch.timings}</p>
                       </div>
                     </div>
-                    <div className="pt-3 mt-3 border-t border-slate-100 space-y-2">
-                        <div className="flex items-center gap-3">
-                        <File className="w-4 h-4 text-[#C9A24B]" />
-                        <span className="text-gray-600 text-xs uppercase tracking-wider">IFSC: <b className="text-slate-900 ml-1">{branch.ifsc}</b></span>
-                        </div>
-                        <div className="flex items-center gap-3">
-                        <File className="w-4 h-4 text-[#C9A24B]" />
-                        <span className="text-gray-600 text-xs uppercase tracking-wider">MICR: <b className="text-slate-900 ml-1">{branch.micr}</b></span>
-                        </div>
+                  </div>
+
+                  {/* Map: slightly muted to sit with the card; full colour on hover */}
+                  <div className="group/map mt-6 overflow-hidden rounded-sm border border-[#0A2342]/10 bg-[#e9e6dd]">
+                    <iframe
+                      src={`https://www.google.com/maps?q=${mapQuery(branch)}&z=15&output=embed`}
+                      title={`${branch.name} location on Google Maps`}
+                      width="100%"
+                      className="block h-[170px] [filter:grayscale(0.45)_contrast(1.05)] transition-[filter] duration-500 group-hover/map:[filter:none]"
+                      style={{ border: 0 }}
+                      loading="lazy"
+                      allowFullScreen
+                      referrerPolicy="no-referrer-when-downgrade"
+                    />
+                  </div>
+                  <a
+                    href={`https://www.google.com/maps/dir/?api=1&destination=${mapQuery(branch)}`}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="mt-3 inline-flex items-center gap-2 self-start text-[11px] font-semibold uppercase tracking-[0.16em] text-[#A07C2C] hover:text-[#0A2342] transition-colors"
+                  >
+                    <Navigation strokeWidth={1.8} className="w-3.5 h-3.5" />
+                    Get Directions
+                  </a>
+
+                  <div className="mt-auto pt-6">
+                    <div className="grid grid-cols-2 gap-3 border-t border-[#0A2342]/10 pt-5">
+                      <div>
+                        <p className="flex items-center gap-1.5 text-[10px] font-semibold uppercase tracking-[0.18em] text-slate-500">
+                          <File strokeWidth={1.6} className="w-3 h-3 text-[#A07C2C]" /> IFSC
+                        </p>
+                        <p className="mt-1 font-mono text-sm font-semibold text-[#0A2342] break-all">{branch.ifsc}</p>
+                      </div>
+                      <div>
+                        <p className="flex items-center gap-1.5 text-[10px] font-semibold uppercase tracking-[0.18em] text-slate-500">
+                          <File strokeWidth={1.6} className="w-3 h-3 text-[#A07C2C]" /> MICR
+                        </p>
+                        <p className="mt-1 font-mono text-sm font-semibold text-[#0A2342] break-all">{branch.micr}</p>
+                      </div>
                     </div>
                   </div>
                 </motion.div>
               ))}
             </div>
           ) : (
-            <div className="text-center py-20">
+            <div className="text-center py-16 md:py-20 bg-white rounded-sm border border-[#0A2342]/10">
+              <MapPin strokeWidth={1.2} className="w-10 h-10 text-[#C9A24B] mx-auto mb-4" />
               <p className="text-slate-500">No branches found at the moment.</p>
             </div>
           )}

@@ -3,16 +3,18 @@ import {
   Download,
   FileText,
   Search,
-  ChevronRight,
+  X,
 } from "lucide-react";
 import {
   useEffect,
   useState,
 } from "react";
-import { NavLink } from "react-router-dom";
-import { useScroll, useTransform } from "framer-motion";
 import API from "../../api/api";
 import bannerbg from "../../assets/hero-banner-bg.jpg";
+import { PageHero, serif } from "../components/common/PageHero";
+
+// Files stored on the bank's own server come back as relative paths
+const fileServer = (import.meta.env.VITE_API_BASE_URL || "").replace(/\/api\/?$/, "");
 
 export function Downloads() {
   const [searchTerm, setSearchTerm] =
@@ -23,9 +25,6 @@ export function Downloads() {
 
   const [loading, setLoading] =
     useState(true);
-
-  const { scrollY } = useScroll();
-  const y = useTransform(scrollY, (value) => value * 0.3);
 
   useEffect(() => {
     fetchDownloads();
@@ -59,105 +58,75 @@ export function Downloads() {
     );
 
   return (
-    <div className="min-h-screen">
+    <div className="min-h-screen selection:bg-[#C9A24B]/30 selection:text-[#0A2342]">
       {/* Hero Section */}
-      <section className="relative h-[260px] md:h-[400px] overflow-hidden">
-        {/* Background */}
-        <motion.img
-          src={bannerbg}
-          alt="Downloads Banner"
-          style={{ y }}
-          className="absolute inset-0 w-full h-[200%] object-cover"
-        />
-
-        {/* Dark Overlay */}
-        {/* <div className="absolute inset-0 bg-[#0A2342]/40 bg-gradient-to-r from-[#0A2342]/70 via-[#0A2342]/40 to-transparent" /> */}
-
-        {/* Content */}
-        <div className="relative z-10 flex flex-col items-center justify-center h-full text-white">
-          <Download className="w-16 h-16 mx-auto mb-6 text-[#C9A24B]" />
-
-          <motion.h1
-            initial={{
-              opacity: 0,
-              y: 20,
-            }}
-            animate={{
-              opacity: 1,
-              y: 0,
-            }}
-            className="text-3xl sm:text-4xl md:text-5xl font-bold mb-4"
-          >
-            Downloads
-          </motion.h1>
-
-          <motion.p
-            initial={{
-              opacity: 0,
-              y: 20,
-            }}
-            animate={{
-              opacity: 1,
-              y: 0,
-            }}
-            transition={{
-              delay: 0.2,
-            }}
-            className="text-xl"
-          >
-            Forms, reports and important documents
-          </motion.p>
-
-          <div className="mt-4 flex items-center justify-center gap-2 text-white/80">
-            <NavLink
-              to="/"
-              className="hover:text-yellow-400 transition"
-            >
-              Home
-            </NavLink>
-
-            <ChevronRight size={16} />
-
-            <span className="text-yellow-400">Downloads</span>
-          </div>
-        </div>
-      </section>
+      <PageHero
+        image={bannerbg}
+        title="Downloads"
+        tagline="Forms, reports and important documents"
+        parent={{ label: 'Investor Info' }}
+      />
 
       {/* Downloads Section */}
-      <section className="py-12 md:py-20">
-        <div className="max-w-7xl mx-auto px-4">
+      <section className="py-14 md:py-24">
+        <div className="max-w-7xl mx-auto px-4 md:px-8">
 
           {/* Search */}
-          <div className="mb-12">
-            <div className="relative max-w-2xl mx-auto">
-              <Search className="absolute left-4 top-1/2 -translate-y-1/2 w-5 h-5 text-gray-400" />
+          <div className="flex flex-col md:flex-row md:items-end justify-between gap-5 mb-10 md:mb-14">
+            <div>
+              <span className="inline-flex items-center gap-3 text-[#A07C2C] font-semibold uppercase tracking-[0.28em] text-[11px] mb-5">
+                <span className="w-10 h-px bg-[#C9A24B]" />
+                Document Library
+              </span>
+              <h2 className={`${serif} text-3xl md:text-[2.6rem] font-medium text-[#0A2342] leading-[1.2]`}>
+                Find a Document
+              </h2>
+            </div>
+
+            <div className="relative w-full md:max-w-md">
+              <Search strokeWidth={1.6} className="absolute left-4 top-1/2 -translate-y-1/2 w-5 h-5 text-[#A07C2C]" />
 
               <input
                 type="text"
                 placeholder="Search documents..."
+                aria-label="Search documents"
                 value={searchTerm}
                 onChange={(e) =>
                   setSearchTerm(
                     e.target.value
                   )
                 }
-                className="w-full pl-12 pr-4 py-4 border border-gray-300 rounded-lg focus:ring-2 focus:ring-[#C9A24B] focus:border-transparent"
+                className="w-full pl-12 pr-11 py-3.5 bg-white border border-[#0A2342]/15 rounded-sm text-[#0A2342] placeholder:text-slate-400 outline-none transition-colors focus:border-[#C9A24B]"
               />
+
+              {searchTerm && (
+                <button
+                  type="button"
+                  onClick={() => setSearchTerm("")}
+                  aria-label="Clear search"
+                  className="absolute right-3 top-1/2 -translate-y-1/2 p-1 rounded-full text-slate-400 hover:text-[#0A2342] hover:bg-[#0A2342]/5 cursor-pointer"
+                >
+                  <X className="w-4 h-4" />
+                </button>
+              )}
             </div>
           </div>
 
           {loading ? (
-            <div className="text-center py-12 md:py-20">
-              <h4>
+            <div className="text-center py-16 md:py-20">
+              <div className="animate-spin rounded-full h-10 w-10 border-b-2 border-[#C9A24B] mx-auto mb-4"></div>
+              <h4 className="text-slate-500">
                 Loading Documents...
               </h4>
             </div>
-          ) : (
-            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+          ) : filteredFiles.length > 0 ? (
+            <>
+              <p className="text-sm text-slate-500 mb-5" aria-live="polite">
+                {filteredFiles.length} {filteredFiles.length === 1 ? "document" : "documents"}
+              </p>
 
-              {filteredFiles.length >
-                0 ? (
-                filteredFiles.map(
+              <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5 md:gap-6">
+                {filteredFiles.map(
                   (
                     file,
                     index
@@ -179,57 +148,67 @@ export function Downloads() {
                       }}
                       transition={{
                         delay:
-                          index *
-                          0.05,
+                          Math.min(index *
+                          0.05, 0.4),
                       }}
-                      className="bg-white p-6 rounded-xl shadow-md hover:shadow-lg transition-shadow"
+                      className="group relative flex flex-col bg-white rounded-sm border border-[#0A2342]/10 p-6 overflow-hidden transition-all duration-300 hover:border-[#C9A24B]/50 hover:shadow-[0_30px_60px_-34px_rgba(10,35,66,0.55)]"
                     >
+                      <span className="absolute left-0 top-0 h-[2px] w-0 bg-[#C9A24B] transition-all duration-500 group-hover:w-full" />
                       <div className="flex items-start gap-4">
-                        <div className="w-12 h-12 bg-blue-100 rounded-lg flex items-center justify-center flex-shrink-0">
-                          <FileText className="w-6 h-6 text-blue-600" />
+                        <div className="w-12 h-12 rounded-full border border-[#C9A24B]/60 flex items-center justify-center flex-shrink-0 transition-colors duration-300 group-hover:bg-[#0A2342] group-hover:border-[#0A2342]">
+                          <FileText strokeWidth={1.4} className="w-5 h-5 text-[#A07C2C] transition-colors duration-300 group-hover:text-[#C9A24B]" />
                         </div>
 
-                        <div className="flex-1">
-                          <h3 className="font-semibold text-gray-900 mb-1">
-                            {
-                              file.title
-                            }
-                          </h3>
-
-                          <p className="text-sm text-gray-500 mb-1">
+                        <div className="flex-1 min-w-0">
+                          <p className="text-[10px] font-semibold uppercase tracking-[0.18em] text-[#A07C2C] mb-1.5">
                             {
                               file.category
                             }
                           </p>
 
-                          <p className="text-xs text-gray-400">
+                          <h3 className={`${serif} text-lg md:text-xl font-medium text-[#0A2342] leading-snug`}>
+                            {
+                              file.title
+                            }
+                          </h3>
+
+                          <p className="text-xs text-slate-500 mt-1.5 tabular-nums">
                             {file.fileSize}
                           </p>
                         </div>
                       </div>
 
                       <a
-                        href={file.fileUrl && file.fileUrl.startsWith("http") ? file.fileUrl : `http://localhost:5000${file.fileUrl}`}
+                        href={file.fileUrl && file.fileUrl.startsWith("http") ? file.fileUrl : `${fileServer}${file.fileUrl}`}
                         target="_blank"
                         rel="noreferrer"
                         download
-                        className="mt-4 w-full px-4 py-2 bg-[#C9A24B] text-white rounded-lg font-semibold hover:bg-[#0A2342] transition-colors flex items-center justify-center gap-2"
+                        className="mt-6 w-full px-4 py-3 bg-[#0A2342] text-white rounded-sm text-xs font-semibold uppercase tracking-[0.16em] hover:bg-[#C9A24B] hover:text-[#0A2342] transition-colors flex items-center justify-center gap-2.5"
                       >
                         <Download className="w-4 h-4" />
                         Download
                       </a>
                     </motion.div>
                   )
-                )
-              ) : (
-                <div className="col-span-3 text-center py-10">
-                  <h4 className="text-gray-500">
-                    No Documents
-                    Found
-                  </h4>
-                </div>
+                )}
+              </div>
+            </>
+          ) : (
+            <div className="text-center py-16 md:py-20 bg-white rounded-sm border border-[#0A2342]/10">
+              <FileText strokeWidth={1.2} className="w-10 h-10 text-[#C9A24B] mx-auto mb-4" />
+              <h4 className="text-slate-500">
+                No Documents
+                Found
+              </h4>
+              {searchTerm && (
+                <button
+                  type="button"
+                  onClick={() => setSearchTerm("")}
+                  className="mt-5 text-[11px] font-semibold uppercase tracking-[0.18em] text-[#0A2342] underline underline-offset-4 decoration-[#C9A24B] hover:text-[#A07C2C] cursor-pointer"
+                >
+                  Clear search
+                </button>
               )}
-
             </div>
           )}
         </div>

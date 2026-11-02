@@ -1,89 +1,72 @@
 import { motion } from 'motion/react';
-import { CheckCircle } from 'lucide-react';
-import { ImageWithFallback } from '../../../components/figma/ImageWithFallback';
-import goldloan from '../../../../assets/loans/SMA.jpg';
-export function SMALoan()
-{
-     const futures=[
-      {category:"SMA-0",period:"Payment overdue for 1–30 days"},
-      {category:"SMA-1",period:"Payment overdue for 31–60 days"},
-      {category:"SMA-2",period:"Payment overdue for 61–90 days"},
-      {category:"NPA",period:"Payment overdue for 90+ days"}
-     ]
-    return(
-    <div className="min-h-screen">
-      <section className="relative h-[340px] md:h-[500px] flex items-center justify-center">
-        <div className="absolute inset-0">
-          <ImageWithFallback
-            src={goldloan}
-            className="w-full h-full object-cover object-center"
-          />
-          <div className="absolute inset-0 bg-gradient-to-r from-[#0A2342]/10 to-[#C9A24B]/20"></div>
-        </div>
-        <div className="relative z-10 text-center text-white px-4">
-             <motion.h1 initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }} className="text-3xl sm:text-4xl md:text-5xl font-bold mb-4 uppercase">
-            SMA/NPA Classification
-          </motion.h1>
-            <motion.p initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.2 }} className="text-xl capitalize">
-            Understand how loan accounts are classified as Special Mention Accounts (SMA) or Non-Performing Assets (NPA) based on repayment delays and RBI guidelines.
-          </motion.p>
-       
-        </div>
-      </section>
-      {/* <section className="bg-[#0A2342] py-12">
-        <div className="max-w-7xl mx-auto px-4">
-            <div className="grid grid-cols-1 md:grid-cols-3 gap-8">
+import { AlertTriangle } from 'lucide-react';
+import { LoanPage } from '../../../components/common/LoanSections';
+import { SectionHeading, serif } from '../../../components/common/PageHero';
 
-            <div className="text-center md:border-r border-white/20">
-                <h3 className="text-[#C9A24B] text-lg font-semibold mb-3 uppercase tracking-wide">
-                LOAN AMOUNT
-                </h3>
-                <p className="text-white text-4xl font-bold">
-                ₹20 Lakhs
-                </p>
-            </div>
-            <div className="text-center md:border-r border-white/20">
-                <h3 className="text-[#C9A24B] text-lg font-semibold mb-3 uppercase tracking-wide">
-                Interest Rate
-                </h3>
-                <p className="text-white text-4xl font-bold">
-                13.00%
-                </p>
-            </div>
-            <div className="text-center">
-                <h3 className="text-[#C9A24B] text-lg font-semibold mb-3 uppercase tracking-wide">
-                REPAYMENT PERIOD
-                </h3>
-                <p className="text-white text-4xl font-bold">
-                24 Months
-                </p>
-            </div>
+export function SMALoan() {
+  const futures = [
+    { category: "SMA-0", period: "Payment overdue for 1–30 days" },
+    { category: "SMA-1", period: "Payment overdue for 31–60 days" },
+    { category: "SMA-2", period: "Payment overdue for 61–90 days" },
+    { category: "NPA", period: "Payment overdue for 90+ days" }
+  ];
 
+  return (
+    <LoanPage path="/loans/sma-npa-loan" cta={false}>
+      {/* Important Notice */}
+      <section className="pt-14 md:pt-24 pb-12 md:pb-16">
+        <div className="max-w-7xl mx-auto px-4 md:px-8">
+          <div className="flex gap-4 md:gap-6 border-l-2 border-[#C9A24B] bg-[#C9A24B]/10 px-6 py-7 md:px-10 md:py-9 rounded-r-sm">
+            <AlertTriangle strokeWidth={1.4} className="w-7 h-7 text-[#A07C2C] flex-shrink-0 mt-0.5" />
+            <div>
+              <p className={`${serif} text-2xl md:text-3xl font-medium text-[#0A2342] mb-3`}>
+                Important Notice
+              </p>
+              <p className="text-slate-700 text-base md:text-lg leading-relaxed">
+                Failure to repay the principal, interest, or any other dues on time may result in the loan account being classified as Special Mention Account (SMA) or Non-Performing Asset (NPA) as per RBI regulations. Such classifications may affect the borrower's creditworthiness and future borrowing eligibility.
+              </p>
             </div>
-        </div>
-    </section> */}
-     <section className="py-12 md:py-20">
-        <div className="max-w-7xl mx-auto px-4 flex flex-wrap gap-8">
-          <div className="border-l-4 border-green-500 bg-green-50 p-4 rounded-r-md">
-            <p className="font-semibold text-gray-900 mb-1">
-              Important Notice
-            </p>
-            <p className="text-gray-700">
-              Failure to repay the principal, interest, or any other dues on time may result in the loan account being classified as Special Mention Account (SMA) or Non-Performing Asset (NPA) as per RBI regulations. Such classifications may affect the borrower's creditworthiness and future borrowing eligibility.
-            </p>
-          </div>
-          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
-            {futures.map((feature, index) => (
-              <motion.div key={index} initial={{ opacity: 0, y: 20 }} whileInView={{ opacity: 1, y: 0 }} viewport={{ once: true }} className="flex items-center gap-3 bg-white p-6 rounded-xl shadow-md">
-                <span className="text-gray-900 font-bold border-r-2 border-green-400 pr-3">
-                {feature.category}
-              </span>
-                <span className="text-gray-700">{feature.period}</span>
-              </motion.div>
-            ))}
           </div>
         </div>
       </section>
-    </div>
-    )
+
+      {/* Classification stages: each stage fills more of its bar than the last */}
+      <section className="pb-16 md:pb-24">
+        <div className="max-w-7xl mx-auto px-4 md:px-8">
+          <SectionHeading eyebrow="The Stages" title="How Accounts Are Classified" className="mb-10 md:mb-14" />
+
+          <div className="grid grid-cols-2 lg:grid-cols-4 gap-4 md:gap-6">
+            {futures.map((feature, index) => {
+              const isFinal = index === futures.length - 1;
+              return (
+                <motion.div
+                  key={index}
+                  initial={{ opacity: 0, y: 20 }}
+                  whileInView={{ opacity: 1, y: 0 }}
+                  viewport={{ once: true }}
+                  transition={{ delay: index * 0.1 }}
+                  className={`relative rounded-sm border p-6 md:p-8 ${
+                    isFinal ? 'bg-[#0A2342] border-[#0A2342] text-white' : 'bg-white border-[#0A2342]/10'
+                  }`}
+                >
+                  <p className={`text-[10px] md:text-[11px] font-semibold uppercase tracking-[0.2em] mb-4 ${isFinal ? 'text-[#E2C582]' : 'text-[#A07C2C]'}`}>
+                    Stage {String(index + 1).padStart(2, '0')}
+                  </p>
+                  <div className={`${serif} text-3xl md:text-4xl font-medium mb-4 ${isFinal ? 'text-[#C9A24B]' : 'text-[#0A2342]'}`}>
+                    {feature.category}
+                  </div>
+                  <div className={`h-1 w-full rounded-full mb-5 ${isFinal ? 'bg-white/15' : 'bg-[#0A2342]/10'}`}>
+                    <div className="h-full rounded-full bg-[#C9A24B]" style={{ width: `${((index + 1) / futures.length) * 100}%` }} />
+                  </div>
+                  <span className={`block text-sm md:text-base leading-relaxed ${isFinal ? 'text-slate-200' : 'text-slate-600'}`}>
+                    {feature.period}
+                  </span>
+                </motion.div>
+              );
+            })}
+          </div>
+        </div>
+      </section>
+    </LoanPage>
+  );
 }

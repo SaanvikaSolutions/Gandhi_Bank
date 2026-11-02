@@ -4,14 +4,19 @@ import { Smartphone, Monitor, ShieldCheck, Newspaper, Landmark } from 'lucide-re
 import hero from '../../assets/home/home.png';
 import savings from '../../assets/home/savings.png';
 import investment from '../../assets/home/investment.png';
+import impsLogo from '../../assets/payments/imps.svg';
+import rupayLogo from '../../assets/payments/rupay.svg';
+import upiLogo from '../../assets/payments/upi.svg';
 import {
   ArrowRight, Building2, Wallet, CreditCard, PiggyBank,
   Home as HomeIcon, GraduationCap, Car, Users, Shield,
   TrendingUp, Award, Calculator, MapPin, Download,
-  ChevronLeft, ChevronRight
+  ChevronLeft, ChevronRight, Coins, Vault, Clock, Zap, QrCode,
+  ArrowLeftRight, Receipt, Check
 } from 'lucide-react';
 import { useState, useEffect } from 'react';
 import { getHeroBanners } from '../../services/heroBannerService';
+import WelcomeSection from '../components/home/WelcomeSection';
 
 export function Home() {
   const [heroSlides, setHeroSlides] = useState<any[]>([]);
@@ -155,6 +160,7 @@ export function Home() {
     {
       icon: Wallet,
       title: 'Savings Account',
+      points: ['Passbook and cheque book facility', 'Nomination facility available'],
       category: 'Deposit',
       description: 'Secure your future with our high-interest savings accounts',
       link: '/deposits/savings-account',
@@ -162,8 +168,9 @@ export function Home() {
       shadow: 'shadow-blue-200',
     },
     {
-      icon: Building2,
+      icon: Landmark,
       title: 'Current Account',
+      points: ['Built for traders and businesses', 'Cheque book facility'],
       category: 'Business',
       description: 'Seamless banking for your business needs and operations',
       link: '/deposits/current-account',
@@ -173,6 +180,7 @@ export function Home() {
     {
       icon: PiggyBank,
       title: 'Fixed Deposit',
+      points: ['Choice of flexible tenures', 'Additional rate for senior citizens'],
       category: 'Investment',
       description: 'Guaranteed returns with competitive interest rates',
       link: '/deposits/fixed-deposit',
@@ -180,8 +188,9 @@ export function Home() {
       shadow: 'shadow-purple-200',
     },
     {
-      icon: CreditCard,
+      icon: Clock,
       title: 'Recurring Deposit',
+      points: ['Fixed monthly instalments', 'Choice of flexible tenures'],
       category: 'Investment',
       description: 'Build wealth systematically with monthly deposits',
       link: '/deposits/recurring-deposit',
@@ -189,8 +198,25 @@ export function Home() {
       shadow: 'shadow-orange-200',
     },
     {
+      icon: Vault,
+      title: 'Safe Deposit Lockers',
+      points: ['Lockers in a choice of sizes', 'Nomination facility available'],
+      category: 'Service',
+      description: 'Keep your valuables and documents safe at the branch',
+      link: '/services/safe-deposit-lockers',
+    },
+    {
+      icon: Smartphone,
+      title: 'Digital Banking',
+      points: ['Mobile and internet banking', 'UPI, IMPS and RuPay debit card'],
+      category: 'Service',
+      description: 'Bank from anywhere with our digital channels',
+      link: '/services/mobile-banking',
+    },
+    {
       icon: HomeIcon,
       title: 'Home Loan',
+      points: ['Purchase, construction or renovation', 'Repay in easy monthly instalments'],
       category: 'Loan',
       description: 'Make your dream home a reality with easy EMI options',
       link: '/loans/home-loan',
@@ -200,6 +226,7 @@ export function Home() {
     {
       icon: GraduationCap,
       title: 'Education Loan',
+      points: ['For higher studies', 'Covers fees and related expenses'],
       category: 'Loan',
       description: 'Invest in your future with flexible education financing',
       link: '/loans/education-loan',
@@ -209,6 +236,7 @@ export function Home() {
     {
       icon: Car,
       title: 'Vehicle Loan',
+      points: ['Two-wheelers and four-wheelers', 'Simple documentation'],
       category: 'Loan',
       description: 'Drive your dream vehicle today with quick approvals',
       link: '/loans/vehicle-loan',
@@ -216,13 +244,30 @@ export function Home() {
       shadow: 'shadow-cyan-200',
     },
     {
-      icon: Award,
+      icon: Coins,
       title: 'Gold Loan',
+      points: ['Loan against gold ornaments', 'Quick processing at the branch'],
       category: 'Loan',
       description: 'Instant liquidity against your gold ornaments',
       link: '/loans/gold-loan',
       gradient: 'from-yellow-500 to-orange-400',
       shadow: 'shadow-yellow-200',
+    },
+    {
+      icon: Users,
+      title: 'Personal Loan',
+      points: ['For personal and family needs', 'Repay in easy monthly instalments'],
+      category: 'Loan',
+      description: 'Funds for the moments that matter, when you need them',
+      link: '/loans/personal-loan',
+    },
+    {
+      icon: Building2,
+      title: 'Business Loans',
+      points: ['Cash credit for working capital', 'Loans for small and petty traders'],
+      category: 'Loan',
+      description: 'Finance to run and grow your trade or business',
+      link: '/loans/cash-credit-loan',
     },
   ];
 
@@ -233,12 +278,58 @@ export function Home() {
     { icon: Award, title: 'Award Winning', description: 'Recognized for excellence in co-operative banking' },
   ];
 
+  // Heading style: the same system sans-serif as the logo, semi-bold
+  const serif = "font-sans font-semibold! tracking-tight";
+
+  // Shown in the scrolling ticker under the header and in the Latest Updates section
+  const updates = [
+    { date: 'Oct 24, 2023', title: 'Auction Notice: Jewelry & Property', category: 'Auctions', link: '/auctions' },
+    { date: 'Sep 15, 2023', title: 'Revised Interest Rates for Fixed Deposits', category: 'Rates', link: '/deposits/interest-rates' },
+    { date: 'Aug 10, 2023', title: 'New Branch Opening in Vijayawada East', category: 'News', link: '/branches' },
+  ];
+
   return (
-    <div className="min-h-screen font-sans selection:bg-blue-100 selection:text-blue-900">
+    <div className="min-h-screen font-sans selection:bg-[#C9A24B]/30 selection:text-[#0A2342]">
+
+      {/* --- SCROLLING UPDATES TICKER (pauses on hover / keyboard focus) --- */}
+      <style>{`@keyframes home-ticker { from { transform: translateX(0); } to { transform: translateX(-50%); } }`}</style>
+      <div className="relative z-10 flex items-stretch bg-[#FBF8F0] border-b border-[#C9A24B]/40">
+        <div className="relative z-10 flex items-center gap-2.5 flex-shrink-0 bg-[#0A2342] pl-4 pr-5 md:pl-8 md:pr-7 py-2.5 md:py-3">
+          <span className="relative flex w-2 h-2">
+            <span className="absolute inline-flex w-full h-full rounded-full bg-[#C9A24B] opacity-75 animate-ping motion-reduce:hidden" />
+            <span className="relative inline-flex w-2 h-2 rounded-full bg-[#C9A24B]" />
+          </span>
+          <span className="text-[10px] md:text-[11px] font-semibold uppercase tracking-[0.22em] text-[#E2C582] whitespace-nowrap">
+            Latest Updates
+          </span>
+        </div>
+
+        <div className="group/ticker relative flex-1 overflow-hidden">
+          <div className="flex w-max h-full items-center animate-[home-ticker_38s_linear_infinite] group-hover/ticker:[animation-play-state:paused] group-focus-within/ticker:[animation-play-state:paused] motion-reduce:[animation-play-state:paused]">
+            {[0, 1, 2, 3].map((copy) => (
+              <div key={copy} className="flex items-center" aria-hidden={copy > 0}>
+                {updates.map((news, i) => (
+                  <Link
+                    key={i}
+                    to={news.link}
+                    tabIndex={copy > 0 ? -1 : undefined}
+                    className="group flex items-center gap-3 px-6 md:px-8 whitespace-nowrap outline-none"
+                  >
+                    <span className="w-1.5 h-1.5 rotate-45 bg-[#C9A24B] flex-shrink-0" />
+                    <span className="text-[10px] font-semibold uppercase tracking-[0.2em] text-[#A07C2C]">{news.category}</span>
+                    <span className="text-sm font-medium text-[#0A2342] group-hover:underline group-focus-visible:underline underline-offset-4 decoration-[#C9A24B]">{news.title}</span>
+                    <span className="text-xs text-slate-500">{news.date}</span>
+                  </Link>
+                ))}
+              </div>
+            ))}
+          </div>
+          <div className="absolute inset-y-0 right-0 w-16 bg-gradient-to-l from-[#FBF8F0] to-transparent pointer-events-none" />
+        </div>
+      </div>
 
       {/* --- HERO CAROUSEL SECTION --- */}
-      {/* --- UPDATED HERO CAROUSEL SECTION --- */}
-      <section className="relative h-[55vh] md:h-[85vh] w-full overflow-hidden bg-[#0A2342]">
+      <section className="relative h-[64vh] md:h-[86vh] w-full overflow-hidden bg-[#0A2342]">
         {loading ? (
           <div className="absolute inset-0 flex items-center justify-center text-white">
             <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-[#C9A24B]"></div>
@@ -277,11 +368,13 @@ export function Home() {
                   className="absolute inset-0 transition-all duration-300"
                   style={{ backgroundColor: getOverlayBackground(heroSlides[currentSlide]) }}
                 />
+                {/* Bottom fade so the slide controls and floating quick links stay legible */}
+                <div className="absolute inset-x-0 bottom-0 h-56 bg-gradient-to-t from-[#06172d]/85 to-transparent" />
               </motion.div>
             </AnimatePresence>
 
             {/* Content Container */}
-            <div className="relative z-10 h-full max-w-7xl mx-auto px-6 md:px-20 flex flex-col justify-center">
+            <div className="relative z-10 h-full max-w-7xl mx-auto px-6 md:px-24 pb-24 md:pb-32 flex flex-col justify-center">
               {(() => {
                 const alignStyles = getAlignmentClasses(heroSlides[currentSlide].textAlignment);
                 return (
@@ -291,23 +384,23 @@ export function Home() {
                       initial={{ y: 20, opacity: 0 }}
                       animate={{ y: 0, opacity: 1 }}
                       transition={{ delay: 0.2, duration: 0.6 }}
-                      className={`max-w-xl flex flex-col ${alignStyles.inner}`}
+                      className={`max-w-2xl flex flex-col ${alignStyles.inner}`}
                     >
                       {heroSlides[currentSlide].badge && (
-                        <span className={`inline-block px-3 py-1 mb-4 text-[10px] tracking-[0.2em] font-bold text-white ${alignStyles.badgeBorder} bg-white/10 backdrop-blur-md w-fit`}>
+                        <span className="inline-block mb-5 md:mb-6 px-4 py-1.5 rounded-full bg-[#C9A24B] text-[10px] md:text-xs tracking-[0.16em] font-bold uppercase text-[#0A2342] w-fit shadow-md">
                           {heroSlides[currentSlide].badge}
                         </span>
                       )}
-                      <h1 className="text-3xl md:text-6xl font-semibold text-white mb-4 md:mb-6 leading-tight tracking-tight">
+                      <h1 className={`${serif} text-4xl md:text-6xl font-medium text-white mb-5 md:mb-7 leading-[1.1]`}>
                         {heroSlides[currentSlide].title}
                       </h1>
-                      <p className="text-sm md:text-xl text-gray-300 mb-2 leading-relaxed max-w-md">
+                      <p className="text-sm md:text-lg text-white/80 font-light mb-2 leading-relaxed max-w-lg">
                         {heroSlides[currentSlide].subtitle}
                       </p>
 
                       {/* CTA Buttons */}
                       {heroSlides[currentSlide].buttons && heroSlides[currentSlide].buttons.length > 0 && (
-                        <div className={`flex flex-wrap gap-4 items-center mt-6 md:mt-10 w-full ${alignStyles.btnAlign}`}>
+                        <div className={`flex flex-wrap gap-3 md:gap-4 items-center mt-6 md:mt-10 w-full ${alignStyles.btnAlign}`}>
                           {heroSlides[currentSlide].buttons.map((btn: any, idx: number) => {
                             const isExternal = btn.link.startsWith("http") || btn.link.startsWith("https");
                             const styleClass = getButtonStyle(btn.style);
@@ -321,10 +414,10 @@ export function Home() {
                                   href={btn.link}
                                   target={target}
                                   rel={rel}
-                                  className={`group w-fit px-6 py-3 md:px-8 md:py-4 rounded-full font-semibold flex items-center gap-3 transition-all duration-300 shadow-lg shadow-[#0A2342]/20 text-sm md:text-base ${styleClass}`}
+                                  className={`group w-fit px-6 py-3 md:px-8 md:py-4 rounded-sm font-semibold uppercase tracking-[0.14em] flex items-center gap-3 transition-all duration-300 text-[11px] md:text-xs ${styleClass}`}
                                 >
                                   <span>{btn.text}</span>
-                                  <ArrowRight className="w-4 h-4 md:w-5 md:h-5 group-hover:translate-x-2 transition-transform" />
+                                  <ArrowRight className="w-4 h-4 group-hover:translate-x-1 transition-transform" />
                                 </a>
                               );
                             }
@@ -335,10 +428,10 @@ export function Home() {
                                 to={btn.link}
                                 target={target}
                                 rel={rel}
-                                className={`group w-fit px-6 py-3 md:px-8 md:py-4 rounded-full font-semibold flex items-center gap-3 transition-all duration-300 shadow-lg shadow-[#0A2342]/20 text-sm md:text-base ${styleClass}`}
+                                className={`group w-fit px-6 py-3 md:px-8 md:py-4 rounded-sm font-semibold uppercase tracking-[0.14em] flex items-center gap-3 transition-all duration-300 text-[11px] md:text-xs ${styleClass}`}
                               >
                                 <span>{btn.text}</span>
-                                <ArrowRight className="w-4 h-4 md:w-5 md:h-5 group-hover:translate-x-2 transition-transform" />
+                                <ArrowRight className="w-4 h-4 group-hover:translate-x-1 transition-transform" />
                               </Link>
                             );
                           })}
@@ -350,41 +443,262 @@ export function Home() {
               })()}
             </div>
 
-            {/* --- LEFT ARROW --- */}
-            {heroSlides.length > 1 && (
-              <button
-                onClick={() => setCurrentSlide(prev => prev === 0 ? heroSlides.length - 1 : prev - 1)}
-                className="absolute left-2 md:left-8 top-1/2 -translate-y-1/2 z-30 p-2 md:p-4 rounded-full bg-[#0A2342]/20 text-white hover:bg-[#C9A24B] hover:scale-110 backdrop-blur-sm transition-all border border-white/10"
-                aria-label="Previous Slide"
-              >
-                <ChevronLeft className="w-5 h-5 md:w-8 md:h-8" />
-              </button>
+            {/* --- GOLD VALUE CHART: an illustrative tablet screen beside the Gold Loans slide on wide screens --- */}
+            {/gold/i.test(heroSlides[currentSlide].badge || "") && (
+              <div className="hidden lg:block absolute inset-x-0 top-0 bottom-0 z-20 pointer-events-none" aria-hidden="true">
+                <div className="max-w-7xl mx-auto h-full px-24 flex justify-end items-center">
+                  <motion.div
+                    initial={{ opacity: 0, x: 60 }}
+                    animate={{ opacity: 1, x: 0 }}
+                    transition={{ delay: 0.3, duration: 0.7 }}
+                    className="relative -mb-6 [perspective:1400px]"
+                  >
+                    <div className="absolute -inset-10 rounded-full bg-[#C9A24B]/20 blur-3xl" />
+                    <div className="relative w-[400px] xl:w-[460px] rounded-[1.4rem] bg-[#0b0f17] p-2.5 shadow-[0_40px_80px_-20px_rgba(0,0,0,0.8)] ring-1 ring-white/15 [transform:rotateY(-14deg)_rotateX(4deg)]">
+                      <div className="rounded-[1rem] overflow-hidden bg-gradient-to-br from-[#0A2342] to-[#06172d] p-6 xl:p-7">
+                        <div className="flex items-start justify-between">
+                          <div>
+                            <p className="text-[10px] font-semibold uppercase tracking-[0.22em] text-[#E2C582]">Gold Loan</p>
+                            <p className="mt-2 text-sm text-slate-300">Loan against your ornaments</p>
+                          </div>
+                          <div className="text-right">
+                            <p className="text-4xl xl:text-5xl font-semibold tracking-tight text-[#E2C582] [text-shadow:0_0_24px_rgba(226,197,130,0.55)]">75%</p>
+                            <p className="mt-1 text-[10px] font-semibold uppercase tracking-[0.18em] text-slate-300">of gold value</p>
+                          </div>
+                        </div>
+
+                        <svg viewBox="0 0 400 190" className="mt-5 w-full overflow-visible">
+                          <defs>
+                            <linearGradient id="gold-bar" x1="0" y1="0" x2="0" y2="1">
+                              <stop offset="0" stopColor="#F4D98B" />
+                              <stop offset="1" stopColor="#C9A24B" stopOpacity="0.25" />
+                            </linearGradient>
+                          </defs>
+                          {[0, 1, 2, 3].map((line) => (
+                            <line key={line} x1="0" x2="400" y1={40 + line * 45} y2={40 + line * 45} stroke="white" strokeOpacity="0.07" />
+                          ))}
+                          {[18,26,22,34,30,44,40,56,52,68,78,92].map((height, i) => (
+                            <motion.rect
+                              key={i}
+                              x={8 + i * 32}
+                              width="18"
+                              rx="2"
+                              fill="url(#gold-bar)"
+                              initial={{ height: 0, y: 180 }}
+                              animate={{ height: height * 1.7, y: 180 - height * 1.7 }}
+                              transition={{ delay: 0.6 + i * 0.06, duration: 0.6, ease: "easeOut" }}
+                            />
+                          ))}
+                          <motion.polyline
+                            points="17,140 49,122 81,132 113,104 145,114 177,84 209,94 241,62 273,72 305,42 337,24 380,4"
+                            fill="none"
+                            stroke="#FFE9A8"
+                            strokeWidth="3"
+                            strokeLinecap="round"
+                            strokeLinejoin="round"
+                            style={{ filter: "drop-shadow(0 0 6px rgba(255,233,168,0.8))" }}
+                            initial={{ pathLength: 0 }}
+                            animate={{ pathLength: 1 }}
+                            transition={{ delay: 0.9, duration: 1.4, ease: "easeOut" }}
+                          />
+                          <motion.polygon
+                            points="368,2 392,-6 384,18"
+                            fill="#FFE9A8"
+                            initial={{ opacity: 0 }}
+                            animate={{ opacity: 1 }}
+                            transition={{ delay: 2.2, duration: 0.3 }}
+                          />
+                        </svg>
+
+                        <div className="mt-5 grid grid-cols-3 divide-x divide-white/10 border-t border-white/10 pt-4 text-center">
+                          {[
+                            { label: "Up to", value: "₹25 Lakhs" },
+                            { label: "Interest", value: "9.00% p.a." },
+                            { label: "Approval", value: "Instant" },
+                          ].map((item) => (
+                            <div key={item.label}>
+                              <p className="text-[9px] font-semibold uppercase tracking-[0.16em] text-slate-400">{item.label}</p>
+                              <p className="mt-1 text-sm font-semibold text-white tabular-nums">{item.value}</p>
+                            </div>
+                          ))}
+                        </div>
+                      </div>
+                    </div>
+                  </motion.div>
+                </div>
+              </div>
             )}
 
-            {/* --- RIGHT ARROW --- */}
-            {heroSlides.length > 1 && (
-              <button
-                onClick={() => setCurrentSlide(prev => prev === heroSlides.length - 1 ? 0 : prev + 1)}
-                className="absolute right-2 md:right-8 top-1/2 -translate-y-1/2 z-30 p-2 md:p-4 rounded-full bg-[#0A2342]/20 text-white hover:bg-[#C9A24B] hover:scale-110 backdrop-blur-sm transition-all border border-white/10"
-                aria-label="Next Slide"
-              >
-                <ChevronRight className="w-5 h-5 md:w-8 md:h-8" />
-              </button>
+            {/* --- PHONE MOCK-UP: an illustrative app screen beside the Mobile App slide on wide screens --- */}
+            {/mobile/i.test(heroSlides[currentSlide].badge || "") && (
+              <div className="hidden lg:block absolute inset-x-0 top-0 bottom-0 z-20 pointer-events-none" aria-hidden="true">
+                <style>{`@keyframes phone-float { 0%, 100% { transform: translateY(0) rotate(-6deg); } 50% { transform: translateY(-12px) rotate(-6deg); } }`}</style>
+                <div className="max-w-7xl mx-auto h-full px-24 flex justify-end items-center">
+                  <motion.div
+                    initial={{ opacity: 0, y: 60 }}
+                    animate={{ opacity: 1, y: 0 }}
+                    transition={{ delay: 0.3, duration: 0.7 }}
+                    className="relative mr-6 xl:mr-16 -mb-10"
+                  >
+                    <div className="absolute -inset-10 rounded-full bg-[#C9A24B]/25 blur-3xl" />
+                    <div className="relative w-[250px] xl:w-[270px] rounded-[2.4rem] bg-[#0b0f17] p-2.5 shadow-[0_40px_80px_-20px_rgba(0,0,0,0.75)] ring-1 ring-white/20 animate-[phone-float_6s_ease-in-out_infinite] motion-reduce:animate-none motion-reduce:-rotate-6">
+                      <div className="absolute top-2.5 left-1/2 -translate-x-1/2 w-24 h-5 rounded-b-2xl bg-[#0b0f17] z-10" />
+                      <div className="rounded-[1.9rem] overflow-hidden bg-[#F5F3EF]">
+                        {/* App header */}
+                        <div className="bg-gradient-to-br from-[#0A2342] to-[#16396a] px-5 pt-9 pb-6 text-white">
+                          <p className="text-[9px] font-semibold uppercase tracking-[0.22em] text-[#E2C582]">Gandhi Urban Bank</p>
+                          <p className="mt-4 text-[10px] text-slate-300">Total Balance</p>
+                          <p className="mt-0.5 text-[26px] font-semibold tracking-tight tabular-nums">₹2,48,650</p>
+                          <span className="inline-block mt-3 rounded-full bg-white/15 px-3 py-1 text-[9px] font-semibold uppercase tracking-wider">Savings ·· 4821</span>
+                        </div>
+                        {/* Quick actions */}
+                        <div className="grid grid-cols-3 gap-2 px-4 -mt-4">
+                          {[
+                            { icon: ArrowLeftRight, label: "Transfer" },
+                            { icon: QrCode, label: "Scan & Pay" },
+                            { icon: Receipt, label: "Bills" },
+                          ].map((action) => (
+                            <div key={action.label} className="flex flex-col items-center gap-1.5 rounded-xl bg-white py-3 shadow-[0_8px_18px_-10px_rgba(10,35,66,0.5)]">
+                              <span className="w-8 h-8 rounded-full bg-[#0A2342] flex items-center justify-center">
+                                <action.icon strokeWidth={1.8} className="w-4 h-4 text-[#C9A24B]" />
+                              </span>
+                              <span className="text-[9px] font-semibold text-[#0A2342]">{action.label}</span>
+                            </div>
+                          ))}
+                        </div>
+                        {/* Recent transactions */}
+                        <div className="px-5 pt-5 pb-7">
+                          <div className="flex items-center justify-between mb-3">
+                            <p className="text-[11px] font-semibold text-[#0A2342]">Recent transactions</p>
+                            <p className="text-[9px] font-semibold text-[#A07C2C]">See all</p>
+                          </div>
+                          {[
+                            { name: "Salary credit", date: "Today", amount: "+ ₹42,000", credit: true },
+                            { name: "Electricity bill", date: "Yesterday", amount: "- ₹1,850", credit: false },
+                            { name: "UPI to Ramesh", date: "12 Jun", amount: "- ₹650", credit: false },
+                            { name: "FD interest", date: "10 Jun", amount: "+ ₹2,995", credit: true },
+                          ].map((row) => (
+                            <div key={row.name} className="flex items-center justify-between py-2.5 border-t border-[#0A2342]/10">
+                              <div>
+                                <p className="text-[11px] font-medium text-[#0A2342] leading-tight">{row.name}</p>
+                                <p className="text-[9px] text-slate-500">{row.date}</p>
+                              </div>
+                              <p className={`text-[11px] font-semibold tabular-nums ${row.credit ? "text-emerald-600" : "text-[#0A2342]"}`}>{row.amount}</p>
+                            </div>
+                          ))}
+                        </div>
+                      </div>
+                    </div>
+                  </motion.div>
+                </div>
+              </div>
             )}
 
-            {/* Dot Indicators */}
+            {/* --- PAYMENT & SERVICE TILES: shown beside the Digital Banking slide on wide screens --- */}
+            {/digital/i.test(heroSlides[currentSlide].badge || "") && (
+              <div className="hidden xl:block absolute inset-x-0 top-[46%] z-20 pointer-events-none">
+                <div className="max-w-7xl mx-auto px-24 flex justify-end">
+                  <div className="grid grid-cols-4 gap-3 pointer-events-auto">
+                    {[
+                      { mark: "IMPS", note: "Instant transfers", icon: Zap, logo: impsLogo, link: "/services/money-transfers" },
+                      { mark: "RuPay", note: "Debit cards", icon: CreditCard, logo: rupayLogo, link: "/services/debit-cards" },
+                      { mark: "NEFT · RTGS", note: "Bank transfers", icon: Landmark, logo: undefined, link: "/services/money-transfers" },
+                      { mark: "UPI", note: "Scan and pay", icon: QrCode, logo: upiLogo, link: "/services/mobile-banking" },
+                      { mark: "Housing Loan", note: "Own your home", icon: HomeIcon, link: "/loans/home-loan" },
+                      { mark: "Gold Loan", note: "Against ornaments", icon: Coins, link: "/loans/gold-loan" },
+                      { mark: "Mobile App", note: "Bank on the go", icon: Smartphone, link: "/services/mobile-banking" },
+                      { mark: "Secure", note: "256-bit encryption", icon: ShieldCheck, link: "/services/internet-banking" },
+                    ].map((tile, i) => (
+                      <motion.div
+                        key={tile.mark}
+                        initial={{ opacity: 0, y: 16 }}
+                        animate={{ opacity: 1, y: 0 }}
+                        transition={{ delay: 0.35 + i * 0.06, duration: 0.4 }}
+                      >
+                        <Link
+                          to={tile.link}
+                          className="group flex flex-col items-center justify-center text-center w-[124px] h-[92px] rounded-md bg-white/95 backdrop-blur-sm border border-white/60 shadow-[0_14px_30px_-14px_rgba(6,23,45,0.8)] transition-all duration-300 hover:bg-white hover:-translate-y-1 hover:border-[#C9A24B]"
+                        >
+                          {tile.logo ? (
+                            /* Official mark of the payment network */
+                            <img src={tile.logo} alt={tile.mark} className="h-7 max-w-[92px] object-contain mb-1" />
+                          ) : (
+                            <>
+                              <tile.icon strokeWidth={1.6} className="w-5 h-5 text-[#A07C2C] mb-1.5" />
+                              <span className="text-sm font-bold italic tracking-tight text-[#0A2342] leading-none">{tile.mark}</span>
+                            </>
+                          )}
+                          <span className="mt-1 text-[9px] font-semibold uppercase tracking-[0.1em] text-slate-500 leading-none">{tile.note}</span>
+                        </Link>
+                      </motion.div>
+                    ))}
+                  </div>
+                </div>
+              </div>
+            )}
+
+            {/* --- SIDE ARROWS (desktop): round buttons at the middle of each edge --- */}
             {heroSlides.length > 1 && (
-              <div className="absolute bottom-6 left-1/2 -translate-x-1/2 z-30 flex gap-2">
-                {heroSlides.map((_, i) => (
-                  <button
-                    key={i}
-                    onClick={() => setCurrentSlide(i)}
-                    className={`h-1 transition-all duration-300 rounded-full cursor-pointer outline-none ${
-                      currentSlide === i ? "w-8 bg-[#C9A24B]" : "w-2 bg-white/30 hover:bg-white/65"
-                    }`}
-                    aria-label={`Go to slide ${i + 1}`}
-                  />
-                ))}
+              <>
+                <button
+                  onClick={() => setCurrentSlide(prev => prev === 0 ? heroSlides.length - 1 : prev - 1)}
+                  className="hidden md:flex absolute left-5 top-[45%] -translate-y-1/2 z-30 w-12 h-12 items-center justify-center rounded-full bg-[#06172d]/45 backdrop-blur-sm border border-white/20 text-white hover:bg-[#C9A24B] hover:text-[#0A2342] hover:border-[#C9A24B] transition-colors cursor-pointer"
+                  aria-label="Previous Slide"
+                >
+                  <ChevronLeft strokeWidth={1.8} className="w-6 h-6" />
+                </button>
+                <button
+                  onClick={() => setCurrentSlide(prev => prev === heroSlides.length - 1 ? 0 : prev + 1)}
+                  className="hidden md:flex absolute right-5 top-[45%] -translate-y-1/2 z-30 w-12 h-12 items-center justify-center rounded-full bg-[#06172d]/45 backdrop-blur-sm border border-white/20 text-white hover:bg-[#C9A24B] hover:text-[#0A2342] hover:border-[#C9A24B] transition-colors cursor-pointer"
+                  aria-label="Next Slide"
+                >
+                  <ChevronRight strokeWidth={1.8} className="w-6 h-6" />
+                </button>
+              </>
+            )}
+
+            {/* --- SLIDE CONTROLS: progress lines and counter (plus arrows on phones) --- */}
+            {heroSlides.length > 1 && (
+              <div className="absolute bottom-16 md:bottom-24 inset-x-0 z-30">
+                <div className="max-w-7xl mx-auto px-6 md:px-24 flex items-center justify-between">
+                  <div className="flex items-center gap-2">
+                    {heroSlides.map((_, i) => (
+                      <button
+                        key={i}
+                        onClick={() => setCurrentSlide(i)}
+                        className="py-3 cursor-pointer outline-none group/dot"
+                        aria-label={`Go to slide ${i + 1}`}
+                      >
+                        <span
+                          className={`block h-[2px] transition-all duration-500 ${
+                            currentSlide === i ? "w-12 md:w-16 bg-[#C9A24B]" : "w-6 md:w-8 bg-white/40 group-hover/dot:bg-white/80"
+                          }`}
+                        />
+                      </button>
+                    ))}
+                  </div>
+
+                  <div className="flex items-center gap-3 md:gap-4">
+                    <span className={`${serif} text-white text-base md:text-lg tabular-nums`}>
+                      {String(currentSlide + 1).padStart(2, "0")}
+                      <span className="text-white/50 text-sm"> / {String(heroSlides.length).padStart(2, "0")}</span>
+                    </span>
+                    <button
+                      onClick={() => setCurrentSlide(prev => prev === 0 ? heroSlides.length - 1 : prev - 1)}
+                      className="md:hidden w-9 h-9 flex items-center justify-center rounded-full border border-white/40 text-white hover:bg-white hover:text-[#0A2342] hover:border-white transition-colors"
+                      aria-label="Previous Slide"
+                    >
+                      <ChevronLeft strokeWidth={1.5} className="w-5 h-5" />
+                    </button>
+                    <button
+                      onClick={() => setCurrentSlide(prev => prev === heroSlides.length - 1 ? 0 : prev + 1)}
+                      className="md:hidden w-9 h-9 flex items-center justify-center rounded-full border border-white/40 text-white hover:bg-white hover:text-[#0A2342] hover:border-white transition-colors"
+                      aria-label="Next Slide"
+                    >
+                      <ChevronRight strokeWidth={1.5} className="w-5 h-5" />
+                    </button>
+                  </div>
+                </div>
               </div>
             )}
           </>
@@ -395,200 +709,451 @@ export function Home() {
         )}
       </section>
 
-      {/* Quick Actions (Floating Grid) - FIXED OVERLAP */}
-      <section className="relative z-20 py-12 max-w-7xl mx-auto px-4">
-        <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-6 gap-4">
-          {[
-            { icon: Wallet, label: 'Savings', link: '/deposits/savings-account', bgColor: 'bg-blue-50', hoverBg: 'group-hover:bg-blue-600', iconColor: 'text-blue-600' },
-            { icon: PiggyBank, label: 'FD Deposit', link: '/deposits/fixed-deposit', bgColor: 'bg-purple-50', hoverBg: 'group-hover:bg-purple-600', iconColor: 'text-purple-600' },
-            { icon: CreditCard, label: 'Loans', link: '/loans/personal-loan', bgColor: 'bg-emerald-50', hoverBg: 'group-hover:bg-emerald-600', iconColor: 'text-emerald-600' },
-            { icon: Calculator, label: 'Loan Calc', link: '/loans/loan-calculator', bgColor: 'bg-orange-50', hoverBg: 'group-hover:bg-orange-600', iconColor: 'text-orange-600' },
-            { icon: MapPin, label: 'Branches', link: '/branches', bgColor: 'bg-rose-50', hoverBg: 'group-hover:bg-rose-600', iconColor: 'text-rose-600' },
-            { icon: Download, label: 'Downloads', link: '/downloads', bgColor: 'bg-indigo-50', hoverBg: 'group-hover:bg-indigo-600', iconColor: 'text-indigo-600' },
-          ].map((item, i) => (
-            <Link
-              key={i}
-              to={item.link}
-              className="bg-white/80 backdrop-blur-sm p-6 rounded-xl shadow-sm hover:shadow-md transition-all duration-300 group text-center border border-[#0A2342]/10 hover:border-[#C9A24B]/40 flex flex-col items-center hover:-translate-y-0.5"
-            >
-              <div className={`w-14 h-14 rounded-xl flex items-center justify-center mb-4 transition-all duration-300 group-hover:scale-105 ${item.bgColor} ${item.hoverBg}`}>
-                <item.icon className={`w-7 h-7 transition-colors duration-300 ${item.iconColor} group-hover:text-white`} />
-              </div>
-              <p className="text-[11px] font-semibold text-gray-800 uppercase tracking-widest group-hover:text-blue-600 transition-colors">
-                {item.label}
-              </p>
-            </Link>
-          ))}
+      {/* --- QUICK ACTIONS: single card floating over the hero --- */}
+      <section className="relative z-20 max-w-7xl mx-auto px-4 md:px-8 -mt-7 md:-mt-9">
+        <div className="relative bg-white rounded-md overflow-hidden border border-[#0A2342]/[0.06] shadow-[0_24px_50px_-28px_rgba(10,35,66,0.45)]">
+          <div className="absolute inset-x-0 top-0 h-[2px] bg-gradient-to-r from-[#C9A24B] via-[#E8D29C] to-[#C9A24B]" />
+          <div className="grid grid-cols-4 lg:grid-cols-8 gap-y-1 px-1 md:px-2 py-2 lg:divide-x lg:divide-[#0A2342]/[0.08]">
+            {[
+              { icon: Coins, label: 'Gold Loan', link: '/loans/gold-loan' },
+              { icon: HomeIcon, label: 'Housing Loan', link: '/loans/home-loan' },
+              { icon: GraduationCap, label: 'Education Loan', link: '/loans/education-loan' },
+              { icon: Vault, label: 'Safe Lockers', link: '/services/safe-deposit-lockers' },
+              { icon: PiggyBank, label: 'Fixed Deposit', link: '/deposits/fixed-deposit' },
+              { icon: Clock, label: 'Recurring Deposit', link: '/deposits/recurring-deposit' },
+              { icon: Zap, label: 'IMPS', link: '/services/money-transfers' },
+              { icon: QrCode, label: 'UPI Payments', link: '/services/mobile-banking' },
+            ].map((item, i) => (
+              <Link
+                key={i}
+                to={item.link}
+                className="group flex flex-col xl:flex-row items-center justify-center gap-1.5 xl:gap-2.5 text-center px-1 py-2.5 xl:py-3 outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-[#C9A24B]"
+              >
+                <item.icon strokeWidth={1.6} className="w-6 h-6 xl:w-7 xl:h-7 flex-shrink-0 text-[#A07C2C] transition-transform duration-300 group-hover:-translate-y-0.5" />
+                <p className="text-[10px] md:text-[11px] font-semibold leading-tight xl:whitespace-nowrap text-[#0A2342] transition-colors duration-300 group-hover:text-[#A07C2C]">
+                  {item.label}
+                </p>
+              </Link>
+            ))}
+          </div>
         </div>
       </section>
 
-      {/* --- PRODUCTS SECTION - 2 PER ROW ON MOBILE --- */}
-      <section className="pb-4 p md:pb-14">
-        <div className="max-w-7xl mx-auto px-4">
+      {/* --- WELCOME: legacy text, key figures, deposit schemes, product finder --- */}
+      <WelcomeSection />
+
+      {/* --- WHY CHOOSE US --- */}
+      <section className="pt-4 pb-10 md:pt-6 md:pb-12">
+        <div className="max-w-7xl mx-auto px-4 md:px-8">
+          <div className="grid lg:grid-cols-12 gap-10 lg:gap-12 items-center">
+
+            <motion.div
+              initial={{ opacity: 0, y: 24 }}
+              whileInView={{ opacity: 1, y: 0 }}
+              viewport={{ once: true }}
+              transition={{ duration: 0.6 }}
+              className="relative lg:col-span-5 md:ml-4 md:mt-4"
+            >
+              <div className="absolute -top-4 -left-4 w-full h-full border border-[#C9A24B]/70 rounded-sm hidden md:block" />
+              <img
+                src={investment}
+                alt="A couple planning their savings together"
+                className="relative w-full aspect-[16/10] object-cover rounded-sm shadow-[0_30px_60px_-30px_rgba(10,35,66,0.5)]"
+                loading="lazy"
+              />
+              <div className="absolute -bottom-5 right-4 md:right-6 bg-[#0A2342] px-5 py-3.5 rounded-sm shadow-xl text-center">
+                <div className={`${serif} text-3xl text-[#C9A24B] leading-none`}>95+</div>
+                <div className="mt-1.5 text-[9px] uppercase tracking-[0.22em] text-slate-300">Years of Trust</div>
+              </div>
+            </motion.div>
+
+            <div className="lg:col-span-7">
+              <span className="inline-flex items-center gap-3 text-[#A07C2C] font-semibold uppercase tracking-[0.28em] text-[11px]">
+                <span className="w-10 h-px bg-[#C9A24B]" />
+                Why Choose Us
+              </span>
+
+              <h2 className={`${serif} text-3xl md:text-4xl font-medium text-[#0A2342] mt-3 mb-3 leading-[1.15]`}>
+                Banking Built on Trust
+              </h2>
+
+              <p className="text-base text-slate-600 leading-relaxed">
+                For over 95 years, Gandhi Co-operative Urban Bank has delivered
+                secure, reliable and customer-focused banking services to
+                individuals, families and businesses.
+              </p>
+
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-x-8 mt-5">
+                {features.map((feature, index) => (
+                  <motion.div
+                    key={index}
+                    initial={{ opacity: 0, y: 20 }}
+                    whileInView={{ opacity: 1, y: 0 }}
+                    viewport={{ once: true }}
+                    transition={{ delay: index * 0.1 }}
+                    className="flex gap-3.5 border-t border-[#0A2342]/10 py-3.5"
+                  >
+                    <feature.icon strokeWidth={1.4} className="w-6 h-6 flex-shrink-0 text-[#A07C2C] mt-0.5" />
+
+                    <div>
+                      <h3 className={`${serif} text-base font-medium text-[#0A2342] mb-0.5`}>
+                        {feature.title}
+                      </h3>
+
+                      <p className="text-sm text-slate-600 leading-relaxed">
+                        {feature.description}
+                      </p>
+                    </div>
+                  </motion.div>
+                ))}
+              </div>
+            </div>
+
+          </div>
+        </div>
+      </section>
+
+      {/* --- PRODUCTS SECTION: photo-led groups, 2 PER ROW ON MOBILE --- */}
+      <section className="py-12 md:py-16 bg-white border-y border-[#0A2342]/10">
+        <div className="max-w-7xl mx-auto px-4 md:px-8">
           <motion.div
             initial={{ opacity: 0, y: 20 }}
             whileInView={{ opacity: 1, y: 0 }}
             viewport={{ once: true }}
-            className="text-center mb-20"
+            className="text-center mb-8 md:mb-10"
           >
-            <h2 className="text-4xl md:text-5xl font-semibold text-gray-900 mb-6 tracking-tight">
-              Our Products & <span className="text-[#C9A24B]">Services</span>
+            <span className="inline-flex items-center gap-3 text-[#A07C2C] font-semibold uppercase tracking-[0.28em] text-[11px]">
+              <span className="w-10 h-px bg-[#C9A24B]" />
+              What We Offer
+              <span className="w-10 h-px bg-[#C9A24B]" />
+            </span>
+            <h2 className={`${serif} text-4xl md:text-5xl font-medium text-[#0A2342] mt-4 mb-3 leading-[1.15]`}>
+              Our Products & <span className="italic text-[#B08D3C]">Services</span>
             </h2>
-            <div className="w-20 h-1.5 bg-[#C9A24B] mx-auto rounded-full mb-8"></div>
-            <p className="text-xl text-gray-500 max-w-2xl mx-auto leading-relaxed">
+            <p className="text-base md:text-lg text-slate-600 max-w-2xl mx-auto leading-relaxed">
               Tailored financial solutions designed to help you save smarter and grow faster.
             </p>
           </motion.div>
 
-          <div className="grid grid-cols-2 lg:grid-cols-4 gap-4 md:gap-8">
-            {products.map((product, index) => {
-              const Icon = product.icon;
-              return (
-                <motion.div
-                  key={index}
-                  initial={{ opacity: 0, y: 20 }}
-                  whileInView={{ opacity: 1, y: 0 }}
-                  viewport={{ once: true }}
-                  transition={{ delay: index * 0.05 }}
-                  whileHover={{ y: -4 }}
-                >
-                  <Link
-                    to={product.link}
-                    className={`group relative block h-full bg-white/85 backdrop-blur-sm rounded-xl border border-[#0A2342]/10 p-6 md:p-8 transition-all duration-300 hover:border-[#C9A24B]/40 hover:shadow-md hover:bg-white`}
-                  >
-                    <div className="relative z-10">
-                      <div className={`inline-flex items-center justify-center w-12 h-12 md:w-16 md:h-16 mb-4 md:mb-8 rounded-xl bg-gradient-to-br ${product.gradient} shadow-lg transition-transform duration-500 group-hover:scale-110`}>
-                        <Icon className="w-6 h-6 md:w-8 md:h-8 text-white" />
-                      </div>
-                      <span className="block text-[8px] md:text-[10px] uppercase tracking-widest font-semibold text-gray-400 mb-2 group-hover:text-[#C9A24B]">
-                        {product.category}
-                      </span>
-                      <h3 className="text-lg md:text-2xl font-bold text-gray-900 mb-2 group-hover:text-[#C9A24B]">
-                        {product.title}
-                      </h3>
-                      <p className="hidden md:block text-gray-500 text-sm leading-relaxed mb-8">
-                        {product.description}
-                      </p>
-                      <div className="flex items-center text-[10px] md:text-sm font-bold text-[#C9A24B]">
-                        <span>Explore</span>
-                        <ArrowRight className="w-3 h-3 md:w-4 md:h-4 ml-1 md:ml-2 group-hover:translate-x-2 transition-transform" />
-                      </div>
-                    </div>
-                  </Link>
-                </motion.div>
-              );
-            })}
-          </div>
-        </div>
-      </section>
-      {/* --- NEW SECTION: QUICK INTEREST RATES --- */}
-      <section className="py-16 ">
-        <div className="max-w-7xl mx-auto px-4">
-          <div className="flex flex-col md:flex-row items-end justify-between mb-12 gap-6">
-            <div className="max-w-xl">
-              <h2 className="text-3xl md:text-4xl font-bold text-[#0A2342] mb-4">Grow Your Wealth</h2>
-              <p className="text-gray-600">Competitive interest rates designed to give your hard-earned money the growth it deserves.</p>
-            </div>
-            <Link to="/deposits/interest-rates" className="text-[#C9A24B] font-bold flex items-center gap-2 hover:underline">
-              View All Rates <ArrowRight className="w-4 h-4" />
-            </Link>
-          </div>
-
-          <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
+          <div className="space-y-4 md:space-y-6">
             {[
-              { period: 'Savings Account', rate: '3.50%', note: 'Daily Balance basis', highlight: false },
-              { period: '1 Year FD', rate: '7.25%', note: 'For General Public', highlight: true },
-              { period: 'Senior Citizen FD', rate: '7.75%', note: 'Special Benefit', highlight: false },
-            ].map((item, i) => (
-              <div key={i} className={`p-8 rounded-2xl border-2 transition-all ${item.highlight ? 'border-[#C9A24B] bg-[#0A2342] text-white scale-105 shadow-xl' : 'border-gray-100 bg-gray-50 text-[#0A2342]'}`}>
-                <p className={`text-sm font-bold mb-2 ${item.highlight ? 'text-[#C9A24B]' : 'text-gray-500'}`}>{item.period}</p>
-                <div className="text-4xl font-black mb-2">{item.rate}<span className="text-lg font-normal text-gray-400"> p.a.</span></div>
-                <p className={`text-xs ${item.highlight ? 'text-gray-300' : 'text-gray-500'}`}>{item.note}</p>
+              { heading: 'Deposits & Accounts', image: savings, alt: 'A piggy bank beside a jar of savings and stacked coins', flip: false, ratio: 1672 / 941, coinDrop: true, keySwing: false, items: products.filter((product) => product.category !== 'Loan') },
+              { heading: 'Loan Solutions', image: hero, alt: 'A family holding the keys to their new home', flip: true, ratio: 1717 / 916, coinDrop: false, keySwing: true, items: products.filter((product) => product.category === 'Loan') },
+            ].map((group) => (
+              <div key={group.heading} className="grid lg:grid-cols-12 gap-3 md:gap-5">
+                <div className={`relative lg:col-span-4 min-h-[200px] md:min-h-[260px] rounded-sm overflow-hidden [container-type:size] ${group.flip ? 'lg:order-last' : ''}`}>
+                  {/* Sized exactly like the cover-cropped photo so overlays can be pinned to points in it */}
+                  <div
+                    className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2"
+                    style={{ aspectRatio: group.ratio, width: `max(100cqw, calc(100cqh * ${group.ratio}))` }}
+                  >
+                    <img
+                      src={group.image}
+                      alt={group.alt}
+                      className="absolute inset-0 w-full h-full object-cover"
+                      loading="lazy"
+                    />
+
+                    {/* The photo's own coin drops into the slot. Its resting copy in the photo is painted
+                        over with a piece of the wall behind it, and a cut-out of the same coin is animated.
+                        All positions are fractions of the 1672x941 photo. */}
+                    {group.coinDrop && (
+                      <div aria-hidden="true" className="motion-reduce:hidden">
+                        <style>{`
+                          @keyframes coin-drop {
+                            0% { top: 12%; opacity: 0; animation-timing-function: ease-in; }
+                            6% { opacity: 1; }
+                            30% { top: 77.62%; opacity: 1; animation-timing-function: linear; }
+                            46% { top: 77.62%; animation-timing-function: ease-in; }
+                            62%, 100% { top: 101%; opacity: 1; }
+                          }
+                          @keyframes coin-glow {
+                            0%, 50% { opacity: 0; transform: scale(0.3); }
+                            60% { opacity: 0.95; transform: scale(1); }
+                            80%, 100% { opacity: 0; transform: scale(1.9); }
+                          }
+                          @keyframes coin-plus {
+                            0%, 56% { opacity: 0; transform: translateY(0); }
+                            66% { opacity: 1; }
+                            94%, 100% { opacity: 0; transform: translateY(-190%); }
+                          }
+                        `}</style>
+
+                        {/* Wall patch hiding the coin that is part of the photo (stops at the piggy bank's outline) */}
+                        <div
+                          className="absolute left-[54.07%] top-[27.84%] w-[6.34%] h-[10.627%] overflow-hidden"
+                          style={{
+                            clipPath: 'polygon(0 0, 100% 0, 100% 85.2%, 0 96.5%)',
+                            maskImage: 'linear-gradient(to right, transparent, #000 15%, #000 85%, transparent), linear-gradient(to bottom, transparent, #000 15%)',
+                            maskComposite: 'intersect',
+                            WebkitMaskImage: 'linear-gradient(to right, transparent, #000 15%, #000 85%, transparent), linear-gradient(to bottom, transparent, #000 15%)',
+                            WebkitMaskComposite: 'source-in',
+                          }}
+                        >
+                          <img src={group.image} alt="" className="absolute max-w-none w-[1577.36%] h-[941%] left-[-852.83%] top-[-162%]" />
+                        </div>
+
+                        {/* Falling coin, clipped along the piggy bank's outline so it sinks into the slot */}
+                        <div
+                          className="absolute left-[54.07%] top-0 w-[6.34%] h-[38.47%]"
+                          style={{ clipPath: 'polygon(0 0, 100% 0, 100% 95.9%, 0 99%)' }}
+                        >
+                          {/* The photo only shows the coin's upper half (the rest is inside the slot),
+                              so the whole coin is that half plus a mirrored copy below it */}
+                          <div className="absolute left-[18.87%] w-[63.2%] h-[30.94%] animate-[coin-drop_4s_infinite]">
+                            {[false, true].map((mirrored) => (
+                              <div
+                                key={String(mirrored)}
+                                className={`absolute inset-x-0 h-1/2 overflow-hidden ${mirrored ? 'top-[49.5%] -scale-y-100' : 'top-0'}`}
+                                style={{ clipPath: 'polygon(3% 100%, 3% 58%, 10% 33%, 26% 13%, 50% 3%, 76% 16%, 91% 46%, 98% 80%, 98% 100%)' }}
+                              >
+                                <img src={group.image} alt="" className="absolute max-w-none w-[2495.5%] h-[1680.36%] left-[-1379.1%] top-[-501.79%]" />
+                              </div>
+                            ))}
+                          </div>
+                        </div>
+
+                        <span className="absolute left-[57.2%] top-[37.7%] -translate-x-1/2 -translate-y-1/2 w-[9%] aspect-square rounded-full bg-[radial-gradient(circle,rgba(255,233,168,0.95)_0%,rgba(226,184,75,0.5)_40%,transparent_70%)] animate-[coin-glow_4s_ease-out_infinite]" />
+                        <span className="absolute left-[60.5%] top-[28%] text-sm md:text-xl font-bold text-[#FFE9A8] [text-shadow:0_1px_6px_rgba(6,23,45,0.7)] animate-[coin-plus_4s_ease-out_infinite]">+₹</span>
+                      </div>
+                    )}
+
+                    {/* The photo's own house keys swing from the fingers. The still keys are painted over
+                        with the blurred background beside them, and a cut-out of the same keys is rotated
+                        about the point where they are held. Positions are fractions of the 1717x916 photo. */}
+                    {group.keySwing && (
+                      <div aria-hidden="true" className="motion-reduce:hidden">
+                        <style>{`
+                          @keyframes key-swing {
+                            0%, 100% { transform: rotate(-8deg); }
+                            50% { transform: rotate(8deg); }
+                          }
+                          @keyframes key-twinkle {
+                            0%, 100% { opacity: 0; transform: scale(0.3) rotate(0deg); }
+                            50% { opacity: 1; transform: scale(1) rotate(45deg); }
+                          }
+                        `}</style>
+
+                        {/* Background patch: a thin strip from just right of the keys, stretched sideways */}
+                        <div
+                          className="absolute left-[55.795%] top-[35.59%] w-[3.611%] h-[13.319%] overflow-hidden"
+                          style={{
+                            maskImage: 'linear-gradient(to right, transparent, #000 12%, #000 88%, transparent), linear-gradient(to bottom, transparent, #000 8%, #000 92%, transparent)',
+                            maskComposite: 'intersect',
+                            WebkitMaskImage: 'linear-gradient(to right, transparent, #000 12%, #000 88%, transparent), linear-gradient(to bottom, transparent, #000 8%, #000 92%, transparent)',
+                            WebkitMaskComposite: 'source-in',
+                          }}
+                        >
+                          <img src={group.image} alt="" className="absolute max-w-none w-[21462.5%] h-[750.82%] left-[-12762.5%] top-[-267.21%]" />
+                        </div>
+
+                        {/* Swinging keys */}
+                        <div
+                          className="absolute left-[56.2%] top-[34.79%] w-[2.815%] h-[13.683%] overflow-hidden origin-[55.2%_-1.6%] animate-[key-swing_2.6s_ease-in-out_infinite]"
+                          style={{ clipPath: 'polygon(34.5% 0.5%, 72.4% 0.5%, 91% 9%, 93.1% 20.2%, 82.8% 28.2%, 69% 34.3%, 98.6% 44.1%, 98.6% 47.9%, 87.6% 48.4%, 87.6% 64.4%, 61.4% 64.4%, 61.4% 91.5%, 53.1% 99.5%, 40.7% 97.9%, 33.1% 91.5%, 33.1% 64.4%, 12.4% 64.4%, 12.4% 48.4%, 2.1% 47.9%, 2.1% 44.1%, 32.4% 34.3%, 21.4% 28.2%, 14.5% 20.2%, 15.9% 9%)' }}
+                        >
+                          <img src={group.image} alt="" className="absolute max-w-none w-[3552.5%] h-[730.86%] left-[-1996.6%] top-[-254.26%]" />
+                        </div>
+
+                        <span className="absolute left-[59.6%] top-[38.2%] text-[10px] md:text-base leading-none text-[#FFE9A8] [text-shadow:0_0_8px_rgba(255,233,168,0.9)] animate-[key-twinkle_2.6s_ease-in-out_infinite]">✦</span>
+                        <span className="absolute left-[59.1%] top-[43.2%] text-[7px] md:text-xs leading-none text-[#FFE9A8] [text-shadow:0_0_8px_rgba(255,233,168,0.9)] animate-[key-twinkle_2.6s_ease-in-out_1.3s_infinite_backwards]">✦</span>
+                      </div>
+                    )}
+                  </div>
+                  <div className="absolute inset-0 bg-gradient-to-t from-[#06172d] via-[#0A2342]/45 to-[#0A2342]/10" />
+                  <div className="absolute inset-x-0 bottom-0 p-6 md:p-8">
+                    <span className="block w-10 h-px bg-[#C9A24B] mb-4" />
+                    <h3 className={`${serif} text-2xl md:text-3xl font-medium text-white leading-tight`}>
+                      {group.heading}
+                    </h3>
+                  </div>
+                </div>
+
+                <div className="lg:col-span-8 grid grid-cols-2 md:grid-cols-3 gap-3 md:gap-4">
+                  {group.items.map((product, index) => {
+                    const Icon = product.icon;
+                    return (
+                      <motion.div
+                        key={index}
+                        initial={{ opacity: 0, y: 20 }}
+                        whileInView={{ opacity: 1, y: 0 }}
+                        viewport={{ once: true }}
+                        transition={{ delay: index * 0.05 }}
+                        whileHover={{ y: -4 }}
+                      >
+                        <Link
+                          to={product.link}
+                          className="group relative flex flex-col h-full bg-[#FBFAF6] rounded-sm border border-[#0A2342]/10 p-3.5 md:p-4 overflow-hidden transition-all duration-300 hover:bg-white hover:border-[#C9A24B]/50 hover:shadow-[0_24px_50px_-28px_rgba(10,35,66,0.45)]"
+                        >
+                          <span className="absolute left-0 top-0 h-[2px] w-0 bg-[#C9A24B] transition-all duration-500 group-hover:w-full" />
+                          <div className="flex items-center gap-3 mb-2.5">
+                            <div className="w-9 h-9 flex-shrink-0 rounded-full border border-[#C9A24B]/60 flex items-center justify-center transition-colors duration-300 group-hover:bg-[#0A2342] group-hover:border-[#0A2342]">
+                              <Icon strokeWidth={1.5} className="w-4 h-4 text-[#A07C2C] transition-colors duration-300 group-hover:text-[#C9A24B]" />
+                            </div>
+                            <div className="min-w-0">
+                              <span className="block text-[9px] uppercase tracking-[0.2em] font-semibold text-slate-500">
+                                {product.category}
+                              </span>
+                              <h3 className={`${serif} text-sm md:text-base text-[#0A2342] leading-snug`}>
+                                {product.title}
+                              </h3>
+                            </div>
+                          </div>
+                          <p className="hidden md:block text-slate-600 text-[13px] leading-relaxed">
+                            {product.description}
+                          </p>
+                          <ul className="hidden md:block mt-2.5 mb-3 space-y-1">
+                            {product.points.map((point) => (
+                              <li key={point} className="flex items-start gap-2 text-xs text-slate-600">
+                                <Check strokeWidth={2.2} className="w-3 h-3 flex-shrink-0 text-[#A07C2C] mt-0.5" />
+                                {point}
+                              </li>
+                            ))}
+                          </ul>
+                          <div className="mt-auto pt-1 flex items-center gap-2 text-[10px] font-semibold uppercase tracking-[0.18em] text-[#0A2342] transition-colors group-hover:text-[#A07C2C]">
+                            <span>Explore</span>
+                            <ArrowRight className="w-3 h-3 group-hover:translate-x-1.5 transition-transform" />
+                          </div>
+                        </Link>
+                      </motion.div>
+                    );
+                  })}
+                </div>
               </div>
             ))}
           </div>
         </div>
       </section>
 
-      {/* --- NEW SECTION: DIGITAL BANKING SPOTLIGHT --- */}
-      <section className="py-20 overflow-hidden">
-        <div className="max-w-7xl mx-auto px-4">
-          <div className="flex flex-col lg:flex-row items-center gap-16">
-            <div className="lg:w-1/2 relative">
-              <div className="absolute -top-10 -left-10 w-64 h-64 bg-[#C9A24B]/10 rounded-full blur-3xl" />
-              <motion.div
-                initial={{ opacity: 0, x: -50 }}
-                whileInView={{ opacity: 1, x: 0 }}
-                className="relative z-10 bg-[#0A2342] p-8 md:p-12 rounded-[2rem] shadow-2xl"
-              >
-                <h2 className="text-3xl md:text-4xl font-bold text-white mb-6">Banking at your <br /><span className="text-[#C9A24B]">Fingertips</span></h2>
-                <div className="space-y-6">
-                  {[
-                    { icon: Smartphone, title: 'Mobile Banking', desc: 'Secure transactions via our mobile app' },
-                    { icon: Monitor, title: 'Internet Banking', desc: 'Manage accounts from your home or office' },
-                    { icon: ShieldCheck, title: 'Secure OTP', desc: 'Two-factor authentication for every login' },
-                  ].map((feature, i) => (
-                    <div key={i} className="flex gap-4">
-                      <div className="w-12 h-12 rounded-full bg-white/10 flex items-center justify-center flex-shrink-0">
-                        <feature.icon className="w-6 h-6 text-[#C9A24B]" />
-                      </div>
-                      <div>
-                        <h4 className="text-white font-bold">{feature.title}</h4>
-                        <p className="text-gray-400 text-sm">{feature.desc}</p>
-                      </div>
-                    </div>
-                  ))}
-                </div>
-                <button className="mt-10 w-full py-4 bg-[#C9A24B] text-[#0A2342] font-bold rounded-xl hover:bg-white transition-colors">
-                  Get Digital Access
-                </button>
-              </motion.div>
+      {/* --- QUICK INTEREST RATES --- */}
+      <section className="relative py-12 md:py-16 bg-[#0A2342] overflow-hidden">
+        <div className="absolute -top-48 -right-40 w-[36rem] h-[36rem] rounded-full bg-[#C9A24B]/10 blur-3xl pointer-events-none" />
+        <div className="relative max-w-7xl mx-auto px-4 md:px-8">
+          <div className="grid lg:grid-cols-12 gap-12 lg:gap-10 items-center">
+            <div className="lg:col-span-4">
+              <span className="inline-flex items-center gap-3 text-[#C9A24B] font-semibold uppercase tracking-[0.28em] text-[11px]">
+                <span className="w-10 h-px bg-[#C9A24B]" />
+                Interest Rates
+              </span>
+              <h2 className={`${serif} text-4xl md:text-5xl font-medium text-white mt-5 mb-5 leading-[1.15]`}>Grow Your Wealth</h2>
+              <p className="text-slate-300 leading-relaxed mb-6">Competitive interest rates designed to give your hard-earned money the growth it deserves.</p>
+              <Link to="/deposits/interest-rates" className="group w-fit text-[#C9A24B] text-xs font-semibold uppercase tracking-[0.16em] flex items-center gap-3 border border-[#C9A24B]/60 rounded-sm px-6 py-3.5 hover:bg-[#C9A24B] hover:text-[#0A2342] transition-colors">
+                View All Rates <ArrowRight className="w-4 h-4 group-hover:translate-x-1 transition-transform" />
+              </Link>
             </div>
 
-            <div className="lg:w-1/2">
-              <span className="text-[#C9A24B] font-bold tracking-widest uppercase text-sm">Experience Modernity</span>
-              <h2 className="text-4xl font-bold text-[#0A2342] mt-4 mb-6 leading-tight">Tradition meets Technology</h2>
-              <p className="text-gray-600 text-lg mb-8 leading-relaxed">
-                We believe that age-old values of trust should be backed by modern technology. Our digital platforms are designed to be simple enough for all generations while being secure enough for the modern world.
-              </p>
-              <div className="grid grid-cols-2 gap-8">
-                <div>
-                  <h3 className="text-2xl font-bold text-[#0A2342]">24/7</h3>
-                  <p className="text-gray-500 text-sm">System Uptime</p>
+            <div className="lg:col-span-8 grid grid-cols-1 md:grid-cols-3 md:divide-x divide-white/15">
+              {[
+                { period: 'Savings Account', rate: '3.50%', note: 'Daily Balance basis', highlight: false },
+                { period: '1 Year FD', rate: '7.25%', note: 'For General Public', highlight: true },
+                { period: 'Senior Citizen FD', rate: '7.75%', note: 'Special Benefit', highlight: false },
+              ].map((item, i) => (
+                <div key={i} className="py-7 md:py-4 md:px-8 lg:px-10 border-t border-white/15 md:border-t-0">
+                  <p className={`text-[11px] font-semibold mb-4 uppercase tracking-[0.2em] ${item.highlight ? 'text-[#C9A24B]' : 'text-slate-300'}`}>{item.period}</p>
+                  <div className={`${serif} text-5xl lg:text-6xl font-medium mb-4 tabular-nums whitespace-nowrap ${item.highlight ? 'text-[#C9A24B]' : 'text-white'}`}>{item.rate}<span className="font-sans text-sm font-normal text-slate-400"> p.a.</span></div>
+                  <p className="text-sm text-slate-300">{item.note}</p>
                 </div>
-                <div>
-                  <h3 className="text-2xl font-bold text-[#0A2342]">Instant</h3>
-                  <p className="text-gray-500 text-sm">Fund Transfers</p>
-                </div>
-              </div>
+              ))}
             </div>
           </div>
         </div>
       </section>
 
-      {/* --- NEW SECTION: RECENT NEWS & NOTICES --- */}
-      <section className="py-20 ">
-        <div className="max-w-7xl mx-auto px-4">
-          <div className="flex items-center gap-4 mb-12">
-            <div className="h-px flex-grow bg-gray-200" />
-            <h2 className="text-2xl font-bold text-[#0A2342] flex items-center gap-3">
-              <Newspaper className="text-[#C9A24B]" /> Latest Updates
+      {/* --- DIGITAL BANKING SPOTLIGHT --- */}
+      <section className="py-12 md:py-16 overflow-hidden">
+        <div className="max-w-7xl mx-auto px-4 md:px-8">
+          <div className="grid lg:grid-cols-2 gap-10 lg:gap-16 items-center">
+            <div>
+              <span className="inline-flex items-center gap-3 text-[#A07C2C] font-semibold uppercase tracking-[0.28em] text-[11px]">
+                <span className="w-10 h-px bg-[#C9A24B]" />
+                Experience Modernity
+              </span>
+              <h2 className={`${serif} text-4xl md:text-5xl font-medium text-[#0A2342] mt-5 mb-6 leading-[1.15]`}>Tradition meets Technology</h2>
+              <p className="text-slate-600 text-base md:text-lg mb-7 leading-relaxed">
+                We believe that age-old values of trust should be backed by modern technology. Our digital platforms are designed to be simple enough for all generations while being secure enough for the modern world.
+              </p>
+              <div className="flex flex-wrap gap-2.5 mb-8">
+                {[
+                  { label: 'UPI Payments', link: '/services/mobile-banking' },
+                  { label: 'IMPS', link: '/services/money-transfers' },
+                  { label: 'NEFT / RTGS', link: '/services/money-transfers' },
+                  { label: 'RuPay Debit Card', link: '/services/debit-cards' },
+                  { label: 'Internet Banking', link: '/services/internet-banking' },
+                ].map((channel) => (
+                  <Link
+                    key={channel.label}
+                    to={channel.link}
+                    className="px-3.5 py-2 bg-white border border-[#0A2342]/10 rounded-sm text-xs font-semibold text-[#0A2342] transition-colors hover:border-[#C9A24B] hover:text-[#A07C2C]"
+                  >
+                    {channel.label}
+                  </Link>
+                ))}
+              </div>
+              <div className="flex gap-10 md:gap-14">
+                <div className="border-l border-[#C9A24B] pl-5">
+                  <h3 className={`${serif} text-3xl md:text-4xl font-medium text-[#0A2342]`}>24/7</h3>
+                  <p className="text-slate-500 text-[11px] uppercase tracking-[0.18em] mt-2">System Uptime</p>
+                </div>
+                <div className="border-l border-[#C9A24B] pl-5">
+                  <h3 className={`${serif} text-3xl md:text-4xl font-medium text-[#0A2342]`}>Instant</h3>
+                  <p className="text-slate-500 text-[11px] uppercase tracking-[0.18em] mt-2">Fund Transfers</p>
+                </div>
+              </div>
+            </div>
+
+            <motion.div
+              initial={{ opacity: 0, x: 40 }}
+              whileInView={{ opacity: 1, x: 0 }}
+              viewport={{ once: true }}
+              transition={{ duration: 0.6 }}
+              className="relative bg-white p-6 md:p-8 rounded-sm border border-[#0A2342]/10 shadow-[0_30px_70px_-35px_rgba(10,35,66,0.45)]"
+            >
+              <div className="absolute inset-x-0 top-0 h-[3px] bg-gradient-to-r from-[#C9A24B] via-[#E8D29C] to-[#C9A24B]" />
+              <h2 className={`${serif} text-3xl md:text-4xl font-medium text-[#0A2342] mb-4 leading-tight`}>Banking at your <br /><span className="italic text-[#B08D3C]">Fingertips</span></h2>
+              <div className="divide-y divide-[#0A2342]/10">
+                {[
+                  { icon: Smartphone, title: 'Mobile Banking', desc: 'Secure transactions via our mobile app' },
+                  { icon: Monitor, title: 'Internet Banking', desc: 'Manage accounts from your home or office' },
+                  { icon: ShieldCheck, title: 'Secure OTP', desc: 'Two-factor authentication for every login' },
+                ].map((feature, i) => (
+                  <div key={i} className="flex items-center gap-4 py-4">
+                    <div className="w-12 h-12 rounded-full border border-[#C9A24B]/60 flex items-center justify-center flex-shrink-0">
+                      <feature.icon strokeWidth={1.4} className="w-5 h-5 text-[#A07C2C]" />
+                    </div>
+                    <div>
+                      <h4 className="text-[#0A2342] font-semibold">{feature.title}</h4>
+                      <p className="text-slate-600 text-sm mt-0.5">{feature.desc}</p>
+                    </div>
+                  </div>
+                ))}
+              </div>
+              <Link to="/services/mobile-banking" className="mt-4 block w-full py-3.5 bg-[#0A2342] text-white text-center text-xs font-semibold uppercase tracking-[0.18em] rounded-sm hover:bg-[#C9A24B] hover:text-[#0A2342] transition-colors">
+                Get Digital Access
+              </Link>
+            </motion.div>
+          </div>
+        </div>
+      </section>
+
+      {/* --- RECENT NEWS & NOTICES --- */}
+      <section className="py-10 md:py-14 bg-white border-y border-[#0A2342]/10">
+        <div className="max-w-7xl mx-auto px-4 md:px-8">
+          <div className="flex items-center gap-6 mb-6 md:mb-8">
+            <h2 className={`${serif} text-3xl md:text-4xl font-medium text-[#0A2342] whitespace-nowrap`}>
+              Latest Updates
             </h2>
-            <div className="h-px flex-grow bg-gray-200" />
+            <div className="h-px flex-grow bg-[#0A2342]/10" />
+            <Newspaper strokeWidth={1.4} className="w-6 h-6 text-[#C9A24B] flex-shrink-0" />
           </div>
 
-          <div className="grid md:grid-cols-3 gap-8">
-            {[
-              { date: 'Oct 24, 2023', title: 'Auction Notice: Jewelry & Property', category: 'Auctions', link: '/auctions' },
-              { date: 'Sep 15, 2023', title: 'Revised Interest Rates for Fixed Deposits', category: 'Rates', link: '/deposits/interest-rates' },
-              { date: 'Aug 10, 2023', title: 'New Branch Opening in Vijayawada East', category: 'News', link: '/branches' },
-            ].map((news, i) => (
-              <Link key={i} to={news.link} className="group p-6 rounded-xl border border-gray-100 hover:border-[#C9A24B] transition-all bg-white hover:shadow-lg">
-                <span className="text-[10px] font-bold text-[#C9A24B] uppercase tracking-widest">{news.category}</span>
-                <h4 className="text-lg font-bold text-[#0A2342] my-3 group-hover:text-blue-700 transition-colors">{news.title}</h4>
-                <div className="flex justify-between items-center mt-4">
-                  <span className="text-sm text-gray-400">{news.date}</span>
-                  <ArrowRight className="w-4 h-4 text-[#C9A24B] opacity-0 group-hover:opacity-100 transition-all" />
+          <div className="grid md:grid-cols-3 gap-x-10">
+            {updates.map((news, i) => (
+              <Link key={i} to={news.link} className="group flex flex-col border-t-2 border-[#0A2342]/10 hover:border-[#C9A24B] pt-6 pb-8 md:pb-2 transition-colors duration-300">
+                <span className="text-[10px] font-semibold text-[#A07C2C] uppercase tracking-[0.22em]">{news.category}</span>
+                <h4 className={`${serif} text-xl md:text-2xl font-medium text-[#0A2342] mt-3 mb-5 leading-snug`}>{news.title}</h4>
+                <div className="mt-auto flex justify-between items-center">
+                  <span className="text-sm text-slate-500">{news.date}</span>
+                  <ArrowRight className="w-4 h-4 text-[#A07C2C] -translate-x-2 opacity-0 group-hover:translate-x-0 group-hover:opacity-100 transition-all duration-300" />
                 </div>
               </Link>
             ))}
@@ -596,108 +1161,10 @@ export function Home() {
         </div>
       </section>
 
-      {/* Why Choose Us */}
-      {/* Why Choose Us */}
-      <section className="pb-10  md:pb-20 bg-[#F5F3EF] relative overflow-hidden">
-
-        <div className="max-w-7xl mx-auto px-4">
-
-          <div className="text-center mb-20">
-            <span className="inline-flex items-center gap-3 text-[#C9A24B] font-semibold uppercase tracking-[0.2em] text-lg md:text-base mb-4">
-              <div className="w-10 h-[2px] bg-[#C9A24B]" />
-              Why Choose Us
-              <div className="w-10 h-[2px] bg-[#C9A24B]" />
-            </span>
-
-            <h2 className="text-4xl md:text-6xl font-bold text-[#0A2342] mb-6">
-              Banking Built on Trust
-            </h2>
-
-            <div className="w-20 h-1 bg-[#C9A24B] mx-auto rounded-full mb-6"></div>
-
-            <p className="text-lg text-slate-600 max-w-3xl mx-auto">
-              For over 95 years, Gandhi Co-operative Urban Bank has delivered
-              secure, reliable and customer-focused banking services to
-              individuals, families and businesses.
-            </p>
-          </div>
-
-          <div className="grid grid-cols-2 lg:grid-cols-4 gap-6 md:gap-8">
-
-            {features.map((feature, index) => (
-              <motion.div
-                key={index}
-                initial={{ opacity: 0, y: 20 }}
-                whileInView={{ opacity: 1, y: 0 }}
-                viewport={{ once: true }}
-                transition={{ delay: index * 0.1 }}
-                className="
-            bg-white
-            rounded-3xl
-            p-6
-            md:p-8
-            shadow-sm
-            hover:shadow-xl
-            hover:-translate-y-2
-            transition-all
-            duration-300
-            text-center
-            border
-            border-slate-100
-            group
-          "
-              >
-                <div
-                  className="
-              w-16
-              h-16
-              md:w-20
-              md:h-20
-              mx-auto
-              mb-6
-              rounded-3xl
-              bg-[#0A2342]
-              flex
-              items-center
-              justify-center
-              group-hover:bg-[#C9A24B]
-              transition-all
-              duration-300
-            "
-                >
-                  <feature.icon
-                    className="
-                w-8
-                h-8
-                md:w-10
-                md:h-10
-                text-[#C9A24B]
-                group-hover:text-white
-                transition-all
-                duration-300
-              "
-                  />
-                </div>
-
-                <h3 className="text-lg md:text-xl font-bold text-[#0A2342] mb-3">
-                  {feature.title}
-                </h3>
-
-                <p className="text-sm md:text-base text-slate-600 leading-relaxed">
-                  {feature.description}
-                </p>
-              </motion.div>
-            ))}
-
-          </div>
-        </div>
-      </section>
       {/* Statistics */}
-      <section className="py-20 md:py-24 relative overflow-hidden bg-[#0A2342]">
-        {/* thin gold accent line */}
-        <div className="absolute top-0 left-0 right-0 h-px bg-gradient-to-r from-transparent via-[#C9A24B]/60 to-transparent" />
-        <div className="max-w-7xl mx-auto px-4 relative z-10">
-          <div className="grid grid-cols-2 md:grid-cols-4 gap-y-12 gap-x-6 divide-white/10 md:divide-x">
+      <section className="py-10 md:py-14">
+        <div className="max-w-7xl mx-auto px-4 md:px-8">
+          <div className="grid grid-cols-2 md:grid-cols-4 gap-y-12 gap-x-6 divide-[#0A2342]/10 md:divide-x">
             {[
               { val: counts.customers.toLocaleString() + '+', label: 'Customers' },
               { val: counts.branches, label: 'Branches' },
@@ -705,10 +1172,10 @@ export function Home() {
               { val: counts.loans.toLocaleString() + '+', label: 'Loans' }
             ].map((stat, i) => (
               <div key={i} className="text-center px-2">
-                <div className="text-4xl md:text-6xl font-semibold text-[#C9A24B] mb-3 tabular-nums tracking-tight">
+                <div className={`${serif} text-3xl md:text-4xl lg:text-5xl font-medium text-[#0A2342] mb-3 tabular-nums whitespace-nowrap`}>
                   {stat.val}
                 </div>
-                <div className="text-slate-300/70 font-medium uppercase tracking-[0.18em] text-[10px] md:text-xs">{stat.label}</div>
+                <div className="text-[#A07C2C] font-semibold uppercase tracking-[0.24em] text-[10px] md:text-[11px]">{stat.label}</div>
               </div>
             ))}
           </div>
@@ -716,24 +1183,27 @@ export function Home() {
       </section>
 
       {/* CTA Section */}
-      <section className="py-16 md:py-28">
-        <div className="max-w-5xl mx-auto px-4">
+      <section className="pb-8 md:pb-10">
+        <div className="max-w-7xl mx-auto px-4 md:px-8">
           <motion.div
             initial={{ opacity: 0, scale: 0.98 }}
             whileInView={{ opacity: 1, scale: 1 }}
             viewport={{ once: true }}
-            className="bg-gradient-to-br from-[#0A2342] via-[#0d2a4f] to-[#081C33] rounded-[2rem] md:rounded-[2.5rem] p-10 md:p-20 text-center relative overflow-hidden shadow-lg ring-1 ring-[#C9A24B]/20"
+            className="relative bg-[#0A2342] rounded-sm px-8 py-12 md:px-20 md:py-14 text-center overflow-hidden"
           >
+            <div className="absolute -bottom-56 left-1/2 -translate-x-1/2 w-[44rem] h-[28rem] rounded-full bg-[#C9A24B]/10 blur-3xl pointer-events-none" />
+            <div className="absolute inset-3 md:inset-4 border border-[#C9A24B]/30 rounded-sm pointer-events-none" />
             <div className="relative z-10">
-              <h2 className="text-3xl md:text-5xl font-semibold text-white mb-6 tracking-tight">Ready to Get Started?</h2>
-              <p className="text-base md:text-lg text-slate-300/80 mb-12 max-w-2xl mx-auto leading-relaxed">
+              <span className="block w-12 h-px bg-[#C9A24B] mx-auto mb-6" />
+              <h2 className={`${serif} text-3xl md:text-5xl font-medium text-white mb-4 leading-tight`}>Ready to Get Started?</h2>
+              <p className="text-base md:text-lg text-slate-300 mb-8 max-w-2xl mx-auto leading-relaxed">
                 Experience the perfect blend of traditional values and digital convenience. Open your account today.
               </p>
-              <div className="flex flex-col md:flex-row gap-4 md:gap-6 justify-center">
-                <Link to="/contact" className="px-10 py-4 md:py-4 bg-[#C9A24B] text-[#0A2342] rounded-full font-semibold hover:bg-white transition-all shadow-md">
+              <div className="flex flex-col sm:flex-row gap-4 justify-center">
+                <Link to="/contact" className="px-9 py-4 bg-[#C9A24B] text-[#0A2342] rounded-sm text-xs font-semibold uppercase tracking-[0.16em] hover:bg-white transition-colors">
                   Contact Our Experts
                 </Link>
-                <Link to="/branches" className="px-10 py-4 md:py-4 bg-transparent text-white border border-white/30 rounded-full font-medium hover:bg-white/10 transition-all">
+                <Link to="/branches" className="px-9 py-4 bg-transparent text-white border border-white/40 rounded-sm text-xs font-semibold uppercase tracking-[0.16em] hover:bg-white hover:text-[#0A2342] transition-colors">
                   Find a Branch
                 </Link>
               </div>

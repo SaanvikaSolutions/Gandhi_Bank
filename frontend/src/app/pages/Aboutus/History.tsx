@@ -1,5 +1,5 @@
 import { motion } from 'motion/react';
-import { Clock } from 'lucide-react';
+import { PageHero, SectionHeading, serif } from '../../components/common/PageHero';
 import { useEffect, useState } from 'react';
 import historyBg from "../../../assets/about/history.jpeg";
 import { getHistories } from '../../../services/historyService';
@@ -49,71 +49,45 @@ export function History() {
   const displayTimeline = timeline.length > 0 ? timeline : fallbackTimeline;
 
   return (
-    <div className="min-h-screen">
-      {/* Hero */}
+    <div className="min-h-screen selection:bg-[#C9A24B]/30 selection:text-[#0A2342]">
+      <PageHero
+        image={historyBg}
+        title="Our History"
+        tagline="95+ Years of Banking Excellence"
+        parent={{ label: 'About Us', path: '/about' }}
+      />
 
-      <section className="relative h-[260px] md:h-[500px] overflow-hidden">
-        {/* Background Image */}
-        <img
-          src={historyBg}
-          alt="History Banner"
-          className="absolute inset-0 w-full h-full object-cover"
-        />
-
-        {/* Overlay */}
-        <div className="absolute inset-0 bg-[#0A2342]/10"></div>
-
-        {/* Content */}
-        <div className="relative z-10 h-full flex items-center">
-          <div className="max-w-xl px-8 md:px-16 text-white">
-            <motion.h1
-              initial={{ opacity: 0, y: 20 }}
-              animate={{ opacity: 1, y: 0 }}
-              className="text-3xl sm:text-4xl md:text-5xl font-bold mb-4"
-            >
-              Our History
-            </motion.h1>
-
-            <motion.p
-              initial={{ opacity: 0, y: 20 }}
-              animate={{ opacity: 1, y: 0 }}
-              transition={{ delay: 0.2 }}
-              className="text-lg md:text-xl text-white/90"
-            >
-              95+ Years of Banking Excellence
-            </motion.p>
-
-            <div className="w-20 h-1 bg-[#C9A24B] mt-5 rounded-full"></div>
-          </div>
-        </div>
-      </section>
       {/* Timeline */}
-      <section className="py-12 md:py-20">
-        <div className="max-w-5xl mx-auto px-4">
-          <div className="space-y-8">
+      <section className="py-16 md:py-28">
+        <div className="max-w-7xl mx-auto px-4 md:px-8">
+          <SectionHeading
+            align="center"
+            eyebrow="Our Journey"
+            title="Milestones Through the Years"
+            className="mb-14 md:mb-20"
+          />
+
+          <ol className="relative max-w-4xl mx-auto">
+            <span className="absolute left-[7px] md:left-[151px] top-3 bottom-3 w-px bg-[#C9A24B]/40" />
             {displayTimeline.map((item, index) => (
-              <motion.div
+              <motion.li
                 key={index}
-                initial={{ opacity: 0, x: index % 2 === 0 ? -20 : 20 }}
-                whileInView={{ opacity: 1, x: 0 }}
+                initial={{ opacity: 0, y: 20 }}
+                whileInView={{ opacity: 1, y: 0 }}
                 viewport={{ once: true }}
-                transition={{ delay: index * 0.1 }}
-                className="flex gap-6 items-start"
+                transition={{ delay: Math.min(index * 0.08, 0.4) }}
+                className="relative grid md:grid-cols-[120px_1fr] gap-x-16 gap-y-3 pl-10 md:pl-0 pb-10 md:pb-12 last:pb-0"
               >
-                <div className="flex-shrink-0 w-32 text-right">
-                  <div className="inline-block bg-[#C9A24B] text-white px-4 py-2 rounded-full font-bold">
-                    {item.year}
-                  </div>
+                <span className="absolute left-0 md:left-[144px] top-2.5 w-[15px] h-[15px] rounded-full border-2 border-[#C9A24B] bg-[#F5F3EF]" />
+                <div className={`${serif} md:text-right text-3xl md:text-4xl font-medium text-[#0A2342] leading-none md:pt-0.5`}>
+                  {item.year}
                 </div>
-                <div className="flex-shrink-0 w-4 h-4 bg-[#C9A24B] rounded-full mt-2 relative">
-                  <div className="absolute top-4 left-1/2 w-px h-20 bg-gray-300 -translate-x-1/2"></div>
+                <div className="bg-white rounded-sm border border-[#0A2342]/10 border-l-2 border-l-[#C9A24B] px-5 py-4 md:px-7 md:py-5 shadow-[0_18px_40px_-28px_rgba(10,35,66,0.45)]">
+                  <p className="text-slate-700 text-base md:text-lg leading-relaxed">{item.event}</p>
                 </div>
-                <div className="flex-1 bg-white p-6 rounded-xl shadow-md">
-                  <p className="text-gray-700">{item.event}</p>
-                </div>
-              </motion.div>
+              </motion.li>
             ))}
-          </div>
+          </ol>
         </div>
       </section>
     </div>
