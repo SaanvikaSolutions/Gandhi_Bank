@@ -16,6 +16,7 @@ import {
 } from 'lucide-react';
 import { useState, useEffect } from 'react';
 import { getHeroBanners } from '../../services/heroBannerService';
+import { defaultHeroSlides } from '../data/defaultHeroSlides';
 import WelcomeSection from '../components/home/WelcomeSection';
 
 export function Home() {
@@ -38,9 +39,12 @@ export function Home() {
     console.log("API Response:", res.data);
     console.log("Slides:", res.data.data);
 
-    setHeroSlides(res.data.data || []);
+    const slides = res.data?.data || [];
+    // Fall back to the default slides when the database has none
+    setHeroSlides(slides.length > 0 ? slides : defaultHeroSlides);
   } catch (err) {
     console.error("Failed to load hero slides:", err);
+    setHeroSlides(defaultHeroSlides);
   } finally {
     setLoading(false);
   }
