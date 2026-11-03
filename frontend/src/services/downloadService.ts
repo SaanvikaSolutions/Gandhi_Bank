@@ -1,7 +1,7 @@
 import axios from "axios";
 
 const API_URL =
-  "http://localhost:5000/api/downloads";
+  "/api/downloads";
 
 export const getDownloads = () =>
   axios.get(API_URL);

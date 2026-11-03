@@ -212,7 +212,7 @@ export function AdminDownloads() {
                     <td className="px-6 py-4 text-right">
   <div className="flex justify-end gap-2">
     <a
-      href={doc.fileUrl && doc.fileUrl.startsWith("http") ? doc.fileUrl : `http://localhost:5000${doc.fileUrl}`}
+      href={doc.fileUrl && doc.fileUrl.startsWith("http") ? doc.fileUrl : `${doc.fileUrl}`}
       target="_blank"
       rel="noreferrer"
       className="inline-flex items-center gap-2 text-blue-600 hover:text-blue-800 font-bold text-sm bg-blue-50 px-4 py-2 rounded-lg transition-colors"
