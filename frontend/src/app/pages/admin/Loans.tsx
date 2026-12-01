@@ -1,3 +1,4 @@
+import { Link } from "react-router-dom";
 import { useEffect, useState } from "react";
 import { getCategories } from "../../../services/loanCategoryService";
 import {
@@ -398,6 +399,7 @@ export function Loans() {
           <p className="text-slate-500 mt-1">
             Create and edit dynamic loan layouts with customizable highlight metrics, hero banners, lists, and FAQs
           </p>
+          <Link className="mt-2 inline-block text-sm font-medium text-[#0A2342] underline underline-offset-4" to="/admin/document-verification?section=loan-documents">Publish a blockchain-verified PDF</Link>
         </div>
 
         <button

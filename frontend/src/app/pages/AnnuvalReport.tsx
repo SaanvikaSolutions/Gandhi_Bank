@@ -1,3 +1,4 @@
+import { DocumentVerification } from "../components/common/DocumentVerification";
 import { useState, useEffect } from "react";
 import { motion } from "motion/react";
 import { FileText, Download, ShieldCheck, Loader2 } from "lucide-react";
@@ -129,6 +130,7 @@ export default function AnnualReports() {
           </div>
         </div>
       </section>
+      <DocumentVerification category="annual-reports" />
     </div>
   );
 }

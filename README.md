@@ -149,6 +149,29 @@ gandhi-urban-bank/
 
 ---
 
+## Blockchain document verification
+
+Annual Reports, Auditor’s Reports, Download Forms, Auctions, Chairman’s Reports, Loan Documents, Financial Statements, and Interest Rates share the **Document Verification** screen in the admin dashboard. Auction notices and public loan forms are linked to the corresponding listing or product. For Interest Rates, include the effective dates in the approved PDF and register a new version when the schedule is revised. The public verification check applies to that PDF.
+
+For a test deployment, set these values in `backend/.env` and restart Express:
+
+```env
+DOCUMENT_CHAIN_ID=11155111
+DOCUMENT_RPC_URL=https://your-sepolia-rpc-endpoint.example
+DOCUMENT_PUBLISHER_ADDRESS=0xYOUR_PUBLIC_WALLET_ADDRESS
+DOCUMENT_EXPLORER_URL=https://sepolia.etherscan.io
+```
+
+Use an EVM RPC that supports the `finalized` block tag. Configure the public address of the authorized publishing wallet and fund that wallet with test ETH for Sepolia gas. The admin browser wallet holds the private key and requests confirmation for each zero-value proof transaction. Keep the key out of `.env` and browser build settings. The explorer setting is optional.
+
+1. Open **Admin → Document Verification**, select a section, upload an approved public PDF, and save the draft. Choose a previous confirmed version when publishing a correction.
+2. Choose **Register proof with wallet** and approve the transaction. After the network finalizes it, choose **Check confirmation**. If the transaction was sent but the app could not link it, use **Link existing transaction** with the wallet’s transaction hash.
+3. Open the public section and choose **Verify document**. The original PDF should match and an edited copy should fail. The browser calculates the fingerprint locally and the backend checks the finalized transaction from the authorized publisher.
+
+Use official approved files for existing publications. Registration records the date of the blockchain transaction separately from the document’s issue date. Publish only public PDFs, including blank loan forms. Each upload is stored as a separate Cloudinary file. Cloudinary must allow public delivery of PDFs for the **Open PDF** links to work. Keep the RPC network available for public verification of confirmed proofs.
+
+Run the ledger verification tests with `node --test backend/test/documentLedger.test.js` from the repository root.
+
 ## 📝 Seed Credentials
 After running `node seedAdmin.js`, you can log into the Admin Dashboard (`/login` route on the portal) with:
 - **Email:** `admin2@gandhibank.com`

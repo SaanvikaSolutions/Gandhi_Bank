@@ -105,6 +105,7 @@ import { Applicants } from "./pages/admin/Applicants";
 import { AdminDownloads } from "./pages/admin/Downloads";
 import { AdminAuditorsReports } from "./pages/admin/AuditorsReports";
 import { AdminAnnualReports } from "./pages/admin/AnnualReports";
+import { AdminDocumentProofs } from "./pages/admin/DocumentProofs";
 import { Settings } from "./pages/admin/Settings";
 
 import { ContactSettings } from "./pages/admin/ContactSettings";
@@ -202,6 +203,10 @@ export const router = createBrowserRouter([
       {
         path: "annual-reports",
         Component: AdminAnnualReports,
+      },
+      {
+        path: "document-verification",
+        Component: AdminDocumentProofs,
       },
       // ==========================
       // LOANS MANAGEMENT

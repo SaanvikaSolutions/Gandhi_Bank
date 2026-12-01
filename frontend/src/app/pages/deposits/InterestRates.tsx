@@ -11,6 +11,7 @@ import {
 } from 'lucide-react';
 import { Link } from 'react-router-dom';
 import { PageHero, serif } from '../../components/common/PageHero';
+import { DocumentVerification } from '../../components/common/DocumentVerification';
 import interestRatesHero from '../../../assets/hero-banner-bg.jpg';
 import { getInterestRates, InterestRatesData } from '../../../services/interestRateService';
 
@@ -227,6 +228,11 @@ export default function InterestRates() {
         )}
 
       </div>
+      <DocumentVerification
+        category="interest-rates"
+        title="Verify published rate sheets"
+        description="Check an approved PDF against its publication record. Refer to the sheet for its effective dates."
+      />
     </div>
   );
 }

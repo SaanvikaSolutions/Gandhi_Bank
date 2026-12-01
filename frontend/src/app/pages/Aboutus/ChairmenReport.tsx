@@ -1,8 +1,9 @@
+import { DocumentVerification } from "../../components/common/DocumentVerification";
 import { motion } from "motion/react";
 import galleryBanner from "../../../assets/headerbanner.jpg";
-import { Download, UserCircle } from "lucide-react";
+import { UserCircle } from "lucide-react";
 import chaimenimg from "../../../assets/Management/mouli.png"
-import { PageHero, SectionHeading, serif } from '../../components/common/PageHero';
+import { PageHero, serif } from '../../components/common/PageHero';
 
 const chairmanData = {
   title: "Chairman's Report",
@@ -18,23 +19,6 @@ const chairmanData = {
     country: "India",
     image:chaimenimg,
   },
-
-  reports: [
-    {
-      year: "Financial Year 2023-24",
-      subtitle: "Chairman's Annual Report",
-      pdf: "/pdfs/chairman-report-2023-24.pdf",
-      summary:
-        "This report provides an overview of the bank's operational performance, financial achievements, customer initiatives, governance practices, and future strategic direction during the financial year 2023-24.",
-    },
-    {
-      year: "Financial Year 2022-23",
-      subtitle: "Chairman's Annual Report",
-      pdf: "/pdfs/chairman-report-2022-23.pdf",
-      summary:
-        "Review the achievements, growth initiatives, and strategic developments undertaken by the bank during the financial year 2022-23.",
-    },
-  ],
 
   message: [
     "We remain committed to delivering trusted banking services while maintaining financial strength and customer confidence. Our focus continues to be on sustainable growth, innovation, and creating long-term value for our customers and stakeholders.",
@@ -115,58 +99,7 @@ export function ChairmenReport() {
               ))}
             </div>
 
-            {/* Reports */}
-            <div className="mt-14 md:mt-16">
-              <div className="flex items-center gap-6 mb-3">
-                <h2 className={`${serif} text-2xl md:text-3xl font-medium text-[#0A2342] whitespace-nowrap`}>
-                  {chairmanData.title}
-                </h2>
-                <div className="h-px flex-grow bg-[#0A2342]/10" />
-              </div>
-              <p className="text-slate-600 mb-8">
-                View and download Chairman Reports for different financial years.
-              </p>
-
-              <div className="space-y-5">
-                {chairmanData.reports.map((report, index) => (
-                  <motion.div
-                    key={index}
-                    whileHover={{ y: -3 }}
-                    className="group relative bg-white rounded-sm border border-[#0A2342]/10 p-6 md:p-8 overflow-hidden transition-all duration-300 hover:border-[#C9A24B]/50 hover:shadow-[0_30px_60px_-34px_rgba(10,35,66,0.55)]"
-                  >
-                    <span className="absolute left-0 top-0 h-[2px] w-0 bg-[#C9A24B] transition-all duration-500 group-hover:w-full" />
-                    <div className="flex flex-col md:flex-row md:items-start gap-5 md:gap-7">
-                      <div className="w-14 h-14 flex-shrink-0 rounded-full border border-[#C9A24B]/60 flex items-center justify-center transition-colors duration-300 group-hover:bg-[#0A2342] group-hover:border-[#0A2342]">
-                        <Download strokeWidth={1.4} size={22} className="text-[#A07C2C] transition-colors duration-300 group-hover:text-[#C9A24B]" />
-                      </div>
-
-                      <div className="flex-1">
-                        <p className="text-[11px] font-semibold uppercase tracking-[0.2em] text-[#A07C2C]">
-                          {report.subtitle}
-                        </p>
-                        <h3 className={`${serif} text-xl md:text-2xl font-medium text-[#0A2342] mt-1.5 mb-3`}>
-                          {report.year}
-                        </h3>
-
-                        <p className="text-slate-600 text-sm md:text-base leading-relaxed mb-6">
-                          {report.summary}
-                        </p>
-
-                        <a
-                          href={report.pdf}
-                          target="_blank"
-                          rel="noopener noreferrer"
-                          className="inline-flex items-center gap-2.5 bg-[#0A2342] text-white px-6 py-3 rounded-sm text-xs font-semibold uppercase tracking-[0.16em] hover:bg-[#C9A24B] hover:text-[#0A2342] transition-colors duration-300"
-                        >
-                          <Download size={16} />
-                          Download Report
-                        </a>
-                      </div>
-                    </div>
-                  </motion.div>
-                ))}
-              </div>
-            </div>
+            <DocumentVerification category="chairman-reports" title="Chairman's reports" />
           </div>
         </div>
       </section>

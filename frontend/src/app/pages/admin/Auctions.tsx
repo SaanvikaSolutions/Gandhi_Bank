@@ -1,3 +1,4 @@
+import { Link } from "react-router-dom";
 import { useEffect, useState } from "react";
 import {
   getAuctions,
@@ -115,6 +116,7 @@ export function AdminAuctions() {
         <div>
           <h2 className="text-2xl font-bold text-gray-800 tracking-tight">Auction Management</h2>
           <p className="text-gray-500 text-sm">Manage bank property auctions and listings</p>
+          <Link className="mt-2 inline-block text-sm font-medium text-[#0A2342] underline underline-offset-4" to="/admin/document-verification?section=auction-notices">Publish a blockchain-verified PDF</Link>
         </div>
         
         <div className="flex items-center gap-3 w-full md:w-auto">

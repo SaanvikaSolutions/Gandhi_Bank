@@ -16,6 +16,7 @@ import {
 } from 'lucide-react';
 import { useState, useEffect } from 'react';
 import { getHeroBanners } from '../../services/heroBannerService';
+import { getFeaturedDepositRate, getInterestRates, type InterestRatesData } from '../../services/interestRateService';
 import { defaultHeroSlides } from '../data/defaultHeroSlides';
 import WelcomeSection from '../components/home/WelcomeSection';
 
@@ -23,12 +24,46 @@ export function Home() {
   const [heroSlides, setHeroSlides] = useState<any[]>([]);
   const [loading, setLoading] = useState(true);
   const [currentSlide, setCurrentSlide] = useState(0);
+  const [interestRates, setInterestRates] = useState<InterestRatesData | null>();
   const [counts, setCounts] = useState({
     customers: 0,
     branches: 0,
     deposits: 0,
     loans: 0,
   });
+
+  useEffect(() => {
+    let activeRequest: AbortController | undefined;
+
+    async function refreshRates() {
+      if (document.hidden) return;
+      activeRequest?.abort();
+      const request = new AbortController();
+      activeRequest = request;
+      try {
+        const { data } = await getInterestRates(request.signal);
+        if (!request.signal.aborted) setInterestRates(data?.success ? data.data ?? null : null);
+      } catch {
+        if (!request.signal.aborted) setInterestRates(null);
+      }
+    }
+
+    void refreshRates();
+    window.addEventListener('focus', refreshRates);
+    const refreshTimer = window.setInterval(refreshRates, 60_000);
+    return () => {
+      activeRequest?.abort();
+      window.removeEventListener('focus', refreshRates);
+      window.clearInterval(refreshTimer);
+    };
+  }, []);
+
+  const featuredDeposit = getFeaturedDepositRate(interestRates?.depositRates);
+  const quickRates = [
+    { label: 'Savings Account', rate: interestRates?.savingsRate, note: interestRates?.savingsDescription },
+    { label: 'Fixed Deposit', rate: featuredDeposit?.general, note: featuredDeposit?.period, highlight: true },
+    { label: 'Senior Citizen FD', rate: featuredDeposit?.senior, note: featuredDeposit?.period },
+  ];
 
   // Fetch dynamic Hero Banners
   useEffect(() => {
@@ -1047,15 +1082,13 @@ export function Home() {
             </div>
 
             <div className="lg:col-span-8 grid grid-cols-1 md:grid-cols-3 md:divide-x divide-white/15">
-              {[
-                { period: 'Savings Account', rate: '3.50%', note: 'Daily Balance basis', highlight: false },
-                { period: '1 Year FD', rate: '7.25%', note: 'For General Public', highlight: true },
-                { period: 'Senior Citizen FD', rate: '7.75%', note: 'Special Benefit', highlight: false },
-              ].map((item, i) => (
-                <div key={i} className="py-7 md:py-4 md:px-8 lg:px-10 border-t border-white/15 md:border-t-0">
-                  <p className={`text-[11px] font-semibold mb-4 uppercase tracking-[0.2em] ${item.highlight ? 'text-[#C9A24B]' : 'text-slate-300'}`}>{item.period}</p>
-                  <div className={`${serif} text-5xl lg:text-6xl font-medium mb-4 tabular-nums whitespace-nowrap ${item.highlight ? 'text-[#C9A24B]' : 'text-white'}`}>{item.rate}<span className="font-sans text-sm font-normal text-slate-400"> p.a.</span></div>
-                  <p className="text-sm text-slate-300">{item.note}</p>
+              {quickRates.map(item => (
+                <div key={item.label} className="py-7 md:py-4 md:px-8 lg:px-10 border-t border-white/15 md:border-t-0">
+                  <p className={`text-[11px] font-semibold mb-4 uppercase tracking-[0.2em] ${item.highlight ? 'text-[#C9A24B]' : 'text-slate-300'}`}>{item.label}</p>
+                  <div className={`${serif} text-5xl lg:text-6xl font-medium mb-4 tabular-nums ${item.highlight ? 'text-[#C9A24B]' : 'text-white'}`}>
+                    {item.rate?.trim() || '—'}{item.rate?.trim() && <span className="font-sans text-sm font-normal text-slate-400"> p.a.</span>}
+                  </div>
+                  <p className="text-sm text-slate-300">{item.rate?.trim() ? item.note : interestRates === undefined ? 'Loading rate…' : 'Rate unavailable'}</p>
                 </div>
               ))}
             </div>

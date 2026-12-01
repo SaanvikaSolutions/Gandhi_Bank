@@ -1,3 +1,4 @@
+import { Link } from "react-router-dom";
 import { useEffect, useState } from "react";
 import { getAnnualReports, createAnnualReport, deleteAnnualReport } from "../../../services/annualReportService";
 import { FileText, Trash2, ExternalLink, Calendar, PlusCircle, ShieldAlert } from "lucide-react";
@@ -82,6 +83,7 @@ export function AdminAnnualReports() {
       <div className="mb-8">
         <h2 className="text-2xl font-bold text-gray-800 tracking-tight">Annual Reports Management</h2>
         <p className="text-gray-500 text-sm">Upload and manage bank annual financial statements and reports</p>
+        <Link className="mt-2 inline-block text-sm font-medium text-[#0A2342] underline underline-offset-4" to="/admin/document-verification?section=annual-reports">Publish a blockchain-verified PDF</Link>
       </div>
 
       {/* Upload Card */}

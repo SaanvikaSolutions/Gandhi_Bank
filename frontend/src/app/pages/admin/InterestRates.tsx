@@ -1,4 +1,5 @@
 import React, { useEffect, useState } from "react";
+import { Link } from "react-router-dom";
 import {
   Save,
   Plus,
@@ -197,6 +198,7 @@ export function AdminInterestRates() {
         <div>
           <h1 className="text-2xl md:text-3xl font-extrabold text-[#0A2342] tracking-tight">Interest Rates Management</h1>
           <p className="text-slate-500 text-sm font-medium mt-1">Configure interest rates for savings accounts, term deposits, loans, and disclosures</p>
+          <Link className="mt-2 inline-block text-sm font-medium text-[#0A2342] underline underline-offset-4" to="/admin/document-verification?section=interest-rates">Publish a blockchain-verified rate sheet</Link>
         </div>
         <button
           onClick={handleSave}

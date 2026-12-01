@@ -1,3 +1,4 @@
+import { Link } from "react-router-dom";
 import { useEffect, useState } from "react";
 import { getAuditorsReports, createAuditorsReport, deleteAuditorsReport } from "../../../services/auditorsReportService";
 import { FileText, Trash2, ExternalLink, Calendar, PlusCircle, ShieldAlert } from "lucide-react";
@@ -81,6 +82,7 @@ export function AdminAuditorsReports() {
       {/* Header */}
       <div className="mb-8">
         <h2 className="text-2xl font-bold text-gray-800 tracking-tight">Auditor Reports Management</h2>
+        <Link className="mt-2 inline-block text-sm font-medium text-[#0A2342] underline underline-offset-4" to="/admin/document-verification?section=auditors-reports">Publish a blockchain-verified PDF</Link>
         <p className="text-gray-500 text-sm">Upload and manage statutory auditor reports and disclosures</p>
       </div>
 

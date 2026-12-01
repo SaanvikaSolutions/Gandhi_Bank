@@ -1,12 +1,14 @@
 import { useEffect, useState } from "react";
 import { Gavel, Calendar, MapPin } from "lucide-react";
 import { getAuctions } from "../../services/auctionService";
+import { usePublishedDocuments, VerifiedDocumentList } from "../components/common/DocumentVerification";
 import { motion } from 'framer-motion';
 import { PageHero, SectionHeading, serif } from "../components/common/PageHero";
 import bannerbg from "../../assets/hero-banner-bg.jpg";
 
 
 export function Auctions() {
+  const notices = usePublishedDocuments("auction-notices");
   const [auctions, setAuctions] = useState<any[]>([]);
   const [loading, setLoading] = useState(true);
 
@@ -162,6 +164,12 @@ export function Auctions() {
                       )}
 
                       <div className="mt-auto pt-6">
+                        {notices?.documents.some(document => document.subjectId === auction._id) && (
+                          <div className="mb-4 border-t border-[#0A2342]/10 pt-3">
+                            <h2 className="font-semibold text-[#0A2342]">Official notices</h2>
+                            <VerifiedDocumentList documents={notices.documents.filter(document => document.subjectId === auction._id)} />
+                          </div>
+                        )}
                         <button className="w-full px-6 py-3.5 bg-[#0A2342] text-white rounded-sm text-xs font-semibold uppercase tracking-[0.16em] hover:bg-[#C9A24B] hover:text-[#0A2342] transition-colors cursor-pointer">
                           View Details
                         </button>

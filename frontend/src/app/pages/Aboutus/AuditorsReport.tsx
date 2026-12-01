@@ -1,3 +1,4 @@
+import { DocumentVerification } from "../../components/common/DocumentVerification";
 import { useState, useEffect } from "react";
 import { motion } from "motion/react";
 import {
@@ -265,6 +266,7 @@ export default function AuditorsReport() {
         </section>
       )}
 
+      <DocumentVerification category="auditors-reports" />
     </div>
   );
 }

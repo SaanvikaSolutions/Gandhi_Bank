@@ -1,3 +1,4 @@
+import { DocumentVerification } from "../components/common/DocumentVerification";
 import { motion } from "motion/react";
 import {
   Download,
@@ -213,6 +214,7 @@ export function Downloads() {
           )}
         </div>
       </section>
+      <DocumentVerification category="download-forms" />
     </div>
   );
 }

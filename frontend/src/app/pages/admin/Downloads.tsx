@@ -1,3 +1,4 @@
+import { Link } from "react-router-dom";
 import { useEffect, useState } from "react";
 import API from "../../../api/api";
 
@@ -98,6 +99,7 @@ export function AdminDownloads() {
       {/* Header */}
       <div className="mb-8">
         <h2 className="text-2xl font-bold text-gray-800 tracking-tight">Downloads Management</h2>
+        <Link className="mt-2 inline-block text-sm font-medium text-[#0A2342] underline underline-offset-4" to="/admin/document-verification?section=download-forms">Publish a blockchain-verified PDF</Link>
         <p className="text-gray-500 text-sm">Upload and organize public bank documents and forms</p>
       </div>
 

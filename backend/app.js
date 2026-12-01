@@ -60,6 +60,8 @@ app.get("/", (req, res) => {
 // ================================
 // API Routes
 // ================================
+app.use("/api/document-proofs", require("./routes/documentProofRoutes"));
+
 app.use(
   "/api/auth",
   require("./routes/authRoutes")

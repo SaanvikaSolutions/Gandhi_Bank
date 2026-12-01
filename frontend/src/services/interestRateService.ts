@@ -26,9 +26,17 @@ export interface InterestRatesData {
 }
 
 // GET
-export const getInterestRates = () => {
-  return api.get("/interest-rates");
+export const getInterestRates = (signal?: AbortSignal) => {
+  return api.get<{ success: boolean; data: InterestRatesData }>("/interest-rates", { signal });
 };
+
+export function getFeaturedDepositRate(rates: DepositRate[] = []) {
+  const published = rates.filter(rate => rate.period.trim() && (rate.general.trim() || rate.senior.trim()));
+  const oneYear = /^(?:exactly\s+)?(?:1\s*(?:years?|yrs?)|12\s*(?:months?|mos?)|365\s*days?)\b/i;
+  return published.find(rate => oneYear.test(rate.period.trim()))
+    ?? published.find(rate => rate.highlight)
+    ?? published[0];
+}
 
 // PUT
 export const updateInterestRates = (data: Partial<InterestRatesData>) => {

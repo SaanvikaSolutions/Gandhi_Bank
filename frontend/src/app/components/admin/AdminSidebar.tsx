@@ -62,6 +62,11 @@ const menuItems = [
     icon: FileText,
     path: "/admin/annual-reports",
   },
+  {
+    title: "Document Verification",
+    icon: ShieldCheck,
+    path: "/admin/document-verification",
+  },
   // --- Loan Management Section ---
   {
     title: "Loan Categories",

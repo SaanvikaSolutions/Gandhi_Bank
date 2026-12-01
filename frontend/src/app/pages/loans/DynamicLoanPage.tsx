@@ -6,6 +6,7 @@ import { ChevronDown, HelpCircle, FileText } from "lucide-react";
 import { PageHero, SectionHeading, serif } from "../../components/common/PageHero";
 import { LoanChecklist, LoanCta, LoanListCards, LoanStats } from "../../components/common/LoanSections";
 import defaultHero from "../../../assets/loans/home.jpg";
+import { DocumentVerification } from "../../components/common/DocumentVerification";
 
 interface FAQ {
   question: string;
@@ -259,6 +260,7 @@ export function DynamicLoanPage() {
       )}
 
       {/* 8. Call To Action (CTA) Banner */}
+      <DocumentVerification category="loan-documents" subjectId={loan._id} title="Official loan forms and documents" />
       <LoanCta
         heading={loan.cta?.heading || "Need Assistance?"}
         description={loan.cta?.description || "Apply now or contact us for more information."}

@@ -2,6 +2,7 @@ const InterestRate = require("../models/InterestRate");
 
 // GET Interest Rates
 exports.getInterestRates = async (req, res) => {
+  res.set("Cache-Control", "no-store");
   try {
     let rates = await InterestRate.findOne();
 
