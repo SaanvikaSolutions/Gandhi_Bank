@@ -1,0 +1,51 @@
+.bank-brand-sweep {
+  position: absolute;
+  inset-block: 0;
+  left: -100%;
+  width: 50%;
+  background: linear-gradient(to right, transparent, rgb(255 233 168 / 80%), transparent);
+  pointer-events: none;
+  animation: bank-brand-sweep 3.6s ease-in-out infinite;
+}
+
+.bank-brand-title {
+  background: linear-gradient(110deg, #c9a24b 40%, #fff1c1 50%, #c9a24b 60%);
+  background-size: 300% 100%;
+  background-clip: text;
+  color: transparent;
+  animation: bank-brand-shimmer 3.6s linear infinite;
+}
+
+.bank-brand-sparkle {
+  position: absolute;
+  color: #e2b84b;
+  line-height: 1;
+  pointer-events: none;
+  animation: bank-brand-twinkle 2.4s ease-in-out infinite;
+}
+
+.bank-brand-sparkle-top { top: -.375rem; right: -.375rem; font-size: 11px; }
+.bank-brand-sparkle-bottom { bottom: -.25rem; left: -.375rem; font-size: 8px; animation-delay: 1.2s; animation-fill-mode: backwards; }
+
+@media (min-width: 48rem) {
+  .bank-brand-sparkle-top { font-size: 14px; }
+  .bank-brand-sparkle-bottom { font-size: 10px; }
+}
+
+@keyframes bank-brand-sweep {
+  0% { transform: translateX(0) skewX(-20deg); }
+  55%, 100% { transform: translateX(450%) skewX(-20deg); }
+}
+@keyframes bank-brand-shimmer {
+  from { background-position: 100% 0; }
+  to { background-position: 0% 0; }
+}
+@keyframes bank-brand-twinkle {
+  0%, 100% { opacity: 0; transform: scale(.3) rotate(0deg); }
+  50% { opacity: 1; transform: scale(1) rotate(45deg); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .bank-brand-sweep, .bank-brand-sparkle { display: none; }
+  .bank-brand-title { animation: none; }
+}

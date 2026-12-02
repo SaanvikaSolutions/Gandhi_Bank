@@ -48,12 +48,17 @@ test("accepts only the finalized canonical publication", async context => {
 
 test("keeps a mined transaction pending until finality", async context => {
   stubRpc(context, { finalized: { number: "0xf" } });
-  assert.deepEqual(await inspectProof(config, document, transactionHash, publisher), { status: "pending" });
+  assert.deepEqual(await inspectProof(config, document, transactionHash, publisher), { status: "pending", phase: "finalizing" });
+});
+
+test("reports a submitted transaction while waiting for its receipt", async context => {
+  stubRpc(context, { eth_getTransactionReceipt: null });
+  assert.deepEqual(await inspectProof(config, document, transactionHash, publisher), { status: "pending", phase: "submitted" });
 });
 
 test("keeps an orphaned block pending", async context => {
   stubRpc(context, { "0x10": { hash: "0xdef" } });
-  assert.deepEqual(await inspectProof(config, document, transactionHash, publisher), { status: "pending" });
+  assert.deepEqual(await inspectProof(config, document, transactionHash, publisher), { status: "pending", phase: "submitted" });
 });
 
 test("rejects a revert and cannot use a provider on a different chain", async context => {

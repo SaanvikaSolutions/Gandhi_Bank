@@ -1,10 +1,12 @@
+import { useAdminFilterParams, useAdminFilterValue } from "../../components/admin/AdminFilterState";
+import { AdminDialog, AdminEmptyState, AdminLoading, AdminPageHeader } from "../../components/admin/AdminPrimitives";
 import { useEffect, useState } from "react";
-import {
-  getContacts,
-  updateContactStatus,
-} from "../../../services/contactService";
+import { Mail, Phone } from "lucide-react";
+import { toast } from "sonner";
+import { AdminStatusFilters, useAdminRecords } from "../../components/admin/AdminRecords";
+import { getContacts, updateContactStatus } from "../../../services/contactService";
 
-interface Contact {
+export interface Contact {
   _id: string;
   name: string;
   email: string;
@@ -16,168 +18,148 @@ interface Contact {
   createdAt: string;
 }
 
-export function Contacts() {
-  const [contacts, setContacts] = useState<Contact[]>([]);
-  const [selectedDate, setSelectedDate] = useState("");
+const statuses = ["Pending", "Completed"] as const;
+const receivedDay = new Intl.DateTimeFormat("en-CA", { year: "numeric", month: "2-digit", day: "2-digit", timeZone: "Asia/Kolkata" });
+const dateFormat = new Intl.DateTimeFormat("en-IN", { dateStyle: "medium", timeZone: "Asia/Kolkata" });
+function dateText(date: string) {
+  const value = new Date(date);
+  return Number.isFinite(value.getTime()) ? dateFormat.format(value) : "Date unavailable";
+}
 
-  const fetchContacts = async () => {
+const columns = [
+  { label: "Sender", read: (row: Contact) => row.name },
+  { label: "Email", read: (row: Contact) => row.email },
+  { label: "Phone", read: (row: Contact) => row.phone },
+  { label: "Subject", read: (row: Contact) => row.subject },
+  { label: "Request type", read: (row: Contact) => row.requestType },
+  { label: "Received", read: (row: Contact) => row.createdAt },
+  { label: "Status", read: (row: Contact) => row.status },
+];
+
+export function EnquiryDetails({ contact, onClose, onUpdated }: { contact: Contact; onClose: () => void; onUpdated: (contact: Contact) => void }) {
+  const [saving, setSaving] = useState(false);
+  async function updateStatus() {
+    const status = contact.status === "Completed" ? "Pending" : "Completed";
+    if (saving) return;
+    setSaving(true);
     try {
-      const res = await getContacts();
-      setContacts(res.data.data);
-    } catch (err) {
-      console.error(err);
+      await updateContactStatus(contact._id, status);
+      onUpdated({ ...contact, status });
+      toast.success(status === "Completed" ? "Enquiry completed." : "Enquiry reopened.");
+      window.dispatchEvent(new Event("admin-queues-updated"));
+    } catch {
+      toast.error("Couldn’t update the enquiry. Try again.");
+    } finally {
+      setSaving(false);
     }
-  };
+  }
+  async function copy(value: string, label: string) {
+    try { await navigator.clipboard.writeText(value); toast.success(label + " copied."); }
+    catch { toast.error("Couldn’t copy. Select and copy the text."); }
+  }
+  const subject = contact.subject || "Contact enquiry";
+  const phone = contact.phone?.replace(/[^\d+]/g, "");
+  return <AdminDialog title={subject} onClose={onClose} variant="sheet" className="admin-enquiry-sheet" busy={saving}>
+    <div className="admin-enquiry-layout">
+      <div className="admin-enquiry-body">
+        <header className="space-y-1 pr-12">
+          <span className="admin-status" data-status={contact.status.toLowerCase()}>{contact.status}</span>
+          <h2 className="admin-page-title break-words">{subject}</h2>
+          <p>{contact.name} &middot; {dateText(contact.createdAt)}</p>
+          {contact.requestType && <p className="text-sm text-[var(--admin-muted)]">{contact.requestType}</p>}
+        </header>
+        <div className="admin-surface p-4 whitespace-pre-wrap break-words">{contact.message}</div>
+        <dl className="space-y-3 text-sm">
+          {contact.email && <div><dt className="font-semibold">Email</dt><dd className="admin-header-actions">
+            <a className="admin-directory-link" href={"mailto:" + contact.email}>{contact.email}</a>
+            <button type="button" className="admin-button admin-button-outline" onClick={() => void copy(contact.email, "Email address")}>Copy email</button>
+          </dd></div>}
+          {contact.phone && <div><dt className="font-semibold">Phone</dt><dd className="admin-header-actions">
+            <span>{contact.phone}</span><button type="button" className="admin-button admin-button-outline" onClick={() => void copy(contact.phone, "Phone number")}>Copy phone</button>
+          </dd></div>}
+        </dl>
+      </div>
+      <footer className="admin-enquiry-actions admin-header-actions">
+        {contact.email && <a className="admin-button admin-button-outline" href={"mailto:" + contact.email + "?subject=" + encodeURIComponent("Re: " + subject)}><Mail size={16} aria-hidden="true" /> Reply by email</a>}
+        {phone && <a className="admin-button admin-button-outline" href={"tel:" + phone}><Phone size={16} aria-hidden="true" /> Call</a>}
+        <button type="button" className="admin-button admin-button-primary" disabled={saving} onClick={() => void updateStatus()}>
+          {saving ? "Updating..." : contact.status === "Completed" ? "Reopen enquiry" : "Mark as completed"}
+        </button>
+      </footer>
+    </div>
+  </AdminDialog>;
+}
+
+export function Contacts() {
+  const [contacts, setContacts] = useState<Contact[]>();
+  const [selectedDate, setSelectedDate] = useAdminFilterValue<string>("received-date", "");
+  const [requestType, setRequestType] = useAdminFilterValue<string>("request-type", "");
+  const [params, setParams] = useAdminFilterParams();
+  const [failure, setFailure] = useState(false);
+  const [attempt, setAttempt] = useState(0);
+  const status = statuses.find(value => value === params.get("status")) ?? "";
+  const selected = contacts?.find(contact => contact._id === params.get("id"));
 
   useEffect(() => {
-    fetchContacts();
-  }, []);
+    let active = true;
+    void getContacts().then(({ data }) => {
+      const list = data.data ?? data;
+      if (!Array.isArray(list)) throw new Error("Invalid response");
+      if (active) setContacts(list);
+    }).catch(() => { if (active) setFailure(true); });
+    return () => { active = false; };
+  }, [attempt]);
 
-  const updateStatus = async (
-    id: string,
-    status: string
-  ) => {
-    try {
-      await updateContactStatus(id, status);
-      fetchContacts();
-    } catch (err) {
-      console.error(err);
-    }
-  };
+  function setParam(key: string, value: string) {
+    const next = new URLSearchParams(params);
+    if (value) next.set(key, value);
+    else next.delete(key);
+    setParams(next, { replace: true });
+  }
 
-  const filteredContacts = selectedDate
-    ? contacts.filter(
-      (contact) =>
-        new Date(contact.createdAt).toISOString().split("T")[0] === selectedDate
-    )
-    : contacts;
-
-  return (
-    <div className="min-h-screen bg-gray-50 p-4 md:p-8">
-      {/* Page Header */}
-      <div className="flex flex-col md:flex-row justify-between items-start md:items-center gap-4 mb-8">
-        <div>
-          <h2 className="text-2xl font-bold text-gray-800 tracking-tight">Contact Enquiries</h2>
-          <p className="text-gray-500 text-sm">Manage and respond to customer messages</p>
-        </div>
-
-        <div className="flex items-center gap-3 w-full md:w-auto">
-          <label className="text-sm font-semibold text-gray-600 whitespace-nowrap">Filter by Date:</label>
-          <input
-            type="date"
-            className="px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 outline-none shadow-sm transition-all text-sm"
-            value={selectedDate}
-            onChange={(e) => setSelectedDate(e.target.value)}
-          />
-          {selectedDate && (
-            <button
-              onClick={() => setSelectedDate("")}
-              className="text-sm text-blue-600 hover:underline font-medium"
-            >
-              Clear
-            </button>
-          )}
-        </div>
-      </div>
-
-      {/* Main Content Card */}
-      <div className="bg-white rounded-2xl shadow-sm border border-gray-200 overflow-hidden">
-        <div className="overflow-x-auto">
-          <table className="w-full text-left border-collapse">
-            <thead>
-              <tr className="bg-gray-50 border-b border-gray-200">
-                <th className="px-6 py-4 text-xs font-bold text-gray-500 uppercase tracking-wider">Date</th>
-                <th className="px-6 py-4 text-xs font-bold text-gray-500 uppercase tracking-wider">Sender</th>
-                <th className="px-6 py-4 text-xs font-bold text-gray-500 uppercase tracking-wider">Contact Info</th>
-                <th className="px-6 py-4 text-xs font-bold text-gray-500 uppercase tracking-wider">Subject & Message</th>
-                <th className="px-6 py-4 text-xs font-bold text-gray-500 uppercase tracking-wider">Update Status</th>
-              </tr>
-            </thead>
-            <tbody className="divide-y divide-gray-100">
-              {filteredContacts.length > 0 ? (
-                filteredContacts.map((contact) => (
-                  <tr key={contact._id} className="hover:bg-blue-50/20 transition-colors">
-                    <td className="px-6 py-4 text-sm text-gray-600 whitespace-nowrap">
-                      {new Date(contact.createdAt).toLocaleDateString('en-GB', {
-                        day: '2-digit',
-                        month: 'short',
-                        year: 'numeric'
-                      })}
-                    </td>
-
-                    <td className="px-6 py-4">
-                      <div className="font-semibold text-gray-900">{contact.name}</div>
-                    </td>
-
-                    <td className="px-6 py-4 text-sm">
-                      <div className="text-gray-800">{contact.email}</div>
-                      <div className="text-gray-500 font-mono text-xs">{contact.phone}</div>
-                    </td>
-
-                    <td className="px-6 py-4">
-                      {contact.requestType && (
-                        <div className="text-[10px] font-bold uppercase tracking-wider text-[#A07C2C] mb-1">{contact.requestType}</div>
-                      )}
-                      <div className="text-sm font-bold text-gray-800 mb-1">{contact.subject}</div>
-                      <p className="text-sm text-gray-600 max-w-xs line-clamp-2 leading-relaxed">
-                        {contact.message}
-                      </p>
-                    </td>
-
-                    <td className="px-6 py-4">
-                      <div className="flex items-center gap-2">
-                        {/* Completed Button (Tick) */}
-                        <button
-                          onClick={() => updateStatus(contact._id, "Completed")}
-                          title="Mark as Completed"
-                          className={`p-2 rounded-full border transition-all ${contact.status === "Completed"
-                            ? "bg-green-500 border-green-500 text-white shadow-lg shadow-green-100"
-                            : "bg-white border-gray-200 text-gray-400 hover:border-green-500 hover:text-green-500"
-                            }`}
-                        >
-                          <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                            <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2.5" d="M5 13l4 4L19 7" />
-                          </svg>
-                        </button>
-
-                        {/* Pending Button (X) */}
-                        <button
-                          onClick={() => updateStatus(contact._id, "Pending")}
-                          title="Mark as Pending"
-                          className={`p-2 rounded-full border transition-all ${contact.status === "Pending"
-                            ? "bg-red-500 border-red-500 text-white shadow-lg shadow-red-100"
-                            : "bg-white border-gray-200 text-gray-400 hover:border-red-500 hover:text-red-500"
-                            }`}
-                        >
-                          <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                            <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2.5" d="M6 18L18 6M6 6l12 12" />
-                          </svg>
-                        </button>
-
-                        <span className={`text-[10px] font-bold uppercase ml-1 tracking-wider ${contact.status === 'Completed' ? 'text-green-600' : 'text-red-600'
-                          }`}>
-                          {contact.status}
-                        </span>
-                      </div>
-                    </td>
-                  </tr>
-                ))
-              ) : (
-                <tr>
-                  <td colSpan={5} className="px-6 py-12 md:py-20 text-center">
-                    <div className="flex flex-col items-center justify-center text-gray-400">
-                      <svg className="w-12 h-12 mb-3 opacity-20" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                        <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M20 13V6a2 2 0 00-2-2H6a2 2 0 00-2 2v7m16 0v5a2 2 0 01-2 2H6a2 2 0 01-2-2v-5m16 0h-2.586a1 1 0 00-.707.293l-2.414 2.414a1 1 0 01-.707.293h-3.172a1 1 0 01-.707-.293l-2.414-2.414A1 1 0 006.586 13H4" />
-                      </svg>
-                      <p className="text-lg font-medium">No enquiries found</p>
-                    </div>
-                  </td>
-                </tr>
-              )}
-            </tbody>
-          </table>
-        </div>
-      </div>
-    </div>
-  );
+  const types = [...new Set((contacts ?? []).flatMap(contact => contact.requestType ? [contact.requestType] : []))].sort();
+  const matching = (contacts ?? []).filter(contact =>
+    (!requestType || contact.requestType === requestType) &&
+    (!selectedDate || (Number.isFinite(Date.parse(contact.createdAt)) && receivedDay.format(new Date(contact.createdAt)) === selectedDate)));
+  const options = [
+    { value: "", label: "All", count: matching.length },
+    ...statuses.map(value => ({ value, label: value, count: matching.filter(contact => contact.status === value).length })),
+  ];
+  const list = useAdminRecords(matching.filter(contact => !status || contact.status === status), columns, {
+    name: "contact-enquiries", searchLabel: "Search enquiries",
+    filters: resetPage => <>
+      <label className="admin-field">Request type<select className="admin-control" value={requestType} onChange={event => { setRequestType(event.target.value); resetPage(); }}>
+        <option value="">All request types</option>
+        {requestType && !types.includes(requestType) && <option value={requestType}>{requestType}</option>}
+        {types.map(type => <option key={type}>{type}</option>)}
+      </select></label>
+      <label className="admin-field">Received date<input type="date" className="admin-control" value={selectedDate} onChange={event => { setSelectedDate(event.target.value); resetPage(); }} /></label>
+    </>,
+  });
+  return <div className="admin-page">
+    <AdminPageHeader title="Contact Enquiries" description={<p>Read and respond to incoming messages.</p>} />
+    {failure ? <div className="admin-surface p-4 space-y-2"><p role="alert">Enquiries could not load.</p><button type="button" className="admin-button admin-button-outline" onClick={() => { setFailure(false); setAttempt(value => value + 1); }}>Retry</button></div>
+      : !contacts ? <AdminLoading label="Loading enquiries" /> : <section className="admin-surface admin-directory" aria-label="Enquiry inbox">
+        <AdminStatusFilters label="Enquiry status" choices={options} selected={status} onChange={value => { setParam("status", value); list.resetPage(); }} />
+        {list.toolbar}
+        {!list.rows.length ? <AdminEmptyState>{contacts.length ? "No enquiries match the current filters." : "No enquiries yet."}</AdminEmptyState> :
+          <table role="table" className="admin-table-cards w-full admin-data-table admin-enquiry-table">
+            <thead role="rowgroup"><tr role="row"><th scope="col">Subject</th><th scope="col">Sender</th><th scope="col">Received</th><th scope="col">Status</th></tr></thead>
+            <tbody role="rowgroup">{list.rows.map(contact => <tr role="row" key={contact._id}>
+              <td role="cell">
+                <button type="button" className="admin-queue-open" onClick={() => setParam("id", contact._id)}>
+                  <span className="sr-only">Open enquiry </span>{contact.subject || "Contact enquiry"}
+                </button>
+                {contact.requestType && <p className="text-xs text-[var(--admin-muted)]">{contact.requestType}</p>}
+                {contact.message && <p className="admin-enquiry-snippet mt-1 text-sm text-[var(--admin-muted)]" title={contact.subject}>{contact.message}</p>}
+              </td>
+              <td role="cell" data-label="Sender">{contact.name}</td><td role="cell" data-label="Received">{dateText(contact.createdAt)}</td>
+              <td role="cell" data-label="Status"><span className="admin-status" data-status={contact.status.toLowerCase()}>{contact.status}</span></td>
+            </tr>)}</tbody>
+          </table>}
+        {list.pagination}
+      </section>}
+    {selected && <EnquiryDetails contact={selected} onClose={() => setParam("id", "")}
+      onUpdated={updated => setContacts(current => current?.map(contact => contact._id === updated._id ? updated : contact))} />}
+  </div>;
 }

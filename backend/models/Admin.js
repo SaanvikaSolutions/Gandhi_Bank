@@ -10,6 +10,7 @@ const adminSchema = new mongoose.Schema(
     },
 
     password: String,
+    sessionVersion: { type: Number, default: 0 },
 
     role: {
       type: String,

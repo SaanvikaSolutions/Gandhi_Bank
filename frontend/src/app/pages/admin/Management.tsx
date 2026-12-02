@@ -1,3 +1,7 @@
+import { AdminDialog, AdminEmptyState, AdminLoading, AdminPageHeader, AdminRecordMenu, useAdminConfirm } from "../../components/admin/AdminPrimitives";
+import { Link } from "react-router-dom";
+import { useAdminRecords } from "../../components/admin/AdminRecords";
+import { toast } from "sonner";
 import { useEffect, useState } from "react";
 import {
   getMembers,
@@ -6,14 +10,9 @@ import {
   deleteMember,
 } from "../../../services/managementService";
 import {
-  Users,
   Plus,
-  Edit,
-  Trash2,
-  Briefcase,
   User,
   X,
-  Image,
 } from "lucide-react";
 
 interface ManagementMember {
@@ -26,7 +25,10 @@ interface ManagementMember {
 }
 
 export function AdminManagement() {
+  const confirmAction = useAdminConfirm();
   const [members, setMembers] = useState<ManagementMember[]>([]);
+  const [fetching, setFetching] = useState(true);
+  const [loadFailed, setLoadFailed] = useState(false);
   const [showModal, setShowModal] = useState(false);
   const [isEditing, setIsEditing] = useState(false);
   const [selectedId, setSelectedId] = useState("");
@@ -41,11 +43,16 @@ export function AdminManagement() {
   });
 
   const fetchMembers = async () => {
+    setFetching(true);
+    setLoadFailed(false);
     try {
       const res = await getMembers();
-      setMembers(res.data.data || []);
-    } catch (error) {
-      console.error("Error fetching management members:", error);
+      if (!Array.isArray(res.data.data)) throw new Error("Invalid management response");
+      setMembers(res.data.data);
+    } catch {
+      setLoadFailed(true);
+    } finally {
+      setFetching(false);
     }
   };
 
@@ -53,15 +60,14 @@ export function AdminManagement() {
     fetchMembers();
   }, []);
 
-  const handleDelete = async (id: string) => {
-    if (!window.confirm("Are you sure you want to delete this management member?")) return;
+  useEffect(() => () => { if (previewUrl.startsWith("blob:")) URL.revokeObjectURL(previewUrl); }, [previewUrl]);
 
-    try {
+  const handleDelete = (id: string) => {
+    confirmAction({ name: members.find(record => record._id === id)?.name || "management member", action: async () => {
       await deleteMember(id);
+      toast.success("Record deleted.");
       fetchMembers();
-    } catch (error) {
-      console.error("Error deleting member:", error);
-    }
+    }});
   };
 
   const handleEditClick = (member: ManagementMember) => {
@@ -87,7 +93,7 @@ export function AdminManagement() {
 
   const handleSave = async () => {
     if (!formData.name || !formData.position || !formData.experience) {
-      alert("Please fill in Name, Position, and Experience.");
+      toast.error("Please fill in Name, Position, and Experience.");
       return;
     }
 
@@ -115,121 +121,63 @@ export function AdminManagement() {
       fetchMembers();
     } catch (error: any) {
       console.error("Error saving member:", error);
-      alert(error.response?.data?.message || "An error occurred while saving the management member.");
+      toast.error(error.response?.data?.message || "An error occurred while saving the management member.");
     } finally {
       setLoading(false);
     }
   };
 
+  const columns = [{ label: "Name", read: (member: ManagementMember) => member.name }];
+  const list = useAdminRecords(members, columns, {
+    name: "management", searchLabel: "Search by name", export: false,
+    filter: { label: "Role", read: (member: ManagementMember) => member.position },
+  });
+
   return (
-    <div className="p-6">
-      {/* Header */}
-      <div className="flex flex-col md:flex-row md:items-center md:justify-between gap-4 mb-8">
-        <div>
-          <h1 className="text-3xl font-bold text-slate-800">
-            Management Team Management
-          </h1>
-          <p className="text-slate-500 mt-1">
-            Manage members, positions, and photos on the leadership board
-          </p>
-        </div>
-
-        <button
-          onClick={() => {
-            setIsEditing(false);
-            setFormData({ name: "", position: "", experience: "" });
-            setSelectedFile(null);
-            setPreviewUrl("");
-            setShowModal(true);
-          }}
-          className="flex items-center gap-2 bg-blue-600 hover:bg-blue-700 text-white px-5 py-3 rounded-xl transition"
-        >
-          <Plus size={18} />
-          Add Team Member
-        </button>
-      </div>
-
-      {/* Stats Cards */}
-      <div className="grid grid-cols-1 md:grid-cols-2 gap-5 mb-8">
-        <div className="bg-white rounded-2xl shadow-sm border p-6">
-          <p className="text-slate-500 text-sm">Total Members</p>
-          <h2 className="text-3xl font-bold mt-2 text-blue-600">{members.length}</h2>
-        </div>
-
-        <div className="bg-white rounded-2xl shadow-sm border p-6">
-          <p className="text-slate-500 text-sm">Active Positions</p>
-          <h2 className="text-3xl font-bold mt-2 text-slate-700">
-            {members.length > 0 ? new Set(members.map(m => m.position)).size : 0} Unique Roles
-          </h2>
-        </div>
-      </div>
-
-      {/* Grid Display */}
-      <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
-        {members.length > 0 ? (
-          members.map((member) => (
-            <div
-              key={member._id}
-              className="bg-white rounded-2xl shadow-sm border overflow-hidden flex flex-col justify-between"
-            >
-              <div>
-                {/* Header Profile Photo */}
-                <div className="bg-[#0A2342] p-6 text-white text-center relative">
-                  <div className="w-24 h-24 bg-white/20 rounded-full flex items-center justify-center mx-auto mb-4 overflow-hidden border-2 border-white/40">
-                    {member.img ? (
-                      <img
-                        src={member.img}
-                        alt={member.name}
-                        className="w-full h-full object-cover"
-                      />
-                    ) : (
-                      <User className="w-12 h-12 text-white/70" />
-                    )}
-                  </div>
-                  <h3 className="text-lg font-bold truncate">{member.name}</h3>
-                  <span className="text-xs text-blue-300 font-semibold uppercase tracking-wider block mt-1">
-                    {member.position}
-                  </span>
+    <div className="admin-page">
+      <AdminPageHeader title="Management Team" description={<p>Manage the names, roles, and portraits shown on the public leadership page.</p>} actions={<>
+        <Link to="/management" className="admin-button admin-button-outline">View public leadership page</Link>
+        <button type="button" className="admin-button admin-button-primary" onClick={() => {
+          setIsEditing(false);
+          setSelectedId("");
+          setSelectedFile(null);
+          setPreviewUrl("");
+          setFormData({ name: "", position: "", experience: "" });
+          setShowModal(true);
+        }}><Plus size={17} aria-hidden="true" /> Add team member</button>
+      </>} />
+      <section className="admin-surface admin-directory" aria-label="Management team">
+        {list.toolbar}
+        {fetching ? <AdminLoading label="Loading team members" /> : loadFailed ?
+          <div className="admin-dashboard-unavailable" role="alert"><span>Team members could not load.</span>
+            <button type="button" className="admin-button admin-button-outline" onClick={() => void fetchMembers()}>Retry</button>
+          </div> : list.rows.length ? <table role="table" className="admin-table-cards admin-data-table admin-management-table w-full">
+            <thead role="rowgroup"><tr role="row"><th scope="col">Member</th><th scope="col">Role</th><th scope="col">Experience</th><th scope="col">Actions</th></tr></thead>
+            <tbody role="rowgroup">{list.rows.map(member => <tr role="row" key={member._id}>
+              <td role="cell">
+                <div className="flex items-center gap-3">
+                  <MemberPortrait src={member.img} />
+                  <div className="min-w-0"><strong>{member.name}</strong><p className="admin-management-mobile text-sm text-[var(--admin-muted)]">{member.position}</p></div>
                 </div>
-
-                {/* Details */}
-                <div className="p-6">
-                  <div className="flex items-center gap-2 text-slate-600 mb-2">
-                    <Briefcase size={18} className="text-slate-400" />
-                    <span className="text-sm font-semibold">{member.experience}</span>
-                  </div>
+              </td>
+              <td role="cell" className="admin-management-desktop">{member.position}</td>
+              <td role="cell" className="admin-management-desktop">{member.experience}</td>
+              <td role="cell">
+                <div className="admin-management-actions">
+                  {member.experience && <details className="admin-management-mobile admin-archive-details">
+                    <summary>Details<span className="sr-only"> for {member.name}</span></summary>
+                    <p>{member.experience}</p>
+                  </details>}
+                  <AdminRecordMenu name={member.name} onEdit={() => handleEditClick(member)} onDelete={() => handleDelete(member._id)} />
                 </div>
-              </div>
-
-              {/* Actions Footer */}
-              <div className="bg-slate-50 px-6 py-4 border-t flex justify-end gap-2">
-                <button
-                  onClick={() => handleEditClick(member)}
-                  className="p-2 rounded-lg bg-blue-50 text-blue-600 hover:bg-blue-100 transition"
-                  title="Edit Member"
-                >
-                  <Edit size={16} />
-                </button>
-                <button
-                  onClick={() => handleDelete(member._id)}
-                  className="p-2 rounded-lg bg-red-50 text-red-600 hover:bg-red-100 transition"
-                  title="Delete Member"
-                >
-                  <Trash2 size={16} />
-                </button>
-              </div>
-            </div>
-          ))
-        ) : (
-          <div className="col-span-full bg-white rounded-2xl shadow-sm border p-12 text-center text-slate-500">
-            No management members found. Click "Add Team Member" to create one.
-          </div>
-        )}
-      </div>
-
+              </td>
+            </tr>)}</tbody>
+          </table> : <AdminEmptyState>{members.length ? "No team members match your filters." : "No team members yet."}</AdminEmptyState>}
+        {list.pagination}
+      </section>
       {/* Modal */}
       {showModal && (
-        <div className="fixed inset-0 bg-[#0A2342]/50 flex items-center justify-center z-50">
+        <AdminDialog title="Management editor" busy={loading} onClose={() => setShowModal(false)} closeButton={false} className="admin-editor-compact">
           <div className="bg-white w-full max-w-lg rounded-2xl p-6 shadow-xl mx-4 max-h-[90vh] overflow-y-auto">
             <div className="flex items-center justify-between mb-6">
               <h2 className="text-2xl font-bold text-slate-800">
@@ -303,32 +251,13 @@ export function AdminManagement() {
                 />
               </div>
 
-              {/* File Upload / Image Preview */}
-              <div>
-                <label className="block text-sm font-semibold text-slate-600 mb-1">
-                  Profile Photo (Cloudinary Upload)
-                </label>
-                <div className="mt-1 flex items-center gap-4">
-                  <div className="w-16 h-16 rounded-full bg-slate-100 border border-slate-200 flex items-center justify-center overflow-hidden">
-                    {previewUrl ? (
-                      <img
-                        src={previewUrl}
-                        alt="Preview"
-                        className="w-full h-full object-cover"
-                      />
-                    ) : (
-                      <Image size={24} className="text-slate-400" />
-                    )}
-                  </div>
-                  <label className="cursor-pointer bg-slate-100 hover:bg-slate-200 text-slate-700 px-4 py-2 rounded-lg border border-slate-300 text-sm font-medium transition">
-                    Choose Photo
-                    <input
-                      type="file"
-                      accept="image/*"
-                      onChange={handleFileChange}
-                      className="hidden"
-                      disabled={loading}
-                    />
+              <div className="grid gap-2">
+                <p className="text-sm font-semibold">Portrait crop preview</p>
+                <div className="flex flex-wrap items-center gap-4">
+                  <MemberPortrait src={previewUrl} preview />
+                  <label className="admin-field min-w-0">
+                    {previewUrl ? "Replace portrait" : "Choose portrait"}
+                    <input className="admin-control" type="file" accept="image/*" onChange={handleFileChange} disabled={loading} />
                   </label>
                 </div>
               </div>
@@ -352,8 +281,16 @@ export function AdminManagement() {
               </button>
             </div>
           </div>
-        </div>
+        </AdminDialog>
       )}
     </div>
   );
+}
+
+function MemberPortrait({ src, preview = false }: { src?: string; preview?: boolean }) {
+  const [failed, setFailed] = useState<string>();
+  return <span className="admin-member-portrait" data-preview={preview}>
+    {src && src !== failed ? <img src={src} alt={preview ? "Portrait crop" : ""} onError={() => setFailed(src)} />
+      : <User size={preview ? 32 : 22} aria-label={preview ? "No portrait available" : undefined} aria-hidden={!preview} />}
+  </span>;
 }

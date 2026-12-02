@@ -1,4 +1,5 @@
 import { useEffect, useState } from "react";
+import { useLocation } from "react-router-dom";
 import { Gavel, Calendar, MapPin } from "lucide-react";
 import { getAuctions } from "../../services/auctionService";
 import { usePublishedDocuments, VerifiedDocumentList } from "../components/common/DocumentVerification";
@@ -8,6 +9,7 @@ import bannerbg from "../../assets/hero-banner-bg.jpg";
 
 
 export function Auctions() {
+  const { hash } = useLocation();
   const notices = usePublishedDocuments("auction-notices");
   const [auctions, setAuctions] = useState<any[]>([]);
   const [loading, setLoading] = useState(true);
@@ -15,6 +17,14 @@ export function Auctions() {
   useEffect(() => {
     fetchAuctions();
   }, []);
+
+  useEffect(() => {
+    if (loading || !hash.startsWith("#auction-")) return;
+    const frame = window.requestAnimationFrame(() => {
+      document.getElementById(hash.slice(1))?.scrollIntoView({ block: "start" });
+    });
+    return () => window.cancelAnimationFrame(frame);
+  }, [hash, loading]);
 
   const fetchAuctions = async () => {
     try {
@@ -70,6 +80,7 @@ export function Auctions() {
                 ) => (
                   <motion.div
                     key={auction._id}
+                    id={"auction-" + auction._id}
                     initial={{
                       opacity: 0,
                       y: 20,
@@ -85,7 +96,7 @@ export function Auctions() {
                       delay:
                         Math.min(index * 0.1, 0.5),
                     }}
-                    className="group flex flex-col bg-white rounded-sm border border-[#0A2342]/10 overflow-hidden transition-all duration-300 hover:border-[#C9A24B]/50 hover:shadow-[0_30px_60px_-34px_rgba(10,35,66,0.55)]"
+                    className="group scroll-mt-28 flex flex-col bg-white rounded-sm border border-[#0A2342]/10 overflow-hidden transition-all duration-300 hover:border-[#C9A24B]/50 hover:shadow-[0_30px_60px_-34px_rgba(10,35,66,0.55)]"
                   >
                     <div className="relative bg-gradient-to-br from-[#0A2342] to-[#16396a] p-6 md:p-7 text-white overflow-hidden">
                       <Gavel strokeWidth={1} className="absolute -right-5 -bottom-7 w-28 h-28 text-white/[0.07]" />

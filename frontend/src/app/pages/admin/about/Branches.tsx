@@ -1,21 +1,14 @@
+import { AdminDialog, AdminEmptyState, AdminLoading, AdminPageHeader, AdminRecordMenu, useAdminConfirm } from "../../../components/admin/AdminPrimitives";
+import { useAdminRecords } from "../../../components/admin/AdminRecords";
 import React, { useState, useEffect } from 'react';
-import { 
-  Plus, 
-  Search, 
-  Pencil, 
-  Trash2, 
-  X, 
-  MapPin, 
-  Building2, 
-  Loader2 
-} from 'lucide-react';
+import { Copy, Plus, X } from "lucide-react";
 import { 
   getBranches, 
   createBranch, 
   updateBranch, 
   deleteBranch 
 } from '../../../../services/branchService'; // Adjust path based on your folder
-import toast from 'react-hot-toast';
+import { toast } from "sonner";
 
 interface Branch {
   _id?: string;
@@ -31,9 +24,11 @@ interface Branch {
 }
 
 export function AdminBranches() {
+  const confirmAction = useAdminConfirm();
   const [branches, setBranches] = useState<Branch[]>([]);
   const [loading, setLoading] = useState(true);
-  const [searchTerm, setSearchTerm] = useState("");
+  const [loadFailed, setLoadFailed] = useState(false);
+  const [submitting, setSubmitting] = useState(false);
   const [isModalOpen, setIsModalOpen] = useState(false);
   const [editingId, setEditingId] = useState<string | null>(null);
 
@@ -56,11 +51,14 @@ export function AdminBranches() {
   }, []);
 
   const fetchBranches = async () => {
+    setLoading(true);
+    setLoadFailed(false);
     try {
       const res = await getBranches();
+      if (!Array.isArray(res.data)) throw new Error("Invalid branch response");
       setBranches(res.data);
-    } catch (error) {
-      toast.error("Failed to load branches");
+    } catch {
+      setLoadFailed(true);
     } finally {
       setLoading(false);
     }
@@ -68,6 +66,8 @@ export function AdminBranches() {
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
+    if (submitting) return;
+    setSubmitting(true);
     try {
       if (editingId) {
         await updateBranch(editingId, formData);
@@ -81,7 +81,9 @@ export function AdminBranches() {
       setFormData(initialForm);
       fetchBranches();
     } catch (error: any) {
-      toast.error(error.response?.data?.message || "Something went wrong");
+      toast.error(error.response?.data?.message || "Could not save the branch.");
+    } finally {
+      setSubmitting(false);
     }
   };
 
@@ -91,108 +93,68 @@ export function AdminBranches() {
     setIsModalOpen(true);
   };
 
-  const handleDelete = async (id: string) => {
-    if (window.confirm("Are you sure you want to delete this branch?")) {
-      try {
-        await deleteBranch(id);
-        toast.success("Branch deleted");
-        fetchBranches();
-      } catch (error) {
-        toast.error("Delete failed");
-      }
-    }
+  const handleDelete = (id: string) => {
+    confirmAction({ name: branches.find(record => record._id === id)?.name || "branch", action: async () => {
+      await deleteBranch(id);
+      toast.success("Branch deleted");
+      fetchBranches();
+    }});
   };
 
-  const filteredBranches = branches.filter(b => 
-    b.name.toLowerCase().includes(searchTerm.toLowerCase()) || 
-    b.city.toLowerCase().includes(searchTerm.toLowerCase())
-  );
+  const columns = [
+    { label: "Name", read: (item: Branch) => item.name },
+    { label: "City", read: (item: Branch) => item.city },
+    { label: "IFSC", read: (item: Branch) => item.ifsc },
+    { label: "MICR", read: (item: Branch) => item.micr },
+    { label: "Contact", read: (item: Branch) => item.phone },
+  ];
+  const list = useAdminRecords(branches, columns, { name: "branches", filter: columns[1], searchLabel: "Search by name, city, IFSC or MICR" });
 
   return (
-    <div className="p-6">
-      {/* Header Area */}
-      <div className="flex flex-col md:flex-row justify-between items-start md:items-center gap-4 mb-8">
-        <div>
-          <h1 className="text-2xl font-bold text-slate-800">Branch Management</h1>
-          <p className="text-slate-500 text-sm">Manage Gandhi Bank branch locations and details</p>
-        </div>
-        <button 
-          onClick={() => { setFormData(initialForm); setEditingId(null); setIsModalOpen(true); }}
-          className="flex items-center gap-2 bg-blue-600 hover:bg-blue-700 text-white px-4 py-2 rounded-lg transition-all shadow-lg shadow-blue-200"
-        >
-          <Plus size={20} />
-          Add New Branch
+    <div className="admin-page">
+      <AdminPageHeader title="Branch Management" description={<p>Manage branch locations, banking codes, and contact details.</p>} actions={
+        <button type="button" className="admin-button admin-button-primary" onClick={() => { setFormData(initialForm); setEditingId(null); setIsModalOpen(true); }}>
+          <Plus size={17} aria-hidden="true" /> Add branch
         </button>
-      </div>
-
-      {/* Search & Filter */}
-      <div className="bg-white p-4 rounded-xl shadow-sm border border-slate-100 mb-6">
-        <div className="relative max-w-md">
-          <Search className="absolute left-3 top-1/2 -translate-y-1/2 text-slate-400" size={18} />
-          <input 
-            type="text" 
-            placeholder="Search by branch name or city..." 
-            className="w-full pl-10 pr-4 py-2 border border-slate-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500/20"
-            value={searchTerm}
-            onChange={(e) => setSearchTerm(e.target.value)}
-          />
-        </div>
-      </div>
-
-      {/* Table */}
-      <div className="bg-white rounded-xl shadow-sm border border-slate-100 overflow-hidden">
-        <table className="w-full text-left">
-          <thead className="bg-slate-50 border-b border-slate-100">
-            <tr>
-              <th className="px-6 py-4 text-sm font-semibold text-slate-600">Branch Details</th>
-              <th className="px-6 py-4 text-sm font-semibold text-slate-600">City</th>
-              <th className="px-6 py-4 text-sm font-semibold text-slate-600">IFSC / MICR</th>
-              <th className="px-6 py-4 text-sm font-semibold text-slate-600">Contact</th>
-              <th className="px-6 py-4 text-sm font-semibold text-slate-600 text-right">Actions</th>
-            </tr>
-          </thead>
-          <tbody className="divide-y divide-slate-50">
-            {loading ? (
-              <tr>
-                <td colSpan={5} className="text-center py-20">
-                  <Loader2 className="w-8 h-8 animate-spin mx-auto text-blue-600" />
-                </td>
-              </tr>
-            ) : filteredBranches.map((branch) => (
-              <tr key={branch._id} className="hover:bg-slate-50/50 transition-colors">
-                <td className="px-6 py-4">
-                  <div className="font-semibold text-slate-800">{branch.name}</div>
-                  <div className="text-xs text-slate-500 max-w-xs truncate">{branch.address}</div>
-                </td>
-                <td className="px-6 py-4 text-sm text-slate-600">{branch.city}</td>
-                <td className="px-6 py-4">
-                  <div className="text-xs font-mono text-blue-600 font-bold">{branch.ifsc}</div>
-                  <div className="text-xs text-slate-400">{branch.micr}</div>
-                </td>
-                <td className="px-6 py-4">
-                  <div className="text-sm text-slate-600">{branch.phone}</div>
-                  <div className="text-xs text-slate-400">{branch.mail}</div>
-                </td>
-                <td className="px-6 py-4 text-right">
-                  <div className="flex justify-end gap-2">
-                    <button onClick={() => handleEdit(branch)} className="p-2 text-blue-600 hover:bg-blue-50 rounded-lg">
-                      <Pencil size={18} />
-                    </button>
-                    <button onClick={() => handleDelete(branch._id!)} className="p-2 text-red-600 hover:bg-red-50 rounded-lg">
-                      <Trash2 size={18} />
-                    </button>
-                  </div>
-                </td>
-              </tr>
-            ))}
-          </tbody>
-        </table>
-      </div>
-
+      } />
+      <section className="admin-surface admin-directory" aria-label="Branch records">
+        {list.toolbar}
+        {loading ? <AdminLoading label="Loading branches" /> : loadFailed ?
+          <div className="admin-dashboard-unavailable" role="alert"><span>Branches could not load.</span>
+            <button type="button" className="admin-button admin-button-outline" onClick={() => void fetchBranches()}>Retry</button>
+          </div> : list.rows.length ? <table role="table" className="admin-table-cards admin-data-table admin-branch-table w-full">
+            <thead role="rowgroup"><tr role="row"><th scope="col">Branch</th><th scope="col">City</th><th scope="col">IFSC / MICR</th><th scope="col">Contact</th><th scope="col">Actions</th></tr></thead>
+            <tbody role="rowgroup">{list.rows.map(branch => <tr role="row" key={branch._id ?? branch.ifsc}>
+              <td role="cell"><strong>{branch.name}</strong><p className="admin-branch-desktop text-sm text-[var(--admin-muted)]">{branch.address}</p></td>
+              <td role="cell" data-label="City">{branch.city}</td>
+              <td role="cell" className="admin-branch-codes">
+                <BranchCode label="IFSC" value={branch.ifsc} />
+                <span className="admin-branch-desktop"><BranchCode label="MICR" value={branch.micr} /></span>
+              </td>
+              <td role="cell" data-label="Contact">
+                {branch.phone && <a className="admin-directory-link" href={"tel:" + branch.phone}>{branch.phone}</a>}
+                {branch.mail && <a className="admin-directory-link admin-branch-desktop" href={"mailto:" + branch.mail}>{branch.mail}</a>}
+              </td>
+              <td role="cell">
+                {branch._id && <AdminRecordMenu name={branch.name} onEdit={() => handleEdit(branch)} onDelete={() => handleDelete(branch._id!)} />}
+                <details className="admin-archive-details admin-branch-details">
+                  <summary>Details<span className="sr-only"> for {branch.name}</span></summary>
+                  <dl className="space-y-2">
+                    <div className="admin-branch-mobile"><dt className="font-semibold">Address</dt><dd>{branch.address || "Unavailable"}</dd></div>
+                    <div className="admin-branch-mobile"><dt className="sr-only">MICR</dt><dd><BranchCode label="MICR" value={branch.micr} /></dd></div>
+                    {branch.mail && <div className="admin-branch-mobile"><dt className="font-semibold">Email</dt><dd><a className="admin-directory-link" href={"mailto:" + branch.mail}>{branch.mail}</a></dd></div>}
+                    <div><dt className="font-semibold">Working hours</dt><dd>{[branch.workingDays, branch.timings].filter(Boolean).join(" / ") || "Unavailable"}</dd></div>
+                  </dl>
+                </details>
+              </td>
+            </tr>)}</tbody>
+          </table> : <AdminEmptyState>{branches.length ? "No branches match your filters." : "No branches yet."}</AdminEmptyState>}
+        {list.pagination}
+      </section>
       {/* Add/Edit Modal */}
       {isModalOpen && (
-        <div className="fixed inset-0 z-[60] flex items-center justify-center p-4 bg-black/50 backdrop-blur-sm">
-          <div className="bg-white rounded-2xl w-full max-w-2xl shadow-2xl overflow-hidden animate-in fade-in zoom-in duration-200">
+        <AdminDialog title="Branch editor" busy={submitting} onClose={() => setIsModalOpen(false)} closeButton={false} className="admin-editor-compact">
+          <div className="admin-surface max-h-[calc(100dvh-2rem)] w-full max-w-2xl overflow-y-auto shadow-2xl">
             <div className="flex items-center justify-between p-6 border-b">
               <h2 className="text-xl font-bold text-slate-800">{editingId ? 'Edit Branch' : 'Add New Branch'}</h2>
               <button onClick={() => setIsModalOpen(false)} className="p-2 hover:bg-slate-100 rounded-full transition-colors">
@@ -236,14 +198,32 @@ export function AdminBranches() {
 
               <div className="md:col-span-2 flex justify-end gap-3 mt-4 pt-4 border-t">
                 <button type="button" onClick={() => setIsModalOpen(false)} className="px-4 py-2 text-slate-600 hover:bg-slate-100 rounded-lg">Cancel</button>
-                <button type="submit" className="px-6 py-2 bg-blue-600 text-white rounded-lg hover:bg-blue-700 transition-colors">
+                <button type="submit" disabled={submitting} className="admin-button admin-button-primary">
                   {editingId ? 'Update Branch' : 'Save Branch'}
                 </button>
               </div>
             </form>
           </div>
-        </div>
+        </AdminDialog>
       )}
     </div>
   );
+}
+
+function BranchCode({ label, value }: { label: string; value?: string }) {
+  async function copy() {
+    try {
+      if (!value) return;
+      await navigator.clipboard.writeText(value);
+      toast.success(label + " copied.");
+    } catch {
+      toast.error("Could not copy " + label + ".");
+    }
+  }
+  return <span className="admin-branch-code">
+    <span className="text-xs text-[var(--admin-muted)]">{label}</span>
+    <code>{value || "Unavailable"}</code>
+    {value && <button type="button" className="admin-icon-button" aria-label={"Copy " + label + " " + value} title={"Copy " + label}
+      onClick={() => void copy()}><Copy size={15} aria-hidden="true" /></button>}
+  </span>;
 }

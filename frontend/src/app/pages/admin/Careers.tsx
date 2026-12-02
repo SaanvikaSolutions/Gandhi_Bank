@@ -1,399 +1,207 @@
-import { useEffect, useState } from "react";
-import {
-  getCareers,
-  createCareer,
-  updateCareer,
-  deleteCareer,
-} from "../../../services/careerService";
-import {
-  Briefcase,
-  Plus,
-  Edit,
-  Trash2,
-  MapPin,
-  Clock,
-  X,
-} from "lucide-react";
+import { useAdminFilterParams } from "../../components/admin/AdminFilterState";
+import * as Dropdown from "@radix-ui/react-dropdown-menu";
+import { Edit, MoreHorizontal, Plus, Trash2 } from "lucide-react";
+import { useEffect, useState, type FormEvent } from "react";
+import { Link } from "react-router-dom";
+import { toast } from "sonner";
+import { AdminDialog, AdminEmptyState, AdminLoading, AdminPageHeader, useAdminConfirm } from "../../components/admin/AdminPrimitives";
+import { AdminStatusFilters, useAdminRecords } from "../../components/admin/AdminRecords";
+import { getCareerApplicationCounts } from "../../../services/applicationService";
+import { createCareer, deleteCareer, getCareers, updateCareer } from "../../../services/careerService";
 
-interface Career {
-  _id: string;
-  position: string;
-  location: string;
-  experience: string;
-  status: "Active" | "Inactive";
-}
+type CareerStatus = "Active" | "Inactive";
+type PostingFields = { position: string; location: string; experience: string; status: CareerStatus };
+type Career = PostingFields & { _id: string };
+const emptyPosting: PostingFields = { position: "", location: "", experience: "", status: "Active" };
+
+const columns = [
+  { label: "Position", read: (item: Career) => item.position },
+  { label: "Location", read: (item: Career) => item.location },
+  { label: "Experience", read: (item: Career) => item.experience },
+  { label: "Status", read: (item: Career) => item.status },
+];
 
 export function AdminCareers() {
-  const [careers, setCareers] = useState<Career[]>([]);
+  const [params, setParams] = useAdminFilterParams();
+  const confirmAction = useAdminConfirm();
+  const [careers, setCareers] = useState<Career[]>();
+  const [counts, setCounts] = useState<Map<string, number>>();
+  const [failure, setFailure] = useState(false);
+  const [countsFailed, setCountsFailed] = useState(false);
+  const [editor, setEditor] = useState<{ career?: Career }>();
+  const [updating, setUpdating] = useState("");
+  const status = params.get("status") === "Active" || params.get("status") === "Inactive" ? params.get("status")! : "";
 
-
-  const [showModal, setShowModal] = useState(false);
-  const [isEditing, setIsEditing] = useState(false);
-  const [selectedCareerId, setSelectedCareerId] = useState("");
-
-  const [formData, setFormData] = useState({
-    position: "",
-    location: "",
-    experience: "",
-    status: "Active",
-  });
-
-  const fetchCareers = async () => {
+  async function loadCareers() {
+    setFailure(false);
     try {
-      const res = await getCareers();
-
-      setCareers(res.data.data || []);
-    } catch (error) {
-      console.error(error);
+      const { data } = await getCareers();
+      if (!Array.isArray(data.data)) throw new Error("Invalid careers response");
+      setCareers(data.data);
+    } catch {
+      setFailure(true);
     }
-  };
+  }
+
+  async function loadCounts() {
+    setCountsFailed(false);
+    try {
+      const { data } = await getCareerApplicationCounts();
+      setCounts(new Map(data.data.map(row => [row.careerId, row.count])));
+    } catch {
+      setCountsFailed(true);
+    }
+  }
 
   useEffect(() => {
-    fetchCareers();
+    void loadCareers();
+    void loadCounts();
   }, []);
 
-  const handleDeleteCareer = async (id: string) => {
-    if (!window.confirm("Delete this career?")) return;
+  useEffect(() => {
+    if (params.get("create") !== "1") return;
+    setEditor({});
+    const next = new URLSearchParams(params);
+    next.delete("create");
+    setParams(next, { replace: true });
+  }, [params, setParams]);
 
+  async function toggle(career: Career) {
+    if (updating) return;
+    const nextStatus = career.status === "Active" ? "Inactive" : "Active";
+    setUpdating(career._id);
     try {
-      await deleteCareer(id);
-      fetchCareers();
-    } catch (error) {
-      console.error(error);
+      await updateCareer(career._id, { status: nextStatus });
+      setCareers(current => current?.map(item => item._id === career._id ? { ...item, status: nextStatus } : item));
+      toast.success(nextStatus === "Active" ? "Posting activated." : "Posting deactivated.");
+    } catch {
+      toast.error("Could not update the posting status.");
+    } finally {
+      setUpdating("");
     }
-  };
+  }
 
-  const activeCount = careers.filter(
-    (item) => item.status === "Active"
-  ).length;
+  function remove(career: Career) {
+    confirmAction({ name: career.position, action: async () => {
+      await deleteCareer(career._id);
+      setCareers(current => current?.filter(item => item._id !== career._id));
+      toast.success("Posting deleted.");
+    } });
+  }
 
-  const inactiveCount = careers.filter(
-    (item) => item.status === "Inactive"
-  ).length;
+  const all = careers ?? [];
+  const choices = [
+    { value: "", label: "All postings", count: all.length },
+    ...["Active", "Inactive"].map(value => ({ value, label: value, count: all.filter(career => career.status === value).length })),
+  ];
+  const list = useAdminRecords(all.filter(career => !status || career.status === status), columns, {
+    name: "job-postings", searchLabel: "Search job postings",
+  });
 
-  const handleEdit = (career: Career) => {
-    setIsEditing(true);
-    setSelectedCareerId(career._id);
+  function filter(nextStatus: string) {
+    const next = new URLSearchParams(params);
+    if (nextStatus) next.set("status", nextStatus);
+    else next.delete("status");
+    setParams(next, { replace: true });
+    list.resetPage();
+  }
 
-    setFormData({
-      position: career.position,
-      location: career.location,
-      experience: career.experience,
-      status: career.status,
-    });
+  return <div className="admin-page">
+    <AdminPageHeader title="Career Management" description={<p>Manage job postings and open their applicant lists.</p>} actions={
+      <button type="button" className="admin-button admin-button-primary" onClick={() => setEditor({})}><Plus size={17} aria-hidden="true" /> Add job posting</button>
+    } />
+    {failure ? <div className="admin-surface admin-dashboard-unavailable" role="alert">
+      <span>Job postings could not load.</span><button type="button" className="admin-button admin-button-outline" onClick={() => void loadCareers()}>Retry</button>
+    </div> : !careers ? <AdminLoading label="Loading job postings" /> : <section className="admin-surface admin-directory" aria-label="Job postings">
+      <AdminStatusFilters label="Posting status" choices={choices} selected={status} onChange={filter} />
+      {list.toolbar}
+      {countsFailed && <div className="admin-dashboard-unavailable" role="status">
+        <span>Applicant counts could not load.</span><button type="button" className="admin-button admin-button-outline" onClick={() => void loadCounts()}>Retry counts</button>
+      </div>}
+      {!list.rows.length ? <AdminEmptyState>{careers.length ? "No job postings match your filters." : "No job postings yet."}</AdminEmptyState> :
+        <table role="table" className="admin-table-cards admin-data-table admin-career-table w-full">
+          <thead role="rowgroup"><tr role="row">
+            <th scope="col">Job title</th><th scope="col">Location</th><th scope="col">Experience</th><th scope="col">Status</th><th scope="col">Applicants</th><th scope="col">Actions</th>
+          </tr></thead>
+          <tbody role="rowgroup">{list.rows.map(career => {
+            const count = counts?.get(career._id) ?? 0;
+            const moreActions = <Dropdown.Root modal={false}>
+              <Dropdown.Trigger className="admin-icon-button admin-record-icon" aria-label={"More actions for " + career.position} disabled={Boolean(updating)}>
+                <MoreHorizontal size={20} aria-hidden="true" />
+              </Dropdown.Trigger>
+              <Dropdown.Portal><Dropdown.Content className="admin-theme admin-menu" align="end" sideOffset={6}>
+                <Dropdown.Item onSelect={() => void toggle(career)}>{career.status === "Active" ? "Deactivate" : "Activate"}</Dropdown.Item>
+                <Dropdown.Item onSelect={() => window.requestAnimationFrame(() => remove(career))}>Delete <Trash2 size={15} aria-hidden="true" /></Dropdown.Item>
+              </Dropdown.Content></Dropdown.Portal>
+            </Dropdown.Root>;
+            return <tr role="row" key={career._id}>
+              <td role="cell"><strong>{career.position}</strong><p className="admin-queue-mobile text-sm text-[var(--admin-muted)]">{career.location}</p></td>
+              <td role="cell" className="admin-queue-desktop">{career.location}</td>
+              <td role="cell" className="admin-queue-desktop">{career.experience}</td>
+              <td role="cell" data-label="Status"><span className="admin-status" data-status={career.status === "Active" ? "live" : "draft"}>{career.status}</span></td>
+              <td role="cell"><Link className="admin-category-count" to={"/admin/applicants?" + new URLSearchParams({ career: career._id })}>
+                {counts ? count + (count === 1 ? " applicant" : " applicants") : "View applicants"}
+                <span className="sr-only"> for {career.position}</span>
+              </Link></td>
+              <td role="cell">
+                <div className="admin-header-actions">
+                  <button type="button" className="admin-button admin-button-outline" aria-label={"Edit " + career.position} onClick={() => setEditor({ career })}><Edit size={15} aria-hidden="true" /> Edit</button>
+                  <div className="admin-queue-desktop">{moreActions}</div>
+                </div>
+                <details className="admin-queue-mobile admin-archive-details">
+                  <summary>Details<span className="sr-only"> for {career.position}</span></summary>
+                  <p className="mb-2"><strong>Experience</strong><br />{career.experience || "Unavailable"}</p>
+                  {moreActions}
+                </details>
+              </td>
+            </tr>;
+          })}</tbody>
+        </table>}
+      {list.pagination}
+    </section>}
+    {editor && <PostingEditor career={editor.career} close={() => setEditor(undefined)} onSaved={() => { setEditor(undefined); void loadCareers(); }} />}
+  </div>;
+}
 
-    setShowModal(true);
-  };
+function PostingEditor({ career, close, onSaved }: { career?: Career; close: () => void; onSaved: () => void }) {
+  const [values, setValues] = useState<PostingFields>(career ?? emptyPosting);
+  const [saving, setSaving] = useState(false);
+  const baseline = career ?? emptyPosting;
+  const dirty = (Object.keys(emptyPosting) as (keyof PostingFields)[]).some(field => values[field] !== baseline[field]);
+  const title = career ? "Edit job posting" : "Add job posting";
 
-  const handleCreateCareer = async () => {
+  async function save(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    if (saving) return;
+    const fields = { position: values.position.trim(), location: values.location.trim(), experience: values.experience.trim(), status: values.status };
+    if (!fields.position || !fields.location || !fields.experience) {
+      toast.error("Enter the job title, location, and experience.");
+      return;
+    }
+    setSaving(true);
     try {
-      await createCareer(formData);
-
-      setShowModal(false);
-
-      setFormData({
-        position: "",
-        location: "",
-        experience: "",
-        status: "Active",
-      });
-
-      fetchCareers();
-    } catch (error) {
-      console.error(error);
+      if (career) await updateCareer(career._id, fields);
+      else await createCareer(fields);
+      toast.success(career ? "Posting updated." : "Posting created.");
+      onSaved();
+    } catch {
+      toast.error("Could not save the posting.");
+    } finally {
+      setSaving(false);
     }
-  };
+  }
 
-  const handleUpdateCareer = async () => {
-    try {
-      await updateCareer(
-        selectedCareerId,
-        formData
-      );
-
-      setShowModal(false);
-      setIsEditing(false);
-
-      fetchCareers();
-    } catch (error) {
-      console.error(error);
-    }
-  };
-
-  return (
-    <div className="p-6">
-      {/* Header */}
-      <div className="flex flex-col md:flex-row md:items-center md:justify-between gap-4 mb-8">
-        <div>
-          <h1 className="text-3xl font-bold text-slate-800">
-            Career Management
-          </h1>
-
-          <p className="text-slate-500 mt-1">
-            Manage all bank career openings
-          </p>
-        </div>
-
-        <button
-          onClick={() => {
-            setIsEditing(false);
-
-            setFormData({
-              position: "",
-              location: "",
-              experience: "",
-              status: "Active",
-            });
-
-            setShowModal(true);
-          }}
-          className="flex items-center gap-2 bg-blue-600 hover:bg-blue-700 text-white px-5 py-3 rounded-xl"
-        >
-          <Plus size={18} />
-          Add Career
-        </button>
+  return <AdminDialog title={title} onClose={close} dirty={dirty} busy={saving} className="admin-editor-compact">
+    {closeEditor => <form className="grid gap-4 p-5" onSubmit={save}>
+      <h2 className="pr-10 text-lg font-bold">{title}</h2>
+      <label className="admin-field">Job title<input className="admin-control" value={values.position} onChange={event => setValues({ ...values, position: event.target.value })} required /></label>
+      <label className="admin-field">Location<input className="admin-control" value={values.location} onChange={event => setValues({ ...values, location: event.target.value })} required /></label>
+      <label className="admin-field">Experience<input className="admin-control" value={values.experience} onChange={event => setValues({ ...values, experience: event.target.value })} required /></label>
+      <label className="admin-field">Status<select className="admin-control" value={values.status} onChange={event => setValues({ ...values, status: event.target.value as CareerStatus })}><option>Active</option><option>Inactive</option></select></label>
+      <div className="admin-header-actions">
+        <button type="button" className="admin-button admin-button-outline" disabled={saving} onClick={closeEditor}>Cancel</button>
+        <button type="submit" className="admin-button admin-button-primary" disabled={saving}>{saving ? "Saving..." : "Save posting"}</button>
       </div>
-
-      {/* Stats Cards */}
-      <div className="grid grid-cols-1 md:grid-cols-3 gap-5 mb-8">
-        <div className="bg-white rounded-2xl shadow-sm border p-6">
-          <p className="text-slate-500 text-sm">
-            Total Careers
-          </p>
-
-          <h2 className="text-3xl font-bold mt-2">
-            {careers.length}
-          </h2>
-        </div>
-
-        <div className="bg-white rounded-2xl shadow-sm border p-6">
-          <p className="text-slate-500 text-sm">
-            Active Careers
-          </p>
-
-          <h2 className="text-3xl font-bold text-green-600 mt-2">
-            {activeCount}
-          </h2>
-        </div>
-
-        <div className="bg-white rounded-2xl shadow-sm border p-6">
-          <p className="text-slate-500 text-sm">
-            Inactive Careers
-          </p>
-
-          <h2 className="text-3xl font-bold text-red-600 mt-2">
-            {inactiveCount}
-          </h2>
-        </div>
-      </div>
-
-      {/* Table Card */}
-      <div className="bg-white rounded-2xl shadow-sm border overflow-hidden">
-        <div className="p-5 border-b flex items-center gap-2">
-          <Briefcase
-            className="text-blue-600"
-            size={22}
-          />
-          <h2 className="font-semibold text-lg">
-            Career Openings
-          </h2>
-        </div>
-
-        <div className="overflow-x-auto">
-          <table className="w-full">
-            <thead className="bg-slate-50">
-              <tr>
-                <th className="text-left px-6 py-4 text-sm font-semibold text-slate-700">
-                  Position
-                </th>
-
-                <th className="text-left px-6 py-4 text-sm font-semibold text-slate-700">
-                  Location
-                </th>
-
-                <th className="text-left px-6 py-4 text-sm font-semibold text-slate-700">
-                  Experience
-                </th>
-
-                <th className="text-left px-6 py-4 text-sm font-semibold text-slate-700">
-                  Status
-                </th>
-
-                <th className="text-center px-6 py-4 text-sm font-semibold text-slate-700">
-                  Actions
-                </th>
-              </tr>
-            </thead>
-
-            <tbody>
-              {careers.length > 0 ? (
-                careers.map((career) => (
-                  <tr
-                    key={career._id}
-                    className="border-t hover:bg-slate-50 transition"
-                  >
-                    <td className="px-6 py-4">
-                      <div className="font-medium text-slate-800">
-                        {career.position}
-                      </div>
-                    </td>
-
-                    <td className="px-6 py-4">
-                      <div className="flex items-center gap-2 text-slate-600">
-                        <MapPin size={16} />
-                        {career.location}
-                      </div>
-                    </td>
-
-                    <td className="px-6 py-4">
-                      <div className="flex items-center gap-2 text-slate-600">
-                        <Clock size={16} />
-                        {career.experience}
-                      </div>
-                    </td>
-
-                    <td className="px-6 py-4">
-                      <span
-                        className={`px-3 py-1 rounded-full text-xs font-semibold ${career.status === "Active"
-                          ? "bg-green-100 text-green-700"
-                          : "bg-red-100 text-red-700"
-                          }`}
-                      >
-                        {career.status}
-                      </span>
-                    </td>
-
-                    <td className="px-6 py-4">
-                      <div className="flex justify-center gap-2">
-                        <button
-                          onClick={() => handleEdit(career)}
-                          className="p-2 rounded-lg bg-blue-50 text-blue-600 hover:bg-blue-100"
-                        >
-                          <Edit size={18} />
-                        </button>
-
-                        <button
-                          onClick={() => handleDeleteCareer(career._id)}
-                          className="p-2 rounded-lg bg-red-50 text-red-600 hover:bg-red-100"
-                        >
-                          <Trash2 size={18} />
-                        </button>
-                      </div>
-                    </td>
-                  </tr>
-                ))
-              ) : (
-                <tr>
-                  <td
-                    colSpan={5}
-                    className="text-center py-16 text-slate-500"
-                  >
-                    No careers available
-                  </td>
-                </tr>
-              )}
-            </tbody>
-          </table>
-        </div>
-      </div>
-      {showModal && (
-        <div className="fixed inset-0 bg-[#0A2342]/50 flex items-center justify-center z-50">
-          <div className="bg-white w-full max-w-lg rounded-2xl p-6">
-            <div className="flex items-center justify-between mb-6">
-              <h2 className="text-2xl font-bold">
-                {isEditing ? "Edit Career" : "Add Career"}
-              </h2>
-
-              <button
-                onClick={() => setShowModal(false)}
-                className="p-2 rounded-lg hover:bg-gray-100 transition"
-              >
-                <X size={22} />
-              </button>
-            </div>
-            <div className="space-y-4">
-              <input
-                type="text"
-                placeholder="Position"
-                value={formData.position}
-                onChange={(e) =>
-                  setFormData({
-                    ...formData,
-                    position: e.target.value,
-                  })
-                }
-                className="w-full border rounded-lg px-4 py-3"
-              />
-
-              <input
-                type="text"
-                placeholder="Location"
-                value={formData.location}
-                onChange={(e) =>
-                  setFormData({
-                    ...formData,
-                    location: e.target.value,
-                  })
-                }
-                className="w-full border rounded-lg px-4 py-3"
-              />
-
-              <input
-                type="text"
-                placeholder="Experience"
-                value={formData.experience}
-                onChange={(e) =>
-                  setFormData({
-                    ...formData,
-                    experience: e.target.value,
-                  })
-                }
-                className="w-full border rounded-lg px-4 py-3"
-              />
-
-              <select
-                value={formData.status}
-                onChange={(e) =>
-                  setFormData({
-                    ...formData,
-                    status: e.target.value,
-                  })
-                }
-                className="w-full border rounded-lg px-4 py-3"
-              >
-                <option value="Active">
-                  Active
-                </option>
-                <option value="Inactive">
-                  Inactive
-                </option>
-              </select>
-            </div>
-
-            <div className="flex justify-end gap-3 mt-6">
-              <button
-                onClick={() => setShowModal(false)}
-                className="px-5 py-2 border rounded-lg"
-              >
-                Cancel
-              </button>
-
-              <button
-                onClick={() =>
-                  isEditing
-                    ? handleUpdateCareer()
-                    : handleCreateCareer()
-                }
-                className="px-5 py-2 bg-blue-600 text-white rounded-lg"
-              >
-                {isEditing
-                  ? "Update Career"
-                  : "Save Career"}
-              </button>
-            </div>
-          </div>
-        </div>
-      )}
-    </div>
-  );
+    </form>}
+  </AdminDialog>;
 }

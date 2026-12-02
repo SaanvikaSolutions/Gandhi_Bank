@@ -1,4 +1,7 @@
-import { useEffect, useState } from "react";
+import * as Dropdown from "@radix-ui/react-dropdown-menu";
+import { AdminDialog, AdminEmptyState, AdminLoading, AdminPageHeader, useAdminConfirm } from "../../components/admin/AdminPrimitives";
+import { AdminFileDrop } from "../../components/admin/AdminFileDrop";
+import { useEffect, useLayoutEffect, useState } from "react";
 import {
   getHeroBanners,
   createHeroBanner,
@@ -16,12 +19,17 @@ import {
   Check,
   ArrowUp,
   ArrowDown,
+  ArrowUpDown,
+  Eye,
+  MoreHorizontal,
+  Monitor,
+  Smartphone,
   Info,
   Layers,
   Link as LinkIcon,
   AlignLeft,
 } from "lucide-react";
-import toast, { Toaster } from "react-hot-toast";
+import { toast } from "sonner";
 
 interface ButtonConfig {
   text: string;
@@ -48,9 +56,68 @@ interface HeroBanner {
   createdAt: string;
 }
 
+type BannerContent = Pick<HeroBanner, "badge" | "title" | "subtitle" | "buttons" | "overlayColor" | "overlayOpacity" | "textAlignment">;
+
+function BannerPreview({ image, phone, badge, title, subtitle, buttons, overlayColor, overlayOpacity, textAlignment }: BannerContent & {
+  image: string; phone: boolean;
+}) {
+  const overlay = { black: "0, 0, 0", gold: "201, 162, 75", blue: "10, 35, 66" };
+  const color = (overlayColor || "Blue").toLowerCase();
+  const background = /^#[0-9a-f]{3,8}$/i.test(color) ? color : color === "none" ? "transparent"
+    : "rgba(" + (overlay[color as keyof typeof overlay] || overlay.blue) + ", " + (overlayOpacity ?? 40) / 100 + ")";
+  const align = (textAlignment || "Left").toLowerCase() as "left" | "center" | "right";
+  return <div className="admin-banner-preview" data-phone={Boolean(phone)} style={{ textAlign: align }}>
+      {image && <img src={image} alt="" />}
+      <div className="admin-banner-shade" style={{ backgroundColor: background }} />
+      <div className="admin-banner-fade" aria-hidden="true" />
+      <div className="admin-banner-copy">
+        {badge && <p className="admin-banner-badge">{badge}</p>}
+        <p className="admin-banner-title">{title || "Banner headline"}</p>
+        {subtitle && <p className="text-xs">{subtitle}</p>}
+        <div className="admin-banner-buttons" style={{ justifyContent: align === "left" ? "flex-start" : align === "right" ? "flex-end" : "center" }}>
+          {(buttons || []).map((button, index) => <span key={index} data-style={button.style}>{button.text}</span>)}
+        </div>
+      </div>
+    </div>;
+}
+
+function BannerThumbnail({ banner }: { banner: HeroBanner }) {
+  return <span className="admin-banner-thumbnail">{banner.desktopImage
+    ? <img alt="" src={banner.desktopImage} loading="lazy" />
+    : <ImageIcon size={18} aria-hidden="true" />}</span>;
+}
+
+function BannerPreviewDialog({ banner, desktop, mobile, draft, onClose }: {
+  banner: BannerContent; desktop: string; mobile?: string; draft: boolean; onClose: () => void;
+}) {
+  const [phone, setPhone] = useState(false);
+  return <AdminDialog title="Banner preview" onClose={onClose} className="admin-banner-preview-dialog">
+    <div className="grid gap-4 p-4 sm:p-6">
+      <h2 className="pr-12 text-lg font-bold">Banner preview</h2>
+      <div className="admin-header-actions" role="group" aria-label="Preview device">
+        <button type="button" aria-pressed={!phone} className="admin-button admin-button-outline admin-banner-device" onClick={() => setPhone(false)}>
+          <Monitor size={16} aria-hidden="true" /> Desktop
+        </button>
+        <button type="button" aria-pressed={phone} className="admin-button admin-button-outline admin-banner-device" onClick={() => setPhone(true)}>
+          <Smartphone size={16} aria-hidden="true" /> Mobile
+        </button>
+      </div>
+      <BannerPreview image={phone ? mobile || desktop : desktop} phone={phone} {...banner} />
+      {phone && !mobile && <p role="status" className="text-sm text-[var(--admin-muted)]">{desktop ? "Uses the desktop image on mobile." : "Add a desktop image to preview the mobile fallback."}</p>}
+      {draft && <p className="text-sm text-[var(--admin-muted)]">Preview of the current editor fields</p>}
+    </div>
+  </AdminDialog>;
+}
+
 export function HeroBanners() {
+  const confirmAction = useAdminConfirm();
   const [banners, setBanners] = useState<HeroBanner[]>([]);
-  const [loading, setLoading] = useState(false);
+  const [loading, setLoading] = useState(true);
+  const [loadFailed, setLoadFailed] = useState(false);
+  const [preview, setPreview] = useState<HeroBanner | "editor">();
+  const [orderDraft, setOrderDraft] = useState<HeroBanner[]>();
+  const [orderError, setOrderError] = useState("");
+  const [savingOrder, setSavingOrder] = useState(false);
   const [submitting, setSubmitting] = useState(false);
   const [showModal, setShowModal] = useState(false);
   const [isEditing, setIsEditing] = useState(false);
@@ -61,6 +128,7 @@ export function HeroBanners() {
   const [desktopPreview, setDesktopPreview] = useState<string>("");
   const [selectedMobile, setSelectedMobile] = useState<File | null>(null);
   const [mobilePreview, setMobilePreview] = useState<string>("");
+  const [removeMobileImage, setRemoveMobileImage] = useState(false);
 
   // Form Inputs State
   const [formData, setFormData] = useState({
@@ -85,12 +153,14 @@ export function HeroBanners() {
 
   const fetchBanners = async () => {
     setLoading(true);
+    setLoadFailed(false);
     try {
       const res = await getHeroBanners(true); // get all active/inactive
-      setBanners(res.data.data || []);
+      if (!Array.isArray(res.data.data)) throw new Error("Invalid banners");
+      setBanners(res.data.data);
     } catch (error) {
       console.error("Error loading banners:", error);
-      toast.error("Failed to load hero slides");
+      setLoadFailed(true);
     } finally {
       setLoading(false);
     }
@@ -100,21 +170,31 @@ export function HeroBanners() {
     fetchBanners();
   }, []);
 
-  const handleDesktopChange = (e: React.ChangeEvent<HTMLInputElement>) => {
-    if (e.target.files && e.target.files[0]) {
-      const file = e.target.files[0];
-      setSelectedDesktop(file);
-      setDesktopPreview(URL.createObjectURL(file));
-    }
-  };
+  useEffect(() => () => { if (desktopPreview.startsWith("blob:")) URL.revokeObjectURL(desktopPreview); }, [desktopPreview]);
+  useEffect(() => () => { if (mobilePreview.startsWith("blob:")) URL.revokeObjectURL(mobilePreview); }, [mobilePreview]);
 
-  const handleMobileChange = (e: React.ChangeEvent<HTMLInputElement>) => {
-    if (e.target.files && e.target.files[0]) {
-      const file = e.target.files[0];
-      setSelectedMobile(file);
+  function selectDesktop(file: File | null) {
+    setSelectedDesktop(file);
+    if (file) setDesktopPreview(URL.createObjectURL(file));
+    else setDesktopPreview(banners.find(banner => banner._id === selectedId)?.desktopImage || "");
+  }
+
+  function selectMobile(file: File | null) {
+    setSelectedMobile(file);
+    if (file) {
       setMobilePreview(URL.createObjectURL(file));
+      setRemoveMobileImage(false);
+    } else {
+      setMobilePreview(removeMobileImage ? "" : banners.find(banner => banner._id === selectedId)?.mobileImage || "");
     }
-  };
+  }
+
+  function resetButtonDraft() {
+    setBtnText("");
+    setBtnLink("");
+    setBtnStyle("Primary");
+    setBtnTarget(false);
+  }
 
   // Button builder management
   const addButton = () => {
@@ -132,10 +212,7 @@ export function HeroBanners() {
       ...formData,
       buttons: [...formData.buttons, newBtn],
     });
-    setBtnText("");
-    setBtnLink("");
-    setBtnStyle("Primary");
-    setBtnTarget(false);
+    resetButtonDraft();
   };
 
   const removeButton = (index: number) => {
@@ -145,37 +222,44 @@ export function HeroBanners() {
     });
   };
 
-  const moveBanner = async (index: number, direction: "up" | "down") => {
-    const list = [...banners];
-    let targetIndex = direction === "up" ? index - 1 : index + 1;
-    if (targetIndex < 0 || targetIndex >= list.length) return;
+  function moveBanner(index: number, step: number) {
+    setOrderDraft(current => {
+      if (!current || !current[index + step]) return current;
+      const next = [...current];
+      [next[index], next[index + step]] = [next[index + step], next[index]];
+      return next;
+    });
+  }
 
-    // Swap ordering value in array
-    const tempOrder = list[index].displayOrder;
-    list[index].displayOrder = list[targetIndex].displayOrder;
-    list[targetIndex].displayOrder = tempOrder;
-
-    // Call bulk reorder API
-    const reorderPayload = list.map((b) => ({ _id: b._id, displayOrder: b.displayOrder }));
-    setLoading(true);
+  async function saveBannerOrder() {
+    if (!orderDraft || savingOrder) return;
+    setSavingOrder(true);
+    setOrderError("");
     try {
-      await reorderHeroBanners(reorderPayload);
-      toast.success("Slides order updated");
-      fetchBanners();
-    } catch (error) {
-      console.error("Reorder error:", error);
-      toast.error("Failed to save reorder");
-      setLoading(false);
+      const { data } = await reorderHeroBanners(orderDraft.map(banner => ({ _id: banner._id, order: banner.displayOrder ?? 0 })));
+      setBanners(data.data);
+      setOrderDraft(undefined);
+      toast.success("Homepage banner order saved.");
+    } catch (error: any) {
+      setOrderError(error.response?.data?.message || "Could not save the banner order.");
+      if (error.response?.status === 409) {
+        setOrderDraft(undefined);
+        await fetchBanners();
+      }
+    } finally {
+      setSavingOrder(false);
     }
-  };
+  }
 
   const handleEditClick = (banner: HeroBanner) => {
+    resetButtonDraft();
     setIsEditing(true);
     setSelectedId(banner._id);
     setSelectedDesktop(null);
     setDesktopPreview(banner.desktopImage || "");
     setSelectedMobile(null);
     setMobilePreview(banner.mobileImage || "");
+    setRemoveMobileImage(false);
 
     setFormData({
       badge: banner.badge || "",
@@ -207,17 +291,12 @@ export function HeroBanners() {
     }
   };
 
-  const handleDelete = async (id: string) => {
-    if (!window.confirm("Are you sure you want to delete this Hero Slide banner? This will remove it from the home carousel layout.")) return;
-
-    try {
+  const handleDelete = (id: string) => {
+    confirmAction({ name: banners.find(record => record._id === id)?.title || "hero banner", action: async () => {
       await deleteHeroBanner(id);
       toast.success("Hero slide deleted successfully");
       fetchBanners();
-    } catch (error) {
-      console.error("Error deleting slide:", error);
-      toast.error("Failed to delete hero slide");
-    }
+    }});
   };
 
   const handleSave = async (e: React.FormEvent) => {
@@ -249,6 +328,7 @@ export function HeroBanners() {
       if (selectedDesktop) {
         payload.append("desktopImage", selectedDesktop);
       }
+      if (removeMobileImage) payload.append("removeMobileImage", "true");
       if (selectedMobile) {
         payload.append("mobileImage", selectedMobile);
       }
@@ -271,29 +351,31 @@ export function HeroBanners() {
     }
   };
 
+  const [editorBaseline, setEditorBaseline] = useState("");
+  const editorSnapshot = JSON.stringify([formData, btnText, btnLink, btnStyle, btnTarget]);
+  useLayoutEffect(() => {
+    if (showModal) setEditorBaseline(editorSnapshot);
+  }, [showModal]);
+
+  const publicBanners = (orderDraft ?? banners).filter(banner => banner.isActive);
+  const positions = new Map(publicBanners.map((banner, index) => [banner._id, index + 1]));
+  const orderChanged = orderDraft?.some((banner, index) => banner._id !== banners[index]?._id);
+
   return (
-    <div className="p-6 max-w-7xl mx-auto">
-      <Toaster position="top-right" />
-
-      {/* Header */}
-      <div className="flex flex-col md:flex-row md:items-center md:justify-between gap-4 mb-8">
-        <div>
-          <h1 className="text-3xl font-bold text-slate-800 flex items-center gap-2">
-            <ImageIcon className="text-blue-600" />
-            Home Hero Banners
-          </h1>
-          <p className="text-slate-500 mt-1">
-            Manage your dynamic bank landing carousel slides. Custom headings, buttons, alignments, and autoplay durations
-          </p>
-        </div>
-
+    <div className="admin-page">
+      <AdminPageHeader title="Hero Banners" description={<p>Manage the slides on the public homepage.</p>} actions={!orderDraft && <>
+        <button type="button" className="admin-button admin-button-outline" disabled={loading || loadFailed || banners.length < 2}
+          onClick={() => { setOrderError(""); setOrderDraft(banners); }}><ArrowUpDown size={16} aria-hidden="true" /> Reorder banners</button>
         <button
           onClick={() => {
+            resetButtonDraft();
+            setSelectedId("");
             setIsEditing(false);
             setSelectedDesktop(null);
             setDesktopPreview("");
             setSelectedMobile(null);
             setMobilePreview("");
+            setRemoveMobileImage(false);
             setFormData({
               badge: "",
               title: "",
@@ -301,7 +383,7 @@ export function HeroBanners() {
               overlayColor: "Blue",
               overlayOpacity: 40,
               textAlignment: "Left",
-              displayOrder: banners.length + 1,
+              displayOrder: Math.max(0, ...banners.map(banner => banner.displayOrder ?? 0)) + 1,
               autoSlideEnabled: true,
               autoSlideDuration: 6000,
               isActive: true,
@@ -309,124 +391,92 @@ export function HeroBanners() {
             });
             setShowModal(true);
           }}
-          className="flex items-center gap-2 bg-blue-600 hover:bg-blue-700 text-white px-5 py-3 rounded-xl transition shadow-md shadow-blue-200 hover:shadow-lg"
+          className="admin-button admin-button-primary"
         >
           <Plus size={18} />
-          Add Slide
+          Add banner
         </button>
-      </div>
+      </>} />
 
-      {/* Slides listing */}
-      {loading ? (
-        <div className="p-12 text-center text-slate-500 bg-white border rounded-2xl shadow-sm">
-          <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-blue-600 mx-auto mb-4"></div>
-          Loading hero banners...
-        </div>
-      ) : banners.length > 0 ? (
-        <div className="space-y-4">
-          {banners.map((banner, index) => {
-            return (
-              <div
-                key={banner._id}
-                className="bg-white rounded-2xl border border-slate-100 shadow-sm overflow-hidden flex flex-col md:flex-row justify-between hover:shadow-md transition duration-300"
-              >
-                {/* Image display */}
-                <div className="relative w-full md:w-64 h-36 bg-slate-900 overflow-hidden flex-shrink-0">
-                  <img
-                    src={banner.desktopImage}
-                    alt={banner.title}
-                    className="w-full h-full object-cover opacity-85"
-                  />
-                  {banner.badge && (
-                    <div className="absolute top-2 left-2 bg-[#0A2342]/90 text-white px-2 py-0.5 rounded text-[10px] uppercase font-bold tracking-wider border border-white/20">
-                      {banner.badge}
-                    </div>
-                  )}
-                  <div className="absolute bottom-2 left-2 bg-black/50 text-white text-[10px] px-2 py-0.5 rounded font-medium">
-                    Order: {banner.displayOrder}
-                  </div>
-                </div>
-
-                {/* Info and content */}
-                <div className="flex-1 p-5 flex flex-col justify-between min-w-0">
-                  <div>
-                    <h3 className="text-base font-bold text-slate-800 truncate mb-1">{banner.title}</h3>
-                    <p className="text-xs text-slate-500 line-clamp-2 leading-relaxed mb-2">{banner.subtitle}</p>
-                    
-                    {/* Metrics info */}
-                    <div className="flex flex-wrap gap-x-4 gap-y-1.5 text-[11px] text-slate-400 font-medium">
-                      <div>Alignment: <strong className="text-slate-600">{banner.textAlignment}</strong></div>
-                      <div>Overlay: <strong className="text-slate-600">{banner.overlayColor} ({banner.overlayOpacity}%)</strong></div>
-                      <div>Buttons: <strong className="text-slate-600">{banner.buttons?.length || 0}</strong></div>
-                      {banner.mobileImage && <div className="text-blue-600 font-semibold">Has Mobile Banner</div>}
-                    </div>
-                  </div>
-                </div>
-
-                {/* Operations and Ordering */}
-                <div className="p-5 border-t md:border-t-0 md:border-l border-slate-50 flex md:flex-col items-center justify-between md:justify-center gap-3 bg-slate-50/30 w-full md:w-36 flex-shrink-0">
-                  <div className="flex gap-1">
-                    <button
-                      onClick={() => moveBanner(index, "up")}
-                      disabled={index === 0}
-                      className="p-2 text-slate-400 hover:text-slate-600 hover:bg-slate-100 disabled:opacity-20 rounded-lg transition"
-                      title="Move Up"
-                    >
-                      <ArrowUp size={16} />
-                    </button>
-                    <button
-                      onClick={() => moveBanner(index, "down")}
-                      disabled={index === banners.length - 1}
-                      className="p-2 text-slate-400 hover:text-slate-600 hover:bg-slate-100 disabled:opacity-20 rounded-lg transition"
-                      title="Move Down"
-                    >
-                      <ArrowDown size={16} />
-                    </button>
-                  </div>
-
-                  <div className="flex items-center gap-2">
-                    <button
-                      onClick={() => handleTogglePublish(banner)}
-                      className={`inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[10px] font-bold border transition ${
-                        banner.isActive
-                          ? "bg-emerald-50 border-emerald-250 text-emerald-700 hover:bg-emerald-100"
-                          : "bg-rose-50 border-rose-250 text-rose-700 hover:bg-rose-100"
-                      }`}
-                    >
-                      {banner.isActive ? "Active" : "Disabled"}
-                    </button>
-
-                    <button
-                      onClick={() => handleEditClick(banner)}
-                      className="p-1.5 text-slate-600 hover:text-blue-600 hover:bg-blue-50 rounded transition"
-                      title="Edit"
-                    >
-                      <Edit size={14} />
-                    </button>
-                    <button
-                      onClick={() => handleDelete(banner._id)}
-                      className="p-1.5 text-slate-600 hover:text-red-600 hover:bg-red-50 rounded transition"
-                      title="Delete"
-                    >
-                      <Trash2 size={14} />
-                    </button>
-                  </div>
-                </div>
+      {orderError && <p role="alert" className="rounded-md bg-red-50 p-3 text-sm text-red-900">{orderError}</p>}
+      {orderDraft ? <div className="admin-category-order">
+        <section className="admin-surface" aria-label="Reorder banners">
+          <h2 className="admin-panel-heading">Reorder banners</h2>
+          <ol className="admin-category-order-list">
+            {orderDraft.map((banner, index) => <li key={banner._id}>
+              <span>{banner.title}{!banner.isActive && <small>Hidden</small>}</span>
+              <div className="admin-header-actions">
+                <button type="button" className="admin-button admin-button-outline" aria-label={"Move " + banner.title + " up"}
+                  disabled={savingOrder || index === 0} onClick={() => moveBanner(index, -1)}><ArrowUp size={16} aria-hidden="true" /> Up</button>
+                <button type="button" className="admin-button admin-button-outline" aria-label={"Move " + banner.title + " down"}
+                  disabled={savingOrder || index === orderDraft.length - 1} onClick={() => moveBanner(index, 1)}><ArrowDown size={16} aria-hidden="true" /> Down</button>
               </div>
-            );
-          })}
-        </div>
-      ) : (
-        <div className="p-16 text-center text-slate-500 bg-white border border-dashed rounded-2xl shadow-sm">
-          <ImageIcon className="w-16 h-16 text-slate-200 mx-auto mb-4" />
-          <h3 className="text-lg font-semibold text-slate-700 mb-1">No Hero Slides Added</h3>
-          <p className="text-sm text-slate-400 mb-6">Create dynamic homepage slides to present announcements, rates, and actions dynamically.</p>
-        </div>
-      )}
+            </li>)}
+          </ol>
+          <footer className="admin-header-actions border-t border-[var(--admin-border)] p-4">
+            <button type="button" className="admin-button admin-button-outline" disabled={savingOrder} onClick={() => { setOrderError(""); setOrderDraft(undefined); }}>Cancel</button>
+            <button type="button" className="admin-button admin-button-primary" disabled={!orderChanged || savingOrder}
+              onClick={() => void saveBannerOrder()}>{savingOrder ? "Saving order" : "Save order"}</button>
+          </footer>
+        </section>
+        <section className="admin-surface" aria-label="Homepage slide order">
+          <h2 className="admin-panel-heading">Homepage slide order</h2>
+          {publicBanners.length ? <ol className="list-decimal space-y-2 py-4 pl-9 pr-4">
+            {publicBanners.map(banner => <li key={banner._id}>
+              <div className="flex items-center gap-2"><BannerThumbnail banner={banner} /> {banner.title}</div>
+            </li>)}
+          </ol> : <AdminEmptyState>No banners are visible on the homepage.</AdminEmptyState>}
+        </section>
+      </div> : loading ? <AdminLoading label="Loading hero banners" /> : loadFailed ?
+        <div className="admin-surface admin-dashboard-unavailable" role="alert">
+          <span>Hero banners could not load.</span><button type="button" className="admin-button admin-button-outline" onClick={() => void fetchBanners()}>Retry</button>
+        </div> : <section className="admin-surface" aria-label="Hero banners">
+          {banners.length ? <table role="table" className="admin-table-cards admin-data-table admin-hero-table w-full">
+            <thead role="rowgroup"><tr role="row">
+              <th scope="col">Banner</th><th scope="col">Homepage position</th><th scope="col">Visibility</th><th scope="col">Actions</th>
+            </tr></thead>
+            <tbody role="rowgroup">{banners.map(banner => <tr role="row" key={banner._id}>
+              <td role="cell"><div className="flex items-center gap-3">
+                <BannerThumbnail banner={banner} />
+                <div className="min-w-0">
+                  <strong>{banner.title}</strong>
+                  <p className="text-sm text-[var(--admin-muted)]">{banner.mobileImage ? "Custom mobile image" : "Uses desktop image on mobile"}</p>
+                </div>
+              </div></td>
+              <td role="cell" data-label="Homepage position">{positions.get(banner._id) ?? "—"}</td>
+              <td role="cell" data-label="Visibility"><span className="admin-status" data-status={banner.isActive ? "live" : "draft"}>
+                {banner.isActive ? "Visible" : "Hidden"}
+              </span></td>
+              <td role="cell"><div className="admin-hero-actions">
+                <Dropdown.Root modal={false}>
+                  <Dropdown.Trigger type="button" className="admin-icon-button" aria-label={"More actions for " + banner.title} title="More actions">
+                    <MoreHorizontal size={20} aria-hidden="true" />
+                  </Dropdown.Trigger>
+                  <Dropdown.Portal>
+                    <Dropdown.Content className="admin-theme admin-menu" align="end" sideOffset={6}>
+                      <Dropdown.Item onSelect={() => window.requestAnimationFrame(() => handleEditClick(banner))}>
+                        Edit <Edit size={15} aria-hidden="true" />
+                      </Dropdown.Item>
+                      <Dropdown.Item onSelect={() => void handleTogglePublish(banner)}>
+                        {banner.isActive ? "Hide" : "Show"}
+                      </Dropdown.Item>
+                      <Dropdown.Item onSelect={() => window.requestAnimationFrame(() => handleDelete(banner._id))}>
+                        Delete <Trash2 size={15} aria-hidden="true" />
+                      </Dropdown.Item>
+                    </Dropdown.Content>
+                  </Dropdown.Portal>
+                </Dropdown.Root>
+                <button type="button" className="admin-icon-button" aria-label={"Preview " + banner.title} title="Preview banner" aria-haspopup="dialog"
+                  onClick={() => setPreview(banner)}><Eye size={19} aria-hidden="true" /></button>
+              </div></td>
+            </tr>)}</tbody>
+          </table> : <AdminEmptyState>No hero banners yet.</AdminEmptyState>}
+        </section>}
 
       {/* Edit/Save Modal */}
       {showModal && (
-        <div className="fixed inset-0 bg-slate-900/60 backdrop-blur-sm z-50 flex items-center justify-center p-4">
+        <AdminDialog title="Hero banner editor" onClose={() => setShowModal(false)} dirty={editorBaseline !== editorSnapshot || Boolean(selectedDesktop || selectedMobile || removeMobileImage)} busy={submitting} closeButton={false} className="admin-editor-dialog">
+          {closeEditor => (
           <div className="bg-white rounded-2xl shadow-xl w-full max-w-4xl border h-[90vh] flex flex-col justify-between overflow-hidden animate-in fade-in zoom-in-95 duration-200">
             {/* Modal Header */}
             <div className="px-6 py-4 bg-slate-50 border-b flex items-center justify-between flex-shrink-0">
@@ -437,7 +487,7 @@ export function HeroBanners() {
                 <p className="text-xs text-slate-400 font-medium">Configure slide headers, overlay settings, mobile banners, and dynamic CTA buttons</p>
               </div>
               <button
-                onClick={() => setShowModal(false)}
+                onClick={closeEditor}
                 className="text-slate-400 hover:text-slate-600 p-1.5 rounded-lg hover:bg-slate-100 transition"
               >
                 <X size={18} />
@@ -445,7 +495,7 @@ export function HeroBanners() {
             </div>
 
             {/* Modal Scroll Body */}
-            <form onSubmit={handleSave} className="flex-1 overflow-y-auto p-6 space-y-6">
+            <form id="hero-slide-form" onSubmit={handleSave} className="flex-1 overflow-y-auto p-6 space-y-6">
               {/* Row 1: Badge & Title */}
               <div className="grid grid-cols-1 md:grid-cols-3 gap-5">
                 <div>
@@ -491,97 +541,21 @@ export function HeroBanners() {
                 />
               </div>
 
-              {/* Image Upload Row (Desktop & Mobile) */}
-              <div className="grid grid-cols-1 md:grid-cols-2 gap-5 border-t border-slate-100 pt-5">
-                <div>
-                  <label className="block text-xs font-bold text-slate-700 uppercase tracking-wide mb-1.5">
-                    Desktop Hero Image <span className="text-red-500">*</span>
-                  </label>
-                  <div className="border-2 border-dashed border-slate-200 rounded-2xl p-4 text-center hover:bg-slate-50 transition relative group h-40 flex flex-col justify-center items-center">
-                    {desktopPreview ? (
-                      <>
-                        <img
-                          src={desktopPreview}
-                          alt="Desktop Preview"
-                          className="w-full h-full object-cover rounded-xl"
-                        />
-                        <div className="absolute inset-0 bg-black/40 opacity-0 group-hover:opacity-100 flex items-center justify-center rounded-xl transition">
-                          <label className="cursor-pointer bg-white text-slate-700 px-3 py-1.5 rounded-lg text-xs font-bold hover:bg-gray-100 shadow">
-                            Change Image
-                            <input
-                              type="file"
-                              accept="image/*"
-                              className="hidden"
-                              onChange={handleDesktopChange}
-                            />
-                          </label>
-                        </div>
-                      </>
-                    ) : (
-                      <label className="cursor-pointer flex flex-col items-center">
-                        <ImageIcon className="w-8 h-8 text-slate-300 mb-2" />
-                        <span className="text-xs font-semibold text-blue-600">Upload Desktop image</span>
-                        <input
-                          type="file"
-                          accept="image/*"
-                          className="hidden"
-                          onChange={handleDesktopChange}
-                        />
-                      </label>
-                    )}
-                  </div>
+              <section className="grid gap-3 sm:grid-cols-2" aria-label="Banner images">
+                <div className="space-y-2">
+                  <AdminFileDrop label="Desktop image" kind="image" value={selectedDesktop} onChange={selectDesktop} disabled={submitting} />
+                  <p className="text-sm text-[var(--admin-muted)]">Recommended 1920 ? 680 px. Keep important content near the centre.</p>
                 </div>
-
-                <div>
-                  <label className="block text-xs font-bold text-slate-700 uppercase tracking-wide mb-1.5">
-                    Mobile Hero Image (Optional)
-                  </label>
-                  <div className="border-2 border-dashed border-slate-200 rounded-2xl p-4 text-center hover:bg-slate-50 transition relative group h-40 flex flex-col justify-center items-center">
-                    {mobilePreview ? (
-                      <>
-                        <img
-                          src={mobilePreview}
-                          alt="Mobile Preview"
-                          className="w-full h-full object-cover rounded-xl"
-                        />
-                        <div className="absolute inset-0 bg-black/40 opacity-0 group-hover:opacity-100 flex items-center justify-center rounded-xl transition">
-                          <label className="cursor-pointer bg-white text-slate-700 px-3 py-1.5 rounded-lg text-xs font-bold hover:bg-gray-100 shadow">
-                            Change Image
-                            <input
-                              type="file"
-                              accept="image/*"
-                              className="hidden"
-                              onChange={handleMobileChange}
-                            />
-                          </label>
-                        </div>
-                        <button
-                          type="button"
-                          onClick={() => {
-                            setSelectedMobile(null);
-                            setMobilePreview("");
-                          }}
-                          className="absolute top-2 right-2 bg-red-650 text-white rounded-full p-1 shadow hover:bg-red-700 transition"
-                          title="Remove mobile image"
-                        >
-                          <X size={12} />
-                        </button>
-                      </>
-                    ) : (
-                      <label className="cursor-pointer flex flex-col items-center">
-                        <ImageIcon className="w-8 h-8 text-slate-300 mb-2" />
-                        <span className="text-xs font-semibold text-blue-600">Upload Mobile image (Falls back to Desktop)</span>
-                        <input
-                          type="file"
-                          accept="image/*"
-                          className="hidden"
-                          onChange={handleMobileChange}
-                        />
-                      </label>
-                    )}
-                  </div>
+                <div className="space-y-2">
+                  <AdminFileDrop label="Mobile image (optional)" kind="image" value={selectedMobile} onChange={selectMobile} disabled={submitting} />
+                  <p className="text-sm text-[var(--admin-muted)]">Recommended 1080 ? 1350 px. The desktop image is used when no mobile image is set.</p>
+                  {mobilePreview && <button type="button" className="admin-button admin-button-outline" onClick={() => {
+                    setSelectedMobile(null); setMobilePreview(""); setRemoveMobileImage(true);
+                  }}>Use desktop image on phones</button>}
                 </div>
-              </div>
+              </section>
+              <button type="button" className="admin-button admin-button-outline" aria-haspopup="dialog"
+                onClick={() => setPreview("editor")}><Eye size={16} aria-hidden="true" /> Preview banner</button>
 
               {/* Slider Settings (Overlay, text alignment, autoplay) */}
               <div className="grid grid-cols-1 md:grid-cols-3 gap-5 border-t border-slate-100 pt-5">
@@ -797,15 +771,15 @@ export function HeroBanners() {
               <div className="flex gap-3">
                 <button
                   type="button"
-                  onClick={() => setShowModal(false)}
+                  onClick={closeEditor}
                   className="px-4 py-2.5 bg-slate-100 hover:bg-slate-200 text-slate-700 rounded-xl transition text-sm font-semibold"
                   disabled={submitting}
                 >
                   Cancel
                 </button>
                 <button
-                  type="button"
-                  onClick={handleSave}
+                  type="submit"
+                  form="hero-slide-form"
                   className="px-5 py-2.5 bg-blue-600 hover:bg-blue-700 text-white rounded-xl transition text-sm font-semibold flex items-center gap-1.5 shadow-md shadow-blue-200"
                   disabled={submitting}
                 >
@@ -824,8 +798,16 @@ export function HeroBanners() {
               </div>
             </div>
           </div>
-        </div>
+          )}
+        </AdminDialog>
       )}
+      {preview && <BannerPreviewDialog
+        banner={preview === "editor" ? formData : preview}
+        desktop={preview === "editor" ? desktopPreview : preview.desktopImage}
+        mobile={preview === "editor" ? mobilePreview : preview.mobileImage}
+        draft={preview === "editor"}
+        onClose={() => setPreview(undefined)}
+      />}
     </div>
   );
 }

@@ -19,5 +19,5 @@ export const updateHeroBanner = (id: string, data: FormData) =>
 export const deleteHeroBanner = (id: string) =>
   API.delete(`/hero-banners/${id}`);
 
-export const reorderHeroBanners = (list: { _id: string; displayOrder: number }[]) =>
-  API.patch("/hero-banners/reorder", { list });
+export const reorderHeroBanners = (expected: { _id: string; order: number }[]) =>
+  API.patch("/hero-banners/reorder", { expected });

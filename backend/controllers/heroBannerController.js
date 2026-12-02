@@ -1,3 +1,4 @@
+const saveRecordOrder = require("./saveRecordOrder");
 const HeroBanner = require("../models/HeroBanner");
 const cloudinary = require("../config/cloudinary");
 
@@ -189,7 +190,7 @@ exports.updateHeroBanner = async (req, res) => {
     }
 
     let desktopImageUrl = banner.desktopImage;
-    let mobileImageUrl = banner.mobileImage;
+    let mobileImageUrl = req.body.removeMobileImage === "true" ? undefined : banner.mobileImage;
 
     if (req.files) {
       if (req.files.desktopImage && req.files.desktopImage[0]) {
@@ -275,6 +276,9 @@ exports.deleteHeroBanner = async (req, res) => {
 
 // Reorder Banners (Bulk Update)
 exports.reorderBanners = async (req, res) => {
+  if (req.body && Object.hasOwn(req.body, "expected")) {
+    return saveRecordOrder(HeroBanner, { records: req.body.expected, field: "displayOrder", tieOrder: -1, label: "banners" }, res);
+  }
   try {
     const { list } = req.body; // array of { _id, displayOrder }
 

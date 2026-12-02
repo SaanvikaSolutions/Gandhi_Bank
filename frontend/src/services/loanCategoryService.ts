@@ -15,5 +15,8 @@ export const createCategory = (data: any) =>
 export const updateCategory = (id: string, data: any) =>
   API.put(`/loan-categories/${id}`, data);
 
+export const reorderLoanCategories = (categories: { _id: string; order: number }[]) =>
+  API.patch("/loan-categories/order", { categories });
+
 export const deleteCategory = (id: string) =>
   API.delete(`/loan-categories/${id}`);

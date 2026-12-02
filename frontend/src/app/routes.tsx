@@ -97,7 +97,6 @@ import Login from "./pages/Login";
 import { AdminLayout } from "./components/admin/AdminLayout";
 
 // Admin Pages
-import { Dashboard } from "./pages/admin/Dashboard";
 import { AdminAuctions } from "./pages/admin/Auctions";
 import { Contacts } from "./pages/admin/Contacts";
 import { AdminCareers } from "./pages/admin/Careers";
@@ -146,7 +145,7 @@ export const router = createBrowserRouter([
     children: [
       {
         path: "dashboard",
-        Component: Dashboard,
+        lazy: async () => ({ Component: (await import("./pages/admin/Dashboard")).Dashboard }),
       },
       {
         path: "auctions",

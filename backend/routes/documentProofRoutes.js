@@ -80,6 +80,15 @@ router.get("/admin", adminAuth, async (req, res) => {
   });
 });
 
+router.get("/admin/summary", adminAuth, async (req, res) => {
+  const groups = await DocumentProof.aggregate([
+    { $match: { status: "pending", category: { $in: categories } } },
+    { $group: { _id: "$category", count: { $sum: 1 } } },
+    { $sort: { _id: 1 } },
+  ]);
+  res.json({ data: groups.map(({ _id, count }) => ({ category: _id, count })) });
+});
+
 router.post("/admin", adminAuth, pdfUpload, async (req, res) => {
   const { category, subjectId, issueDate, previousId, publicFile } = req.body;
   const title = typeof req.body.title === "string" ? req.body.title.trim() : "";
@@ -147,6 +156,25 @@ router.get("/admin/:id/transaction", adminAuth, async (req, res) => {
     return error(res, 503, "The configured blockchain network could not be reached. Check the RPC settings before publishing.");
   }
   res.json({ chainId: config.chainId, publisher: config.publisher, input: proofData(document) });
+});
+
+router.get("/admin/:id/progress", adminAuth, async (req, res) => {
+  res.set("Cache-Control", "no-store");
+  const document = await DocumentProof.findById(req.params.id).lean();
+  if (!document) return error(res, 404, "Document version not found.");
+  if (document.status !== "pending") return res.json({ stage: document.status });
+  const config = ledgerConfig();
+  if (!config || config.chainId !== document.chainId || !document.publisher) {
+    return error(res, 503, "The document's blockchain network is unavailable.");
+  }
+  try {
+    const proof = await inspectProof(config, document, document.transactionHash, document.publisher);
+    if (proof.status === "missing") return res.json({ stage: "submitted" });
+    if (proof.status === "pending") return res.json({ stage: proof.phase });
+    return res.json({ stage: proof.status === "confirmed" ? "ready" : "review" });
+  } catch {
+    return error(res, 503, "The blockchain service is unavailable. Try checking the transaction again.");
+  }
 });
 
 async function updateProof(req, res, attach) {

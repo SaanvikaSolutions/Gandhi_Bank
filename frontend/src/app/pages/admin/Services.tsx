@@ -1,4 +1,10 @@
-import { useEffect, useState } from "react";
+import { useAdminFilterParams, useAdminFilterValue } from "../../components/admin/AdminFilterState";
+import * as Dropdown from "@radix-ui/react-dropdown-menu";
+import { Link } from "react-router-dom";
+import { AdminDialog, AdminEmptyState, AdminLoading, AdminPageHeader, useAdminConfirm } from "../../components/admin/AdminPrimitives";
+import { AdminSearchPreview } from "../../components/admin/AdminEditorTools";
+import { GripVertical } from "lucide-react";
+import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { getCategories } from "../../../services/serviceCategoryService";
 import {
   getServicePages,
@@ -21,9 +27,9 @@ import {
   Layers,
   HelpCircle,
   Megaphone,
-  Search,
+  MoreHorizontal,
 } from "lucide-react";
-import toast, { Toaster } from "react-hot-toast";
+import { toast } from "sonner";
 
 interface FAQ {
   question: string;
@@ -34,6 +40,7 @@ interface ServiceCategory {
   _id: string;
   name: string;
   slug: string;
+  isActive: boolean;
 }
 
 interface ServicePage {
@@ -69,15 +76,26 @@ interface ServicePage {
 }
 
 export function Services() {
+  const confirmAction = useAdminConfirm();
   const [pages, setPages] = useState<ServicePage[]>([]);
   const [categories, setCategories] = useState<ServiceCategory[]>([]);
-  const [loading, setLoading] = useState(false);
+  const [loading, setLoading] = useState(true);
+  const [loadFailed, setLoadFailed] = useState(false);
   const [submitting, setSubmitting] = useState(false);
   const [showModal, setShowModal] = useState(false);
   const [isEditing, setIsEditing] = useState(false);
   const [selectedId, setSelectedId] = useState("");
   const [activeTab, setActiveTab] = useState("general");
-  const [searchQuery, setSearchQuery] = useState("");
+  const [searchQuery, setSearchQuery] = useAdminFilterValue<string>("product-search", "");
+  const [params, setParams] = useAdminFilterParams();
+  const categoryFilter = params.get("category") ?? "";
+  const setCategoryFilter = (id: string) => {
+    const next = new URLSearchParams(params);
+    if (id) next.set("category", id);
+    else next.delete("category");
+    setParams(next, { replace: true });
+  };
+  const [statusFilter, setStatusFilter] = useAdminFilterValue<string>("product-status", "", ["", "published", "draft"]);
 
   // File Upload State
   const [selectedFile, setSelectedFile] = useState<File | null>(null);
@@ -117,6 +135,7 @@ export function Services() {
 
   const fetchData = async () => {
     setLoading(true);
+    setLoadFailed(false);
     try {
       const [categoriesRes, pagesRes] = await Promise.all([
         getCategories(true),
@@ -126,7 +145,7 @@ export function Services() {
       setPages(pagesRes.data.data || []);
     } catch (error) {
       console.error("Error loading services data:", error);
-      toast.error("Failed to load records from database");
+      setLoadFailed(true);
     } finally {
       setLoading(false);
     }
@@ -161,23 +180,13 @@ export function Services() {
     });
   };
 
-  const moveListItem = (type: "features" | "requirements", index: number, direction: "up" | "down") => {
+  const moveListItem = (type: "features" | "requirements", index: number, next: number) => {
+    if (index === next || next < 0 || next >= formData[type].length) return;
     const list = [...formData[type]];
-    if (direction === "up" && index > 0) {
-      const temp = list[index];
-      list[index] = list[index - 1];
-      list[index - 1] = temp;
-    } else if (direction === "down" && index < list.length - 1) {
-      const temp = list[index];
-      list[index] = list[index + 1];
-      list[index + 1] = temp;
-    }
-    setFormData({
-      ...formData,
-      [type]: list,
-    });
+    const [entry] = list.splice(index, 1);
+    list.splice(next, 0, entry);
+    setFormData({ ...formData, [type]: list });
   };
-
   // FAQ management
   const addFAQ = () => {
     setFormData({
@@ -203,15 +212,15 @@ export function Services() {
     setIsEditing(true);
     setSelectedId(page._id);
     setSelectedFile(null);
-    setPreviewUrl(page.hero.image || "");
+    setPreviewUrl(page.hero?.image || "");
 
-    const catId = typeof page.categoryId === "object" ? page.categoryId._id : page.categoryId;
+    const catId = (typeof page.categoryId === "object" ? page.categoryId?._id : page.categoryId) || "";
 
     setFormData({
       categoryId: catId,
       title: page.title,
-      heroHeading: page.hero.heading,
-      heroDescription: page.hero.description,
+      heroHeading: page.hero?.heading || "",
+      heroDescription: page.hero?.description || "",
       description: page.description,
       isActive: page.isActive,
       features: page.features || [],
@@ -246,30 +255,29 @@ export function Services() {
     }
   };
 
-  const handleDelete = async (id: string) => {
-    if (!window.confirm("Are you sure you want to delete this Service Page? This action cannot be undone.")) return;
-
-    try {
+  const handleDelete = (id: string) => {
+    confirmAction({ name: pages.find(record => record._id === id)?.title || "service page", action: async () => {
       await deleteServicePage(id);
       toast.success("Service page deleted successfully");
       fetchData();
-    } catch (error) {
-      console.error("Error deleting service page:", error);
-      toast.error("Failed to delete service page");
-    }
+    }});
   };
 
   const handleSave = async (e: React.FormEvent) => {
     e.preventDefault();
+    if (submitting) return;
     if (!formData.categoryId) {
+      setActiveTab("general");
       toast.error("Please select a category");
       return;
     }
-    if (!formData.title) {
+    if (!formData.title.trim()) {
+      setActiveTab("general");
       toast.error("Title is required");
       return;
     }
     if (!isEditing && !selectedFile) {
+      setActiveTab("general");
       toast.error("Hero banner image is required");
       return;
     }
@@ -337,32 +345,35 @@ export function Services() {
     }
   };
 
-  const filteredPages = pages.filter((page) => {
-    const term = searchQuery.toLowerCase();
-    const categoryName = typeof page.categoryId === "object" ? page.categoryId.name : "";
-    return (
-      page.title.toLowerCase().includes(term) ||
-      categoryName.toLowerCase().includes(term) ||
-      page.slug.toLowerCase().includes(term)
-    );
+  const [editorBaseline, setEditorBaseline] = useState("");
+  const dragItem = useRef<{ list: "features" | "requirements"; index: number } | null>(null);
+  const [dropTarget, setDropTarget] = useState("");
+  const editorSnapshot = JSON.stringify([formData, newFeat, newReq]);
+  useLayoutEffect(() => {
+    if (showModal) setEditorBaseline(editorSnapshot);
+  }, [showModal]);
+
+  const categoryById = new Map(categories.map(category => [category._id, category]));
+  const categoryFor = (page: ServicePage) => categoryById.get(
+    typeof page.categoryId === "object" ? page.categoryId?._id : page.categoryId,
+  );
+  const term = searchQuery.trim().toLowerCase();
+  const hasFilters = Boolean(term || categoryFilter || statusFilter);
+  const clearFilters = () => {
+    setSearchQuery("");
+    setCategoryFilter("");
+    setStatusFilter("");
+  };
+  const filteredPages = pages.filter(page => {
+    const category = categoryFor(page);
+    return (!categoryFilter || category?._id === categoryFilter)
+      && (!statusFilter || page.isActive === (statusFilter === "published"))
+      && [page.title, page.slug, category?.name].some(value => value?.toLowerCase().includes(term));
   });
 
   return (
-    <div className="p-6 max-w-7xl mx-auto">
-      <Toaster position="top-right" />
-
-      {/* Header */}
-      <div className="flex flex-col md:flex-row md:items-center md:justify-between gap-4 mb-8">
-        <div>
-          <h1 className="text-3xl font-bold text-slate-800 flex items-center gap-2">
-            <FileText className="text-blue-600" />
-            Service Pages Management
-          </h1>
-          <p className="text-slate-500 mt-1">
-            Create and edit dynamic layout pages for your accounts, deposits, and banking channel offers
-          </p>
-        </div>
-
+    <div className="admin-page">
+      <AdminPageHeader title="Service Management" description={<p>Manage public banking service pages and their publishing status.</p>} actions={
         <button
           onClick={() => {
             setIsEditing(false);
@@ -391,113 +402,74 @@ export function Services() {
             setActiveTab("general");
             setShowModal(true);
           }}
-          className="flex items-center gap-2 bg-blue-600 hover:bg-blue-700 text-white px-5 py-3 rounded-xl transition shadow-md shadow-blue-200 hover:shadow-lg"
+          className="admin-button admin-button-primary"
         >
           <Plus size={18} />
-          Create Service Page
+          Create service page
         </button>
-      </div>
+      } />
 
-      {/* Search and Filters */}
-      <div className="mb-6 flex gap-4">
-        <div className="relative flex-1">
-          <Search className="absolute left-3 top-3.5 text-slate-400 w-5 h-5" />
-          <input
-            type="text"
-            placeholder="Search service pages by title, category..."
-            className="w-full pl-10 pr-4 py-3 bg-white border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-blue-500/20 focus:border-blue-500 transition shadow-sm text-sm"
-            value={searchQuery}
-            onChange={(e) => setSearchQuery(e.target.value)}
-          />
+      <section className="admin-surface" aria-label="Service pages">
+        <div className="admin-product-filters">
+          <label>Search services<input className="admin-control" type="search" value={searchQuery} onChange={event => setSearchQuery(event.target.value)} /></label>
+          <label>Category<select className="admin-control" value={categoryFilter} onChange={event => setCategoryFilter(event.target.value)}>
+            <option value="">All categories</option>
+            {categoryFilter && !categoryById.has(categoryFilter) && <option value={categoryFilter}>Selected category</option>}
+            {categories.map(category => <option key={category._id} value={category._id}>{category.name}</option>)}
+          </select></label>
+          <label>Status<select className="admin-control" value={statusFilter} onChange={event => setStatusFilter(event.target.value)}>
+            <option value="">All statuses</option><option value="published">Published</option><option value="draft">Draft</option>
+          </select></label>
+          {hasFilters && <button type="button" className="admin-button admin-button-outline" onClick={clearFilters}>Clear filters</button>}
         </div>
-      </div>
-
-      {/* Services List Grid */}
-      {loading ? (
-        <div className="p-12 text-center text-slate-500 bg-white border rounded-2xl shadow-sm">
-          <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-blue-600 mx-auto mb-4"></div>
-          Loading service pages...
-        </div>
-      ) : filteredPages.length > 0 ? (
-        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
-          {filteredPages.map((page) => {
-            const categoryName = typeof page.categoryId === "object" ? page.categoryId.name : "Uncategorized";
-            return (
-              <div
-                key={page._id}
-                className="bg-white rounded-2xl border border-slate-100 shadow-sm overflow-hidden flex flex-col justify-between hover:shadow-md transition duration-300"
-              >
-                <div>
-                  <div className="relative h-44 bg-slate-900 overflow-hidden">
-                    <img
-                      src={page.hero.image}
-                      alt={page.title}
-                      className="w-full h-full object-cover opacity-85"
-                    />
-                    <div className="absolute top-3 left-3 bg-[#0A2342]/85 text-[#C9A24B] px-3 py-1 rounded-full text-xs font-semibold uppercase tracking-wider backdrop-blur-sm border border-[#C9A24B]/30">
-                      {categoryName}
+        {loading ? <AdminLoading label="Loading service pages" /> : loadFailed ? <div className="admin-dashboard-unavailable" role="alert">
+          <span>Service pages couldn’t load.</span><button type="button" className="admin-button admin-button-outline" onClick={() => void fetchData()}>Retry</button>
+        </div> : <>
+          <p role="status" className="px-4 py-2 text-sm text-[var(--admin-muted)]">{filteredPages.length} of {pages.length} service pages</p>
+          {filteredPages.length === 0 ? <AdminEmptyState>{hasFilters ? "No service pages match your filters." : "No service pages yet."}</AdminEmptyState> :
+            <table role="table" className="admin-table-cards admin-data-table admin-products-table w-full text-left">
+              <thead role="rowgroup"><tr role="row">
+                <th scope="col">Service page</th><th scope="col">Category</th><th scope="col">Status</th><th scope="col">Actions</th>
+              </tr></thead>
+              <tbody role="rowgroup">{filteredPages.map(page => {
+                const category = categoryFor(page);
+                const publicUrl = page.isActive && category?.isActive ? "/services/" + encodeURIComponent(category.slug) + "/" + encodeURIComponent(page.slug) : "";
+                const status = <span className="admin-status" data-status={page.isActive ? "live" : "draft"}>{page.isActive ? "Published" : "Draft"}</span>;
+                const hiddenByCategory = page.isActive && category?.isActive === false;
+                return <tr key={page._id} role="row">
+                  <td role="cell" className="admin-product-name"><strong>{page.title}</strong><span className="admin-product-mobile">{status}</span></td>
+                  <td role="cell" className="admin-product-desktop">{category?.name || "Uncategorized"}</td>
+                  <td role="cell" className="admin-product-desktop">{status}{hiddenByCategory && <small className="block text-[var(--admin-muted)]">Category inactive</small>}</td>
+                  <td role="cell">
+                    <div className="admin-header-actions">
+                      <button type="button" className="admin-button admin-button-outline" aria-label={"Edit " + page.title} onClick={() => handleEditClick(page)}><Edit size={15} aria-hidden="true" /> Edit</button>
+                      <Dropdown.Root modal={false}>
+                        <Dropdown.Trigger className="admin-button admin-button-outline" aria-label={"More actions for " + page.title}><MoreHorizontal size={18} aria-hidden="true" /></Dropdown.Trigger>
+                        <Dropdown.Portal>
+                          <Dropdown.Content className="admin-theme admin-menu" align="end" sideOffset={6}>
+                            {publicUrl && <Dropdown.Item asChild><Link to={publicUrl}>View public page</Link></Dropdown.Item>}
+                            <Dropdown.Item onSelect={() => void handleTogglePublish(page)}>{page.isActive ? "Unpublish" : "Publish"}</Dropdown.Item>
+                            <Dropdown.Item onSelect={() => window.requestAnimationFrame(() => handleDelete(page._id))}>Delete service page</Dropdown.Item>
+                          </Dropdown.Content>
+                        </Dropdown.Portal>
+                      </Dropdown.Root>
                     </div>
-                    <div className="absolute bottom-3 left-3 text-white">
-                      <h3 className="text-lg font-bold truncate max-w-[250px] drop-shadow-md">{page.title}</h3>
-                      <p className="text-xs opacity-75 font-mono truncate max-w-[250px]">{page.slug}</p>
-                    </div>
-                  </div>
-
-                  <div className="p-5 space-y-3">
-                    <p className="text-xs text-slate-500 line-clamp-2">{page.hero.description}</p>
-                    <div className="flex gap-4 text-xs text-slate-400">
-                      <div>Faqs: <strong>{page.faqs?.length || 0}</strong></div>
-                      <div>Features: <strong>{page.features?.length || 0}</strong></div>
-                      <div>Requirements: <strong>{page.requirements?.length || 0}</strong></div>
-                    </div>
-                  </div>
-                </div>
-
-                <div className="p-5 pt-0 border-t border-slate-50 bg-slate-50/50 flex items-center justify-between">
-                  <button
-                    onClick={() => handleTogglePublish(page)}
-                    className={`inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-semibold border transition ${
-                      page.isActive
-                        ? "bg-emerald-50 border-emerald-200 text-emerald-700 hover:bg-emerald-100"
-                        : "bg-rose-50 border-rose-200 text-rose-700 hover:bg-rose-100"
-                    }`}
-                  >
-                    <span className={`w-1.5 h-1.5 rounded-full ${page.isActive ? "bg-emerald-500" : "bg-rose-500"}`}></span>
-                    {page.isActive ? "Published" : "Draft"}
-                  </button>
-
-                  <div className="flex gap-1.5">
-                    <button
-                      onClick={() => handleEditClick(page)}
-                      className="p-2 text-slate-600 hover:text-blue-600 hover:bg-blue-50 rounded-lg transition"
-                      title="Edit"
-                    >
-                      <Edit size={16} />
-                    </button>
-                    <button
-                      onClick={() => handleDelete(page._id)}
-                      className="p-2 text-slate-600 hover:text-red-600 hover:bg-red-50 rounded-lg transition"
-                      title="Delete"
-                    >
-                      <Trash2 size={16} />
-                    </button>
-                  </div>
-                </div>
-              </div>
-            );
-          })}
-        </div>
-      ) : (
-        <div className="p-16 text-center text-slate-500 bg-white border border-dashed rounded-2xl shadow-sm">
-          <FileText className="w-16 h-16 text-slate-200 mx-auto mb-4" />
-          <h3 className="text-lg font-semibold text-slate-700 mb-1">No Service Pages Created</h3>
-          <p className="text-sm text-slate-400 mb-6">Create dynamic layouts for accounts and services to drive bank paths automatically.</p>
-        </div>
-      )}
+                    <details className="admin-product-mobile admin-product-details">
+                      <summary>Details</summary>
+                      <dl><div><dt>Category</dt><dd>{category?.name || "Uncategorized"}{category?.isActive === false && " (inactive)"}</dd></div></dl>
+                      {publicUrl && <Link to={publicUrl}>View public page</Link>}
+                    </details>
+                  </td>
+                </tr>;
+              })}</tbody>
+            </table>}
+        </>}
+      </section>
 
       {/* Save Modal Dialog */}
       {showModal && (
-        <div className="fixed inset-0 bg-slate-900/60 backdrop-blur-sm z-50 flex items-center justify-center p-4">
+        <AdminDialog title="Service page editor" onClose={() => setShowModal(false)} dirty={editorBaseline !== editorSnapshot || Boolean(selectedFile)} busy={submitting} closeButton={false} variant="sheet" className="admin-editor-dialog">
+          {closeEditor => (
           <div className="bg-white rounded-2xl shadow-xl w-full max-w-4xl border h-[90vh] flex flex-col justify-between overflow-hidden animate-in fade-in zoom-in-95 duration-200">
             {/* Modal Header */}
             <div className="px-6 py-4 bg-slate-50 border-b flex items-center justify-between flex-shrink-0">
@@ -508,7 +480,7 @@ export function Services() {
                 <p className="text-xs text-slate-400">Configure page headers, rich content descriptions, requirements, and CTA</p>
               </div>
               <button
-                onClick={() => setShowModal(false)}
+                onClick={closeEditor}
                 className="text-slate-400 hover:text-slate-600 p-1.5 rounded-lg hover:bg-slate-100 transition"
               >
                 <X size={18} />
@@ -516,7 +488,7 @@ export function Services() {
             </div>
 
             {/* Modal Tabs Row */}
-            <div className="bg-slate-100 border-b px-6 flex gap-1 overflow-x-auto flex-shrink-0">
+            <div className="admin-product-editor-tabs bg-slate-100 border-b px-6 flex gap-1 flex-shrink-0" role="group" aria-label="Service editor sections">
               {[
                 { id: "general", label: "General & Hero", icon: ImageIcon },
                 { id: "description", label: "Rich Content", icon: Info },
@@ -529,6 +501,7 @@ export function Services() {
                   <button
                     key={tab.id}
                     type="button"
+                    aria-pressed={activeTab === tab.id}
                     onClick={() => setActiveTab(tab.id)}
                     className={`px-4 py-3 text-xs font-semibold flex items-center gap-2 border-b-2 transition-all outline-none ${
                       activeTab === tab.id
@@ -544,7 +517,7 @@ export function Services() {
             </div>
 
             {/* Modal Content Scroll Body */}
-            <form onSubmit={handleSave} className="flex-1 overflow-y-auto p-6 space-y-6">
+            <form id="service-page-form" onSubmit={handleSave} className="flex-1 overflow-y-auto p-6 space-y-6">
               {/* TAB 1: GENERAL & HERO */}
               {activeTab === "general" && (
                 <div className="space-y-6">
@@ -747,12 +720,34 @@ export function Services() {
                         {items.length > 0 ? (
                           <div className="bg-white border rounded-xl overflow-hidden divide-y text-sm">
                             {items.map((item, index) => (
-                              <div key={index} className="px-4 py-2 flex items-center justify-between gap-3 group hover:bg-slate-50/50">
+                              <div key={index} className="admin-drag-target px-4 py-2 flex items-center justify-between gap-3 group hover:bg-slate-50/50"
+                                data-drag-target={dropTarget === listKey + index}
+                                onDragOver={event => {
+                                  if (dragItem.current?.list !== listKey) return;
+                                  event.preventDefault();
+                                  setDropTarget(listKey + index);
+                                }}
+                                onDragLeave={event => { if (!event.currentTarget.contains(event.relatedTarget as Node)) setDropTarget(""); }}
+                                onDrop={event => {
+                                  event.preventDefault();
+                                  if (dragItem.current?.list === listKey) moveListItem(listKey, dragItem.current.index, index);
+                                  dragItem.current = null;
+                                  setDropTarget("");
+                                }}>
+                                <span className="admin-drag-handle" draggable aria-hidden="true" title="Drag to reorder"
+                                  onDragStart={event => {
+                                    dragItem.current = { list: listKey, index };
+                                    event.dataTransfer.setData("text/plain", String(index));
+                                    event.dataTransfer.effectAllowed = "move";
+                                  }}
+                                  onDragEnd={() => { dragItem.current = null; setDropTarget(""); }}>
+                                  <GripVertical size={16} />
+                                </span>
                                 <span className="text-slate-700 truncate">{item}</span>
                                 <div className="flex items-center gap-1.5 flex-shrink-0">
                                   <button
                                     type="button"
-                                    onClick={() => moveListItem(listKey, index, "up")}
+                                    onClick={() => moveListItem(listKey, index, index - 1)}
                                     disabled={index === 0}
                                     className="p-1 text-slate-400 hover:text-slate-600 disabled:opacity-30 rounded hover:bg-slate-100"
                                   >
@@ -760,7 +755,7 @@ export function Services() {
                                   </button>
                                   <button
                                     type="button"
-                                    onClick={() => moveListItem(listKey, index, "down")}
+                                    onClick={() => moveListItem(listKey, index, index + 1)}
                                     disabled={index === items.length - 1}
                                     className="p-1 text-slate-400 hover:text-slate-600 disabled:opacity-30 rounded hover:bg-slate-100"
                                   >
@@ -916,6 +911,8 @@ export function Services() {
               {/* TAB 5: SEO CONFIG */}
               {activeTab === "seo" && (
                 <div className="space-y-6">
+                  <AdminSearchPreview title={formData.metaTitle || formData.title} description={formData.metaDescription}
+                    url={formData.canonicalUrl || (window.location.origin + "/services/" + (categories.find(category => category._id === formData.categoryId)?.slug || "category") + "/" + (formData.seoSlug || formData.title.toLowerCase().trim().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "") || "page"))} />
                   <div className="bg-blue-50 border border-blue-100 p-4 rounded-2xl flex items-start gap-3">
                     <Info className="text-blue-500 flex-shrink-0 mt-0.5" size={18} />
                     <div className="text-xs text-blue-800 leading-relaxed">
@@ -1003,15 +1000,15 @@ export function Services() {
               <div className="flex gap-3">
                 <button
                   type="button"
-                  onClick={() => setShowModal(false)}
+                  onClick={closeEditor}
                   className="px-4 py-2.5 bg-slate-100 hover:bg-slate-200 text-slate-700 rounded-xl transition text-sm font-semibold"
                   disabled={submitting}
                 >
                   Cancel
                 </button>
                 <button
-                  type="button"
-                  onClick={handleSave}
+                  type="submit"
+                  form="service-page-form"
                   className="px-5 py-2.5 bg-blue-600 hover:bg-blue-700 text-white rounded-xl transition text-sm font-semibold flex items-center gap-1.5 shadow-md shadow-blue-200"
                   disabled={submitting}
                 >
@@ -1030,7 +1027,8 @@ export function Services() {
               </div>
             </div>
           </div>
-        </div>
+          )}
+        </AdminDialog>
       )}
     </div>
   );

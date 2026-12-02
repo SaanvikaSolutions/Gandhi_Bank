@@ -17,3 +17,6 @@ export const updateCategory = (id: string, data: any) =>
 
 export const deleteCategory = (id: string) =>
   API.delete(`/service-categories/${id}`);
+
+export const reorderServiceCategories = (categories: { _id: string; order: number }[]) =>
+  API.patch("/service-categories/order", { categories });

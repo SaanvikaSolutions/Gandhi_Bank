@@ -19,6 +19,15 @@ export interface ContactSettings {
   youtubeEnabled?: boolean;
 }
 
+export function getPublicContactDetails(settings: Pick<ContactSettings, "officeAddress" | "phone1" | "phone2" | "email" | "workingHours">) {
+  return {
+    address: settings.officeAddress || "Museum Road, Governorpet, Vijayawada - 520002",
+    phones: [settings.phone1 || "0866-2433379", settings.phone1 ? settings.phone2 : "0866-2436365"].filter(Boolean),
+    email: settings.email || "info@gandhibank.com",
+    hours: settings.workingHours,
+  };
+}
+
 // GET
 export const getContactSettings = () => {
   return api.get("/contact-settings");

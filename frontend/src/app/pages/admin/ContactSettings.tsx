@@ -1,553 +1,227 @@
-import { useEffect, useState } from "react";
+import { Eye, Facebook, Instagram, Linkedin, MapPin, Save, Twitter, Youtube } from "lucide-react";
+import { useEffect, useState, type FormEvent } from "react";
+import { Link } from "react-router-dom";
+import { toast } from "sonner";
+import { AdminDialog, AdminLoading, AdminPageHeader } from "../../components/admin/AdminPrimitives";
 import {
-    MapPin,
-    Phone,
-    Mail,
-    Clock,
-    Map,
-    Save,
-    Facebook,
-    Instagram,
-    Twitter,
-    Linkedin,
-    Youtube,
-} from "lucide-react";
-import {
-    getContactSettings,
-    updateContactSettings,
+  getContactSettings, getPublicContactDetails, updateContactSettings, type ContactSettings as ContactData,
 } from "../../../services/contactSettingsService";
 
-export function ContactSettings() {
-    const [loading, setLoading] = useState(false);
-    const [settingsId, setSettingsId] = useState("");
+const platforms = [
+  { label: "Facebook", link: "facebookLink", enabled: "facebookEnabled", Icon: Facebook },
+  { label: "Instagram", link: "instagramLink", enabled: "instagramEnabled", Icon: Instagram },
+  { label: "X (Twitter)", link: "twitterLink", enabled: "twitterEnabled", Icon: Twitter },
+  { label: "LinkedIn", link: "linkedinLink", enabled: "linkedinEnabled", Icon: Linkedin },
+  { label: "YouTube", link: "youtubeLink", enabled: "youtubeEnabled", Icon: Youtube },
+] as const;
 
-    const [formData, setFormData] = useState({
-        officeAddress: "",
-        phone1: "",
-        phone2: "",
-        email: "",
-        workingHours: "",
-        googleMapEmbed: "",
-        facebookLink: "",
-        facebookEnabled: true,
-        instagramLink: "",
-        instagramEnabled: true,
-        twitterLink: "",
-        twitterEnabled: true,
-        linkedinLink: "",
-        linkedinEnabled: true,
-        youtubeLink: "",
-        youtubeEnabled: true,
-    });
+const contactFields = [
+  { label: "Primary phone", name: "phone1", type: "tel" },
+  { label: "Secondary phone", name: "phone2", type: "tel" },
+  { label: "Email", name: "email", type: "email" },
+] as const;
+type Fields = Required<ContactData>;
 
-    const fetchContactSettings = async () => {
-        try {
-            const res = await getContactSettings();
-
-            if (res.data.success) {
-                const data = res.data.data;
-
-                setSettingsId(data._id);
-
-                setFormData({
-                    officeAddress: data.officeAddress || "",
-                    phone1: data.phone1 || "",
-                    phone2: data.phone2 || "",
-                    email: data.email || "",
-                    workingHours: data.workingHours || "",
-                    googleMapEmbed: data.googleMapEmbed || "",
-                    facebookLink: data.facebookLink || "",
-                    facebookEnabled: data.facebookEnabled !== undefined ? data.facebookEnabled : true,
-                    instagramLink: data.instagramLink || "",
-                    instagramEnabled: data.instagramEnabled !== undefined ? data.instagramEnabled : true,
-                    twitterLink: data.twitterLink || "",
-                    twitterEnabled: data.twitterEnabled !== undefined ? data.twitterEnabled : true,
-                    linkedinLink: data.linkedinLink || "",
-                    linkedinEnabled: data.linkedinEnabled !== undefined ? data.linkedinEnabled : true,
-                    youtubeLink: data.youtubeLink || "",
-                    youtubeEnabled: data.youtubeEnabled !== undefined ? data.youtubeEnabled : true,
-                });
-            }
-        } catch (err) {
-            console.error(err);
-        }
-    };
-
-    useEffect(() => {
-        fetchContactSettings();
-    }, []);
-
-    const handleSave = async () => {
-  try {
-    setLoading(true);
-
-    await updateContactSettings(formData);
-
-    alert("Contact settings updated successfully.");
-
-    fetchContactSettings();
-  } catch (err) {
-    console.error(err);
-    alert("Failed to update contact settings.");
-  } finally {
-    setLoading(false);
+function fieldsFrom(data: ContactData): Fields {
+  const fields: Fields = {
+    officeAddress: data.officeAddress ?? "", phone1: data.phone1 ?? "", phone2: data.phone2 ?? "",
+    email: data.email ?? "", workingHours: data.workingHours ?? "", googleMapEmbed: data.googleMapEmbed ?? "",
+    facebookLink: "", facebookEnabled: false, instagramLink: "", instagramEnabled: false,
+    twitterLink: "", twitterEnabled: false, linkedinLink: "", linkedinEnabled: false, youtubeLink: "", youtubeEnabled: false,
+  };
+  for (const { link, enabled } of platforms) {
+    fields[link] = data[link] ?? "";
+    fields[enabled] = Boolean(fields[link].trim()) && data[enabled] !== false;
   }
-};
+  return fields;
+}
 
-    return (
-        <div className="p-6">
+function webUrl(value: string) {
+  const source = value.trim();
+  if (!/^https?:\/\//i.test(source)) return undefined;
+  try {
+    const url = new URL(source);
+    return ["https:", "http:"].includes(url.protocol) && !url.username && !url.password ? url : undefined;
+  } catch {
+    return undefined;
+  }
+}
 
-            {/* Header */}
-            <div className="mb-8">
-                <h1 className="text-3xl font-bold text-slate-800">
-                    Contact Settings
-                </h1>
+function mapSource(value: string) {
+  const text = value.trim();
+  const source = /^<iframe\b/i.test(text) ? text.match(/\bsrc\s*=\s*(["'])(.*?)\1/is)?.[2] : text.split('"')[0];
+  const url = webUrl(source?.replace(/&amp;/gi, "&") ?? "");
+  if (url?.protocol !== "https:") return undefined;
+  if (!["google.com", "www.google.com", "maps.google.com", "google.co.in", "www.google.co.in", "maps.google.co.in"].includes(url.host)) return undefined;
+  if (/^\/maps\/embed(?:\/|$)/.test(url.pathname) || (/^\/maps\/?$/.test(url.pathname) && url.searchParams.get("output") === "embed")) {
+    return url.href;
+  }
+}
 
-                <p className="text-slate-500 mt-1">
-                    Manage contact information displayed on the website.
-                </p>
-            </div>
+function MapPreview({ src }: { src?: string }) {
+  const [open, setOpen] = useState(false);
+  if (!src) return null;
+  return <div className="grid gap-3">
+    <button type="button" className="admin-button admin-button-outline justify-self-start" aria-expanded={open}
+      onClick={() => setOpen(value => !value)}><MapPin size={16} aria-hidden="true" /> {open ? "Hide map preview" : "Preview map"}</button>
+    {open && <iframe src={src} title="Office location map preview" className="admin-contact-map"
+      referrerPolicy="strict-origin-when-cross-origin" allowFullScreen />}
+  </div>;
+}
 
-            <div className="grid lg:grid-cols-2 gap-8">
+function ContactPreview({ values, dirty, close }: { values: Fields; dirty: boolean; close: () => void }) {
+  const { address, phones, email, hours } = getPublicContactDetails(values);
+  const links = platforms.flatMap(({ enabled, link, label, Icon }) => {
+    const url = values[enabled] ? webUrl(values[link]) : undefined;
+    return url ? [{ label, Icon, href: url.href }] : [];
+  });
+  const map = mapSource(values.googleMapEmbed);
 
-                {/* Left Column Stack */}
-                <div className="space-y-8">
+  return <AdminDialog title="Contact page preview" onClose={close} className="admin-contact-preview">
+    <div className="grid gap-4 p-4 sm:p-6">
+      <header className="pr-12">
+        <h2 className="text-lg font-bold">Contact page preview</h2>
+        {dirty && <p className="mt-1 text-sm text-[var(--admin-muted)]">Includes unsaved changes</p>}
+      </header>
+      <dl className="admin-contact-preview-details">
+        <div><dt>Office address</dt><dd>{address}</dd></div>
+        <div><dt>Phone</dt><dd>{phones.map((phone, index) => <a key={index} className="admin-directory-link" href={"tel:" + phone.replace(/[^\d+]/g, "")}>{phone}</a>)}</dd></div>
+        <div><dt>Email</dt><dd><a className="admin-directory-link" href={"mailto:" + email}>{email}</a></dd></div>
+        {hours && <div><dt>Working hours</dt><dd>{hours}</dd></div>}
+      </dl>
+      {map && <MapPreview src={map} />}
+      {links.length > 0 && <section className="grid gap-2" aria-label="Website footer social links">
+        <h3 className="text-sm font-semibold">Website footer social links</h3>
+        <div className="admin-header-actions">{links.map(({ label, Icon, href }) => <a key={label} className="admin-button admin-button-outline" href={href} target="_blank" rel="noopener noreferrer">
+          <Icon size={16} aria-hidden="true" /> {label}<span className="sr-only"> (opens in a new tab)</span>
+        </a>)}</div>
+      </section>}
+    </div>
+  </AdminDialog>;
+}
 
-                    {/* Contact Information Card */}
-                    <div className="bg-white rounded-2xl shadow-sm border">
+export function ContactSettings() {
+  const [saved, setSaved] = useState<Fields>();
+  const [values, setValues] = useState<Fields>();
+  const [saving, setSaving] = useState(false);
+  const [unavailable, setUnavailable] = useState(false);
+  const [showPreview, setShowPreview] = useState(false);
 
-                        <div className="border-b p-5">
-                            <h2 className="text-xl font-semibold">
-                                Contact Information
-                            </h2>
-                        </div>
+  async function load() {
+    setUnavailable(false);
+    try {
+      const { data } = await getContactSettings();
+      if (!data?.success || !data.data) throw new Error("Contact settings unavailable");
+      const fields = fieldsFrom(data.data);
+      setSaved(fields);
+      setValues(fields);
+    } catch {
+      setUnavailable(true);
+    }
+  }
 
-                        <div className="p-6 space-y-5">
+  useEffect(() => { void load(); }, []);
 
-                            {/* Address */}
-                            <div>
-                                <label className="flex items-center gap-2 mb-2 text-sm font-semibold">
-                                    <MapPin size={16} />
-                                    Office Address
-                                </label>
+  function edit<K extends keyof Fields>(key: K, value: Fields[K]) {
+    setValues(current => current && { ...current, [key]: value });
+  }
 
-                                <textarea
-                                    rows={3}
-                                    value={formData.officeAddress}
-                                    onChange={(e) =>
-                                        setFormData({
-                                            ...formData,
-                                            officeAddress: e.target.value,
-                                        })
-                                    }
-                                    className="w-full border rounded-xl px-4 py-3 outline-none focus:ring-2 focus:ring-blue-500"
-                                />
-                            </div>
+  if (!saved || !values) return <div className="admin-page">
+    <AdminPageHeader title="Contact Settings" />
+    {unavailable ? <div className="admin-surface admin-dashboard-unavailable" role="alert">
+      <span>Contact settings could not load.</span><button type="button" className="admin-button admin-button-outline" onClick={() => void load()}>Retry</button>
+    </div> : <AdminLoading label="Loading contact settings" />}
+  </div>;
 
-                            {/* Phone1 */}
-                            <div>
-                                <label className="flex items-center gap-2 mb-2 text-sm font-semibold">
-                                    <Phone size={16} />
-                                    Phone Number 1
-                                </label>
+  const draft = values;
+  const dirty = JSON.stringify(draft) !== JSON.stringify(saved);
+  const map = mapSource(draft.googleMapEmbed);
+  const invalidMap = Boolean(draft.googleMapEmbed.trim()) && !map;
+  const changedMap = draft.googleMapEmbed !== saved.googleMapEmbed;
+  const invalidSocials = platforms.filter(({ enabled, link }) => draft[enabled] && !webUrl(draft[link]));
+  const invalid = (changedMap && invalidMap) || invalidSocials.length > 0;
 
-                                <input
-                                    type="text"
-                                    value={formData.phone1}
-                                    onChange={(e) =>
-                                        setFormData({
-                                            ...formData,
-                                            phone1: e.target.value,
-                                        })
-                                    }
-                                    className="w-full border rounded-xl px-4 py-3 outline-none focus:ring-2 focus:ring-blue-500"
-                                />
-                            </div>
+  async function save(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    if (!dirty || saving || invalid) return;
+    const submitted = { ...draft };
+    if (changedMap) submitted.googleMapEmbed = map ?? "";
+    for (const { link } of platforms) submitted[link] = submitted[link].trim();
+    setSaving(true);
+    try {
+      const { data } = await updateContactSettings(submitted);
+      if (!data?.success) throw new Error("Contact settings could not save");
+      const committed = fieldsFrom(data.data ?? submitted);
+      setSaved(committed);
+      setValues(committed);
+      toast.success("Contact settings saved.");
+    } catch {
+      toast.error("Could not save contact settings.");
+    } finally {
+      setSaving(false);
+    }
+  }
 
-                            {/* Phone2 */}
-                            <div>
-                                <label className="flex items-center gap-2 mb-2 text-sm font-semibold">
-                                    <Phone size={16} />
-                                    Phone Number 2
-                                </label>
-
-                                <input
-                                    type="text"
-                                    value={formData.phone2}
-                                    onChange={(e) =>
-                                        setFormData({
-                                            ...formData,
-                                            phone2: e.target.value,
-                                        })
-                                    }
-                                    className="w-full border rounded-xl px-4 py-3 outline-none focus:ring-2 focus:ring-blue-500"
-                                />
-                            </div>
-
-                            {/* Email */}
-                            <div>
-                                <label className="flex items-center gap-2 mb-2 text-sm font-semibold">
-                                    <Mail size={16} />
-                                    Email Address
-                                </label>
-
-                                <input
-                                    type="email"
-                                    value={formData.email}
-                                    onChange={(e) =>
-                                        setFormData({
-                                            ...formData,
-                                            email: e.target.value,
-                                        })
-                                    }
-                                    className="w-full border rounded-xl px-4 py-3 outline-none focus:ring-2 focus:ring-blue-500"
-                                />
-                            </div>
-
-                            {/* Working Hours */}
-                            <div>
-                                <label className="flex items-center gap-2 mb-2 text-sm font-semibold">
-                                    <Clock size={16} />
-                                    Working Hours
-                                </label>
-
-                                <input
-                                    type="text"
-                                    value={formData.workingHours}
-                                    onChange={(e) =>
-                                        setFormData({
-                                            ...formData,
-                                            workingHours: e.target.value,
-                                        })
-                                    }
-                                    className="w-full border rounded-xl px-4 py-3 outline-none focus:ring-2 focus:ring-blue-500"
-                                />
-                            </div>
-
-                            {/* Map */}
-                            <div>
-                                <label className="flex items-center gap-2 mb-2 text-sm font-semibold">
-                                    <Map size={16} />
-                                    Google Map Embed URL
-                                </label>
-
-                                <textarea
-                                    rows={4}
-                                    value={formData.googleMapEmbed}
-                                    onChange={(e) =>
-                                        setFormData({
-                                            ...formData,
-                                            googleMapEmbed: e.target.value,
-                                        })
-                                    }
-                                    placeholder="Paste Google Maps Embed URL"
-                                    className="w-full border rounded-xl px-4 py-3 outline-none focus:ring-2 focus:ring-blue-500"
-                                />
-                            </div>
-
-                            <button
-                                onClick={handleSave}
-                                disabled={loading}
-                                className="flex items-center justify-center gap-2 w-full bg-blue-600 hover:bg-blue-700 text-white rounded-xl py-3 transition"
-                            >
-                                <Save size={18} />
-                                {loading ? "Saving..." : "Save Changes"}
-                            </button>
-
-                        </div>
-
-                    </div>
-
-                    {/* Social Media Links Card */}
-                    <div className="bg-white rounded-2xl shadow-sm border">
-                        
-                        <div className="border-b p-5">
-                            <h2 className="text-xl font-semibold">
-                                Social Media Links
-                            </h2>
-                        </div>
-
-                        <div className="p-6 space-y-5">
-                            
-                            {/* Facebook */}
-                            <div>
-                                <div className="flex items-center justify-between mb-2">
-                                    <label className="flex items-center gap-2 text-sm font-semibold">
-                                        <Facebook size={16} className="text-blue-600" />
-                                        Facebook Link
-                                    </label>
-                                    <button
-                                        type="button"
-                                        onClick={() => setFormData({ ...formData, facebookEnabled: !formData.facebookEnabled })}
-                                        className={`relative inline-flex h-5 w-10 flex-shrink-0 cursor-pointer rounded-full border-2 border-transparent transition-colors duration-200 ease-in-out focus:outline-none ${
-                                            formData.facebookEnabled ? 'bg-blue-600' : 'bg-slate-200'
-                                        }`}
-                                    >
-                                        <span
-                                            className={`pointer-events-none inline-block h-4 w-4 transform rounded-full bg-white shadow ring-0 transition duration-200 ease-in-out ${
-                                                formData.facebookEnabled ? 'translate-x-5' : 'translate-x-0'
-                                            }`}
-                                        />
-                                    </button>
-                                </div>
-                                <input
-                                    type="text"
-                                    placeholder="https://facebook.com/..."
-                                    value={formData.facebookLink}
-                                    onChange={(e) => setFormData({ ...formData, facebookLink: e.target.value })}
-                                    className="w-full border rounded-xl px-4 py-3 outline-none focus:ring-2 focus:ring-blue-500 disabled:bg-slate-50 disabled:text-slate-400"
-                                    disabled={!formData.facebookEnabled}
-                                />
-                            </div>
-
-                            {/* Instagram */}
-                            <div>
-                                <div className="flex items-center justify-between mb-2">
-                                    <label className="flex items-center gap-2 text-sm font-semibold">
-                                        <Instagram size={16} className="text-pink-600" />
-                                        Instagram Link
-                                    </label>
-                                    <button
-                                        type="button"
-                                        onClick={() => setFormData({ ...formData, instagramEnabled: !formData.instagramEnabled })}
-                                        className={`relative inline-flex h-5 w-10 flex-shrink-0 cursor-pointer rounded-full border-2 border-transparent transition-colors duration-200 ease-in-out focus:outline-none ${
-                                            formData.instagramEnabled ? 'bg-blue-600' : 'bg-slate-200'
-                                        }`}
-                                    >
-                                        <span
-                                            className={`pointer-events-none inline-block h-4 w-4 transform rounded-full bg-white shadow ring-0 transition duration-200 ease-in-out ${
-                                                formData.instagramEnabled ? 'translate-x-5' : 'translate-x-0'
-                                            }`}
-                                        />
-                                    </button>
-                                </div>
-                                <input
-                                    type="text"
-                                    placeholder="https://instagram.com/..."
-                                    value={formData.instagramLink}
-                                    onChange={(e) => setFormData({ ...formData, instagramLink: e.target.value })}
-                                    className="w-full border rounded-xl px-4 py-3 outline-none focus:ring-2 focus:ring-blue-500 disabled:bg-slate-50 disabled:text-slate-400"
-                                    disabled={!formData.instagramEnabled}
-                                />
-                            </div>
-
-                            {/* Twitter */}
-                            <div>
-                                <div className="flex items-center justify-between mb-2">
-                                    <label className="flex items-center gap-2 text-sm font-semibold">
-                                        <Twitter size={16} className="text-slate-800" />
-                                        Twitter Link
-                                    </label>
-                                    <button
-                                        type="button"
-                                        onClick={() => setFormData({ ...formData, twitterEnabled: !formData.twitterEnabled })}
-                                        className={`relative inline-flex h-5 w-10 flex-shrink-0 cursor-pointer rounded-full border-2 border-transparent transition-colors duration-200 ease-in-out focus:outline-none ${
-                                            formData.twitterEnabled ? 'bg-blue-600' : 'bg-slate-200'
-                                        }`}
-                                    >
-                                        <span
-                                            className={`pointer-events-none inline-block h-4 w-4 transform rounded-full bg-white shadow ring-0 transition duration-200 ease-in-out ${
-                                                formData.twitterEnabled ? 'translate-x-5' : 'translate-x-0'
-                                            }`}
-                                        />
-                                    </button>
-                                </div>
-                                <input
-                                    type="text"
-                                    placeholder="https://twitter.com/..."
-                                    value={formData.twitterLink}
-                                    onChange={(e) => setFormData({ ...formData, twitterLink: e.target.value })}
-                                    className="w-full border rounded-xl px-4 py-3 outline-none focus:ring-2 focus:ring-blue-500 disabled:bg-slate-50 disabled:text-slate-400"
-                                    disabled={!formData.twitterEnabled}
-                                />
-                            </div>
-
-                            {/* LinkedIn */}
-                            <div>
-                                <div className="flex items-center justify-between mb-2">
-                                    <label className="flex items-center gap-2 text-sm font-semibold">
-                                        <Linkedin size={16} className="text-blue-700" />
-                                        LinkedIn Link
-                                    </label>
-                                    <button
-                                        type="button"
-                                        onClick={() => setFormData({ ...formData, linkedinEnabled: !formData.linkedinEnabled })}
-                                        className={`relative inline-flex h-5 w-10 flex-shrink-0 cursor-pointer rounded-full border-2 border-transparent transition-colors duration-200 ease-in-out focus:outline-none ${
-                                            formData.linkedinEnabled ? 'bg-blue-600' : 'bg-slate-200'
-                                        }`}
-                                    >
-                                        <span
-                                            className={`pointer-events-none inline-block h-4 w-4 transform rounded-full bg-white shadow ring-0 transition duration-200 ease-in-out ${
-                                                formData.linkedinEnabled ? 'translate-x-5' : 'translate-x-0'
-                                            }`}
-                                        />
-                                    </button>
-                                </div>
-                                <input
-                                    type="text"
-                                    placeholder="https://linkedin.com/in/..."
-                                    value={formData.linkedinLink}
-                                    onChange={(e) => setFormData({ ...formData, linkedinLink: e.target.value })}
-                                    className="w-full border rounded-xl px-4 py-3 outline-none focus:ring-2 focus:ring-blue-500 disabled:bg-slate-50 disabled:text-slate-400"
-                                    disabled={!formData.linkedinEnabled}
-                                />
-                            </div>
-
-                            {/* YouTube */}
-                            <div>
-                                <div className="flex items-center justify-between mb-2">
-                                    <label className="flex items-center gap-2 text-sm font-semibold">
-                                        <Youtube size={16} className="text-red-600" />
-                                        YouTube Link
-                                    </label>
-                                    <button
-                                        type="button"
-                                        onClick={() => setFormData({ ...formData, youtubeEnabled: !formData.youtubeEnabled })}
-                                        className={`relative inline-flex h-5 w-10 flex-shrink-0 cursor-pointer rounded-full border-2 border-transparent transition-colors duration-200 ease-in-out focus:outline-none ${
-                                            formData.youtubeEnabled ? 'bg-blue-600' : 'bg-slate-200'
-                                        }`}
-                                    >
-                                        <span
-                                            className={`pointer-events-none inline-block h-4 w-4 transform rounded-full bg-white shadow ring-0 transition duration-200 ease-in-out ${
-                                                formData.youtubeEnabled ? 'translate-x-5' : 'translate-x-0'
-                                            }`}
-                                        />
-                                    </button>
-                                </div>
-                                <input
-                                    type="text"
-                                    placeholder="https://youtube.com/..."
-                                    value={formData.youtubeLink}
-                                    onChange={(e) => setFormData({ ...formData, youtubeLink: e.target.value })}
-                                    className="w-full border rounded-xl px-4 py-3 outline-none focus:ring-2 focus:ring-blue-500 disabled:bg-slate-50 disabled:text-slate-400"
-                                    disabled={!formData.youtubeEnabled}
-                                />
-                            </div>
-
-                            <button
-                                onClick={handleSave}
-                                disabled={loading}
-                                className="flex items-center justify-center gap-2 w-full bg-blue-600 hover:bg-blue-700 text-white rounded-xl py-3 transition mt-4"
-                            >
-                                <Save size={18} />
-                                {loading ? "Saving..." : "Save Social Links"}
-                            </button>
-
-                        </div>
-
-                    </div>
-
-                </div>
-
-                {/* Right Card */}
-
-                <div className="bg-white rounded-2xl shadow-sm border">
-
-                    <div className="border-b p-5">
-                        <h2 className="text-xl font-semibold">
-                            Live Preview
-                        </h2>
-                    </div>
-
-                    <div className="p-6">
-
-                        <div className="space-y-6 mb-8">
-
-                            <div className="flex gap-3">
-                                <MapPin className="text-blue-600 mt-1" />
-                                <div>
-                                    <h4 className="font-semibold">
-                                        Head Office
-                                    </h4>
-
-                                    <p className="text-slate-600 whitespace-pre-line">
-                                        {formData.officeAddress || "No Address"}
-                                    </p>
-                                </div>
-                            </div>
-
-                            <div className="flex gap-3">
-                                <Phone className="text-blue-600 mt-1" />
-                                <div>
-                                    <h4 className="font-semibold">
-                                        Phone
-                                    </h4>
-
-                                    <p className="text-slate-600">
-                                        {formData.phone1}
-
-                                        {formData.phone2 &&
-                                            ` / ${formData.phone2}`}
-                                    </p>
-                                </div>
-                            </div>
-
-                            <div className="flex gap-3">
-                                <Mail className="text-blue-600 mt-1" />
-                                <div>
-                                    <h4 className="font-semibold">
-                                        Email
-                                    </h4>
-
-                                    <p className="text-slate-600">
-                                        {formData.email}
-                                    </p>
-                                </div>
-                            </div>
-
-                            {/* Social Media Links Preview */}
-                            <div className="flex gap-4 border-t pt-6">
-                                {formData.facebookEnabled && formData.facebookLink && (
-                                    <a href={formData.facebookLink} target="_blank" rel="noopener noreferrer" className="p-2 bg-slate-100 hover:bg-blue-100 hover:text-blue-600 rounded-full transition" title="Facebook">
-                                        <Facebook size={18} />
-                                    </a>
-                                )}
-                                {formData.instagramEnabled && formData.instagramLink && (
-                                    <a href={formData.instagramLink} target="_blank" rel="noopener noreferrer" className="p-2 bg-slate-100 hover:bg-pink-100 hover:text-pink-600 rounded-full transition" title="Instagram">
-                                        <Instagram size={18} />
-                                    </a>
-                                )}
-                                {formData.twitterEnabled && formData.twitterLink && (
-                                    <a href={formData.twitterLink} target="_blank" rel="noopener noreferrer" className="p-2 bg-slate-100 hover:bg-slate-200 hover:text-black rounded-full transition" title="Twitter/X">
-                                        <Twitter size={18} />
-                                    </a>
-                                )}
-                                {formData.linkedinEnabled && formData.linkedinLink && (
-                                    <a href={formData.linkedinLink} target="_blank" rel="noopener noreferrer" className="p-2 bg-slate-100 hover:bg-blue-100 hover:text-blue-700 rounded-full transition" title="LinkedIn">
-                                        <Linkedin size={18} />
-                                    </a>
-                                )}
-                                {formData.youtubeEnabled && formData.youtubeLink && (
-                                    <a href={formData.youtubeLink} target="_blank" rel="noopener noreferrer" className="p-2 bg-slate-100 hover:bg-red-100 hover:text-red-600 rounded-full transition" title="YouTube">
-                                        <Youtube size={18} />
-                                    </a>
-                                )}
-                            </div>
-
-                        </div>
-
-                        {formData.googleMapEmbed ? (
-                            <iframe
-                                src={formData.googleMapEmbed}
-                                width="100%"
-                                height="350"
-                                style={{ border: 0 }}
-                                loading="lazy"
-                                allowFullScreen
-                                className="rounded-xl border"
-                                referrerPolicy="no-referrer-when-downgrade"
-                            />
-                        ) : (
-                            <div className="h-[350px] border rounded-xl flex items-center justify-center text-slate-400">
-                                Google Map Preview
-                            </div>
-                        )}
-
-                    </div>
-
-                </div>
-
-            </div>
+  return <div className="admin-page">
+    <AdminPageHeader title="Contact Settings" description={<p>Update the contact details, location map, and social links shown on the website.</p>} actions={
+      <Link to="/contact" className="admin-button admin-button-outline">View public contact page</Link>
+    } />
+    <form className="grid gap-4" onSubmit={save}>
+      <fieldset className="grid min-w-0 gap-4" disabled={saving}>
+        <legend className="sr-only">Public contact settings</legend>
+        <section className="admin-surface" aria-labelledby="contact-details-heading">
+          <h2 id="contact-details-heading" className="admin-panel-heading">Contact details</h2>
+          <div className="admin-settings-fields admin-contact-fields">
+            <label className="admin-field sm:col-span-2">Office address<textarea className="admin-control" rows={2} value={draft.officeAddress} onChange={event => edit("officeAddress", event.target.value)} /></label>
+            {contactFields.map(({ label, name, type }) => <label key={name} className="admin-field">{label}
+              <input type={type} className="admin-control" value={draft[name]} onChange={event => edit(name, event.target.value)} />
+            </label>)}
+            <label className="admin-field">Working hours<textarea className="admin-control" rows={2} value={draft.workingHours} onChange={event => edit("workingHours", event.target.value)} /></label>
+          </div>
+        </section>
+        <section className="admin-surface" aria-labelledby="contact-map-heading">
+          <h2 id="contact-map-heading" className="admin-panel-heading">Map</h2>
+          <div className="admin-settings-fields">
+            <label className="admin-field">Google Maps embed URL
+              <input className="admin-control" inputMode="url" value={draft.googleMapEmbed} onChange={event => edit("googleMapEmbed", event.target.value)}
+                aria-invalid={invalidMap || undefined} aria-describedby={invalidMap ? "contact-map-error" : "contact-map-hint"} />
+            </label>
+            {invalidMap ? <p id="contact-map-error" className="admin-settings-error">Use an embed URL or iframe code from Google Maps.</p> :
+              <p id="contact-map-hint" className="text-sm text-[var(--admin-muted)]">In Google Maps, open Share, then Embed a map.</p>}
+            <MapPreview src={map} />
+          </div>
+        </section>
+        <section className="admin-surface" aria-labelledby="contact-social-heading">
+          <h2 id="contact-social-heading" className="admin-panel-heading">Social links</h2>
+          {platforms.map(platform => {
+            const { label, link, enabled, Icon } = platform;
+            const error = invalidSocials.includes(platform);
+            return <div className="admin-contact-social-row" key={link}>
+              <label className="admin-field"><span className="flex items-center gap-2"><Icon size={16} aria-hidden="true" /> {label}</span>
+                <input className="admin-control" inputMode="url" value={draft[link]} onChange={event => edit(link, event.target.value)}
+                  aria-invalid={error || undefined} aria-describedby={error ? link + "-error" : undefined} placeholder="https://" />
+              </label>
+              <label className="admin-visibility-switch">
+                <input type="checkbox" role="switch" checked={draft[enabled]} onChange={event => edit(enabled, event.target.checked)} />
+                <span>Show {label}<span className="sr-only"> in the website footer</span></span>
+              </label>
+              {error && <p id={link + "-error"} className="admin-settings-error">{draft[link].trim() ? "Enter a valid http:// or https:// link." : "Add a link before showing this platform."}</p>}
+            </div>;
+          })}
+        </section>
+      </fieldset>
+      <footer className="admin-sticky-save admin-surface admin-contact-save">
+        {dirty && <p role="status" className="text-sm font-semibold">{saving ? "Saving changes..." : "Unsaved changes"}</p>}
+        <div className="admin-header-actions">
+          <button type="button" className="admin-button admin-button-outline" aria-haspopup="dialog" onClick={() => setShowPreview(true)}>
+            <Eye size={16} aria-hidden="true" /> Preview contact page
+          </button>
+          <button type="submit" className="admin-button admin-button-primary" disabled={!dirty || saving || invalid}>
+            <Save size={16} aria-hidden="true" /> Save changes
+          </button>
         </div>
-    );
+      </footer>
+    </form>
+    {showPreview && <ContactPreview values={draft} dirty={dirty} close={() => setShowPreview(false)} />}
+  </div>;
 }

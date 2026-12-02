@@ -1,5 +1,5 @@
-import React, { useRef, useEffect, useState } from "react";
-import { Bold, Italic, Underline, List, ListOrdered, Heading2, Heading3, Code, Eye, RefreshCw } from "lucide-react";
+import { useEffect, useLayoutEffect, useRef, useState } from "react";
+import { Bold, Code, Eye, Heading2, Heading3, Italic, Link2, List, ListOrdered, Redo2, Underline, Undo2 } from "lucide-react";
 
 interface DynamicEditorProps {
   value: string;
@@ -7,199 +7,115 @@ interface DynamicEditorProps {
   placeholder?: string;
 }
 
-export function DynamicEditor({ value, onChange, placeholder = "Write description here..." }: DynamicEditorProps) {
-  const editorRef = useRef<HTMLDivElement>(null);
+const formats = [
+  { command: "bold", label: "Bold", icon: Bold },
+  { command: "italic", label: "Italic", icon: Italic },
+  { command: "underline", label: "Underline", icon: Underline },
+  { command: "insertUnorderedList", label: "Bullet list", icon: List },
+  { command: "insertOrderedList", label: "Numbered list", icon: ListOrdered },
+  { command: "formatBlock", argument: "h2", label: "Heading 2", icon: Heading2 },
+  { command: "formatBlock", argument: "h3", label: "Heading 3", icon: Heading3 },
+  { command: "formatBlock", argument: "p", label: "Paragraph" },
+];
+
+export function DynamicEditor({ value, onChange, placeholder = "Write description here…" }: DynamicEditorProps) {
+  const editor = useRef<HTMLDivElement>(null);
+  const savedRange = useRef<Range | null>(null);
   const [showHtml, setShowHtml] = useState(false);
-  const [htmlValue, setHtmlValue] = useState(value);
-  const isSelfChanging = useRef(false);
+  const [active, setActive] = useState<string[]>([]);
+  const [link, setLink] = useState<string>();
+  const [linkError, setLinkError] = useState("");
+  const linkInput = useRef<HTMLInputElement>(null);
 
-  // Sync internal states when value changes from outside
+  useLayoutEffect(() => {
+    if (editor.current && editor.current.innerHTML !== value) editor.current.innerHTML = value || "";
+  }, [value, showHtml]);
+
   useEffect(() => {
-    if (isSelfChanging.current) {
-      isSelfChanging.current = false;
-      return;
+    const readSelection = () => {
+      const selection = window.getSelection();
+      if (!editor.current || !selection?.rangeCount || !editor.current.contains(selection.anchorNode)) return;
+      savedRange.current = selection.getRangeAt(0).cloneRange();
+      const block = document.queryCommandValue("formatBlock").toLowerCase();
+      setActive(formats.filter(item => item.argument ? block === item.argument : document.queryCommandState(item.command)).map(item => item.label));
+    };
+    document.addEventListener("selectionchange", readSelection);
+    return () => document.removeEventListener("selectionchange", readSelection);
+  }, []);
+
+  function write() {
+    if (editor.current) onChange(editor.current.innerHTML);
+  }
+
+  function restoreSelection() {
+    if (!editor.current) return;
+    editor.current.focus();
+    const selection = window.getSelection();
+    if (selection && savedRange.current && editor.current.contains(savedRange.current.commonAncestorContainer)) {
+      selection.removeAllRanges();
+      selection.addRange(savedRange.current);
     }
-    setHtmlValue(value);
-    if (editorRef.current && editorRef.current.innerHTML !== value) {
-      editorRef.current.innerHTML = value || "";
+  }
+
+  function execute(command: string, argument?: string) {
+    restoreSelection();
+    document.execCommand(command, false, argument);
+    write();
+  }
+
+  function insertLink() {
+    if (!link?.trim()) { setLinkError("Enter a link URL."); return; }
+    try {
+      const url = new URL(link.trim(), window.location.origin);
+      if (!["https:", "http:", "mailto:", "tel:"].includes(url.protocol)) throw new Error("Invalid protocol");
+      const address = link.trim();
+      const href = /^\/(?!\/)|^#/.test(address) && url.origin === window.location.origin ? address : url.href;
+      restoreSelection();
+      const selection = window.getSelection();
+      if (selection?.isCollapsed) {
+        const element = document.createElement("a");
+        element.setAttribute("href", href);
+        element.textContent = address;
+        document.execCommand("insertHTML", false, element.outerHTML);
+      } else {
+        document.execCommand("createLink", false, href);
+      }
+      write();
+      setLink(undefined);
+      setLinkError("");
+    } catch {
+      setLinkError("Use an HTTP, HTTPS, email, or phone link.");
     }
-  }, [value]);
+  }
 
-  const executeCommand = (command: string, arg: string = "") => {
-    document.execCommand(command, false, arg);
-    handleContentChange();
-  };
-
-  const handleContentChange = () => {
-    if (editorRef.current) {
-      const html = editorRef.current.innerHTML;
-      isSelfChanging.current = true;
-      setHtmlValue(html);
-      onChange(html);
-    }
-  };
-
-  const handleHtmlChange = (e: React.ChangeEvent<HTMLTextAreaElement>) => {
-    const val = e.target.value;
-    setHtmlValue(val);
-    isSelfChanging.current = true;
-    onChange(val);
-    if (editorRef.current) {
-      editorRef.current.innerHTML = val;
-    }
-  };
-
-  // Prevent default key behaviors for standard editor clean-up if needed
-  const handleKeyDown = (e: React.KeyboardEvent) => {
-    if (e.key === "Enter" && !e.shiftKey) {
-      // Allow default enter behavior but we can clean up if desired.
-    }
-  };
-
-  return (
-    <div className="border border-slate-300 rounded-xl overflow-hidden bg-white shadow-sm focus-within:ring-2 focus-within:ring-blue-500 focus-within:border-blue-500 transition-all">
-      {/* Toolbar */}
-      <div className="bg-slate-50 border-b border-slate-200 p-2 flex flex-wrap gap-1 items-center justify-between">
-        <div className="flex flex-wrap gap-1">
-          <button
-            type="button"
-            onClick={() => executeCommand("bold")}
-            className="p-1.5 rounded hover:bg-slate-200 text-slate-700 transition"
-            title="Bold"
-            disabled={showHtml}
-          >
-            <Bold size={16} />
-          </button>
-          <button
-            type="button"
-            onClick={() => executeCommand("italic")}
-            className="p-1.5 rounded hover:bg-slate-200 text-slate-700 transition"
-            title="Italic"
-            disabled={showHtml}
-          >
-            <Italic size={16} />
-          </button>
-          <button
-            type="button"
-            onClick={() => executeCommand("underline")}
-            className="p-1.5 rounded hover:bg-slate-200 text-slate-700 transition"
-            title="Underline"
-            disabled={showHtml}
-          >
-            <Underline size={16} />
-          </button>
-
-          <span className="w-[1px] h-6 bg-slate-200 mx-1"></span>
-
-          <button
-            type="button"
-            onClick={() => executeCommand("insertUnorderedList")}
-            className="p-1.5 rounded hover:bg-slate-200 text-slate-700 transition"
-            title="Bullet List"
-            disabled={showHtml}
-          >
-            <List size={16} />
-          </button>
-          <button
-            type="button"
-            onClick={() => executeCommand("insertOrderedList")}
-            className="p-1.5 rounded hover:bg-slate-200 text-slate-700 transition"
-            title="Numbered List"
-            disabled={showHtml}
-          >
-            <ListOrdered size={16} />
-          </button>
-
-          <span className="w-[1px] h-6 bg-slate-200 mx-1"></span>
-
-          <button
-            type="button"
-            onClick={() => executeCommand("formatBlock", "<h2>")}
-            className="p-1.5 rounded hover:bg-slate-200 text-slate-700 transition font-bold text-xs flex items-center gap-0.5"
-            title="Heading 2"
-            disabled={showHtml}
-          >
-            <Heading2 size={16} />
-          </button>
-          <button
-            type="button"
-            onClick={() => executeCommand("formatBlock", "<h3>")}
-            className="p-1.5 rounded hover:bg-slate-200 text-slate-700 transition font-bold text-xs flex items-center gap-0.5"
-            title="Heading 3"
-            disabled={showHtml}
-          >
-            <Heading3 size={16} />
-          </button>
-          <button
-            type="button"
-            onClick={() => executeCommand("formatBlock", "<p>")}
-            className="p-1.5 rounded hover:bg-slate-200 text-slate-700 transition text-xs font-semibold"
-            title="Paragraph"
-            disabled={showHtml}
-          >
-            P
-          </button>
-
-          <span className="w-[1px] h-6 bg-slate-200 mx-1"></span>
-
-          <button
-            type="button"
-            onClick={() => {
-              if (editorRef.current) {
-                editorRef.current.innerHTML = "";
-                handleContentChange();
-              }
-            }}
-            className="p-1.5 rounded hover:bg-slate-200 text-red-500 transition"
-            title="Clear All"
-            disabled={showHtml}
-          >
-            <RefreshCw size={14} />
-          </button>
-        </div>
-
-        <button
-          type="button"
-          onClick={() => setShowHtml(!showHtml)}
-          className={`px-3 py-1 text-xs rounded font-medium flex items-center gap-1.5 transition ${
-            showHtml ? "bg-blue-600 text-white" : "bg-slate-200 hover:bg-slate-300 text-slate-700"
-          }`}
-        >
-          {showHtml ? (
-            <>
-              <Eye size={12} />
-              <span>Visual Mode</span>
-            </>
-          ) : (
-            <>
-              <Code size={12} />
-              <span>HTML Mode</span>
-            </>
-          )}
-        </button>
-      </div>
-
-      {/* Editor Body */}
-      <div className="relative min-h-[250px]">
-        {showHtml ? (
-          <textarea
-            value={htmlValue}
-            onChange={handleHtmlChange}
-            className="w-full min-h-[250px] p-4 font-mono text-sm border-0 focus:ring-0 focus:outline-none bg-slate-900 text-slate-100 resize-y"
-            placeholder="Write HTML here..."
-          />
-        ) : (
-          <div
-            ref={editorRef}
-            contentEditable
-            onInput={handleContentChange}
-            onKeyDown={handleKeyDown}
-            className="w-full min-h-[250px] p-4 focus:outline-none prose max-w-none prose-slate"
-            style={{ minHeight: "250px" }}
-            {...({ placeholder } as any)}
-          />
-        )}
-      </div>
+  return <div className="admin-surface overflow-hidden">
+    <div className="admin-editor-toolbar" role="group" aria-label="Text formatting">
+      {formats.map(({ command, argument, label, icon: Icon }) => <button key={label} type="button" className="admin-icon-button"
+        aria-label={label} title={label} aria-pressed={!showHtml && active.includes(label)} disabled={showHtml}
+        onMouseDown={event => event.preventDefault()} onClick={() => execute(command, argument)}>
+        {Icon ? <Icon size={16} aria-hidden="true" /> : "P"}
+      </button>)}
+      <button type="button" className="admin-icon-button" title="Undo" aria-label="Undo" disabled={showHtml} onMouseDown={event => event.preventDefault()} onClick={() => execute("undo")}><Undo2 size={16} /></button>
+      <button type="button" className="admin-icon-button" title="Redo" aria-label="Redo" disabled={showHtml} onMouseDown={event => event.preventDefault()} onClick={() => execute("redo")}><Redo2 size={16} /></button>
+      <button type="button" className="admin-icon-button" title="Insert link" aria-label="Insert link" disabled={showHtml} aria-expanded={link !== undefined}
+        onMouseDown={event => event.preventDefault()} onClick={() => {
+          setLink("");
+          setLinkError("");
+          window.requestAnimationFrame(() => linkInput.current?.focus());
+        }}><Link2 size={16} /></button>
+      <button type="button" className="admin-button admin-button-outline" onClick={() => { setShowHtml(!showHtml); setLink(undefined); }}>
+        {showHtml ? <Eye size={15} aria-hidden="true" /> : <Code size={15} aria-hidden="true" />}{showHtml ? "Visual mode" : "HTML mode"}
+      </button>
     </div>
-  );
+    {link !== undefined && <div className="admin-record-tools px-3">
+      <label className="admin-field">Link URL<input ref={linkInput} className="admin-control" value={link} onChange={event => setLink(event.target.value)}
+        onKeyDown={event => { if (event.key === "Enter") { event.preventDefault(); insertLink(); } }} /></label>
+      <button type="button" className="admin-button admin-button-primary" onClick={insertLink}>Insert</button>
+      <button type="button" className="admin-button admin-button-outline" onClick={() => { setLink(undefined); restoreSelection(); }}>Cancel</button>
+      {linkError && <p role="alert" className="text-sm text-red-800">{linkError}</p>}
+    </div>}
+    {showHtml ? <textarea className="admin-control admin-mono min-h-64 rounded-none border-0" aria-label="HTML source" value={value} onChange={event => onChange(event.target.value)} />
+      : <div ref={editor} contentEditable suppressContentEditableWarning role="textbox" aria-multiline="true" aria-label="Description"
+          className="admin-rich-text prose max-w-none" data-placeholder={placeholder} onInput={write} />}
+  </div>;
 }

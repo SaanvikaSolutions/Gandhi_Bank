@@ -2,6 +2,10 @@ const express = require("express");
 const cors = require("cors");
 const path = require("path");
 const fs = require("fs");
+const adminAuth = require("./middleware/adminAuth");
+const Application = require("./models/Application");
+const Contact = require("./models/Contact");
+const DocumentProof = require("./models/DocumentProof");
 
 
 const app = express();
@@ -27,11 +31,26 @@ app.use(
 // ================================
 // Static Files
 // ================================
+const uploadsRoot = path.join(__dirname, "uploads");
+const applicantFiles = path.join(uploadsRoot, "applications");
 app.use(
   "/uploads",
-  express.static(
-    path.join(__dirname, "uploads")
-  )
+  async (req, res, next) => {
+    let requested;
+    try {
+      requested = path.join(uploadsRoot, decodeURIComponent(req.path).replace(/\\/g, "/"));
+    } catch {
+      return res.sendStatus(400);
+    }
+    // Check the canonical path so encoded paths and filesystem aliases get the same protection.
+    const destination = await fs.promises.realpath(requested).catch(() => requested);
+    const relative = path.relative(applicantFiles, destination);
+    if (!relative || (!relative.startsWith(".." + path.sep) && relative !== ".." && !path.isAbsolute(relative))) {
+      return res.sendStatus(404);
+    }
+    next();
+  },
+  express.static(uploadsRoot)
 );
 
 app.get("/check-uploads", (req, res) => {
@@ -61,6 +80,18 @@ app.get("/", (req, res) => {
 // API Routes
 // ================================
 app.use("/api/document-proofs", require("./routes/documentProofRoutes"));
+app.get("/api/admin/queue-counts", adminAuth, async (_req, res) => {
+  const [proofs, contacts, applicants] = await Promise.allSettled([
+    DocumentProof.countDocuments({ status: "pending" }),
+    Contact.countDocuments({ status: "Pending" }),
+    Application.countDocuments({ status: "Applied" }),
+  ]);
+  const counts = {};
+  if (proofs.status === "fulfilled") counts["document-verification"] = proofs.value;
+  if (contacts.status === "fulfilled") counts.contacts = contacts.value;
+  if (applicants.status === "fulfilled") counts.applicants = applicants.value;
+  res.set("Cache-Control", "no-store").json({ counts });
+});
 
 app.use(
   "/api/auth",

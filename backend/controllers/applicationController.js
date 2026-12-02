@@ -1,4 +1,37 @@
 const Application = require("../models/Application");
+const path = require("node:path");
+const { isObjectIdOrHexString } = require("mongoose");
+
+exports.getCareerApplicationCounts = async (req, res, next) => {
+  try {
+    const counts = await Application.aggregate([
+      { $group: { _id: "$careerId", count: { $sum: 1 } } },
+      { $project: { _id: 0, careerId: "$_id", count: 1 } },
+    ]);
+    res.set("Cache-Control", "private, no-store");
+    res.json({ data: counts });
+  } catch (error) {
+    next(error);
+  }
+};
+
+exports.getAttachment = async (req, res, next) => {
+  const { id, attachment } = req.params;
+  if (!isObjectIdOrHexString(id) || !/^(resume|\d{1,2})$/.test(attachment)) {
+    return res.status(404).json({ message: "Attachment not found" });
+  }
+  const application = await Application.findById(id).select("resume documents").lean();
+  const file = attachment === "resume" ? application?.resume : application?.documents?.[Number(attachment)];
+  if (!file || file !== path.basename(file) || file.includes("\\") || file === "." || file === "..") {
+    return res.status(404).json({ message: "Attachment not found" });
+  }
+  res.set({ "Cache-Control": "private, no-store", "X-Content-Type-Options": "nosniff" });
+  res.download(file, { root: path.join(__dirname, "../uploads/applications") }, error => {
+    if (!error) return;
+    if (error.code === "ENOENT" && !res.headersSent) return res.status(404).json({ message: "Attachment not found" });
+    next(error);
+  });
+};
 
 
 // Create Application
@@ -107,7 +140,7 @@ exports.updateApplicationStatus =
             status: req.body.status,
           },
           {
-            new: true,
+            new: true, runValidators: true,
           }
         );
 

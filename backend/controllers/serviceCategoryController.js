@@ -1,3 +1,4 @@
+const saveRecordOrder = require("./saveRecordOrder");
 const ServiceCategory = require("../models/ServiceCategory");
 const ServicePage = require("../models/ServicePage");
 
@@ -215,3 +216,6 @@ exports.getCategoryTree = async (req, res) => {
     });
   }
 };
+
+exports.reorderCategories = (req, res) =>
+  saveRecordOrder(ServiceCategory, { records: req.body?.categories, field: "order", tieOrder: 1, label: "categories" }, res);

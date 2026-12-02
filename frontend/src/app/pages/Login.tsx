@@ -1,137 +1,102 @@
-import { useState } from "react";
+import { useState, type FormEvent } from "react";
+import { isAxiosError } from "axios";
+import { Link, Navigate, useNavigate } from "react-router-dom";
+import { ArrowLeft, ArrowRight, Eye, EyeOff, LoaderCircle } from "lucide-react";
+import { BankBrand } from "../components/common/BankBrand";
 import { loginUser } from "../../services/authService";
-import { useNavigate } from "react-router-dom";
-import { Lock, Mail, ShieldCheck, Eye, EyeOff, ArrowRight, Loader2 } from "lucide-react";
+
+type FieldErrors = Partial<Record<"email" | "password", string>>;
 
 export default function AdminLogin() {
   const navigate = useNavigate();
-
-  const [email, setEmail] = useState("");
-  const [password, setPassword] = useState("");
+  const [errors, setErrors] = useState<FieldErrors>({});
   const [loading, setLoading] = useState(false);
   const [showPassword, setShowPassword] = useState(false);
+  const [failure, setFailure] = useState("");
+  const [notice, setNotice] = useState(() => sessionStorage.getItem("admin-sign-in-notice") || "");
 
-  const handleSubmit = async (e: React.FormEvent) => {
-    e.preventDefault();
+  if (sessionStorage.getItem("token")) return <Navigate to="/admin/dashboard" replace />;
+
+  function clearError(field: keyof FieldErrors) {
+    setErrors(current => current[field] ? { ...current, [field]: undefined } : current);
+    setFailure("");
+  }
+
+  async function handleSubmit(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    if (loading) return;
+    const form = event.currentTarget;
+    const values = new FormData(form);
+    const email = String(values.get("email") ?? "").trim();
+    const password = String(values.get("password") ?? "");
+    const emailField = form.querySelector<HTMLInputElement>("#admin-email");
+    const passwordField = form.querySelector<HTMLInputElement>("#admin-password");
+    const emailError = !email ? "Enter your work email." : emailField?.validity.typeMismatch ? "Enter a valid email address." : undefined;
+    const passwordError = !password ? "Enter your password." : undefined;
+    setErrors({ email: emailError, password: passwordError });
+    setFailure("");
+    if (emailError || passwordError) {
+      (emailError ? emailField : passwordField)?.focus();
+      return;
+    }
+
+    setLoading(true);
+    setNotice("");
+    sessionStorage.removeItem("admin-sign-in-notice");
     try {
-      setLoading(true);
       const data = await loginUser({ email, password });
       sessionStorage.setItem("token", data.token);
       sessionStorage.setItem("user", JSON.stringify(data.user));
-      navigate("/admin/dashboard");
-    } catch (error: any) {
-      alert(error?.response?.data?.message || "Admin authentication failed");
+      navigate("/admin/dashboard", { replace: true });
+    } catch (error) {
+      setFailure(isAxiosError(error) && error.response?.status === 401
+        ? "The email or password is incorrect."
+        : "Sign-in is unavailable right now. Try again.");
     } finally {
       setLoading(false);
     }
-  };
+  }
 
   return (
-    <div className="min-h-screen w-full flex items-center justify-center bg-[#f8fafc] px-4">
-      {/* Background Decoration */}
-      <div className="absolute inset-0 z-0 overflow-hidden pointer-events-none">
-        <div className="absolute -top-[10%] -left-[10%] w-[40%] h-[40%] rounded-full bg-blue-50 blur-[120px]" />
-        <div className="absolute -bottom-[10%] -right-[10%] w-[40%] h-[40%] rounded-full bg-indigo-50 blur-[120px]" />
-      </div>
+    <main className="admin-theme admin-login">
+      <div className="admin-surface admin-login-panel">
+        <header className="admin-login-brand">
+          <BankBrand />
+        </header>
 
-      <div className="relative z-10 w-full max-w-md">
-        {/* Logo Section */}
-        <div className="flex flex-col items-center mb-8">
-          <div className="w-16 h-16 bg-[#0A2342] rounded-2xl flex items-center justify-center shadow-xl shadow-slate-200 mb-4">
-            <ShieldCheck className="text-white w-8 h-8" />
-          </div>
-          <h1 className="text-2xl font-bold text-[#0A2342] tracking-tight">Gandhi Bank</h1>
-          <span className="text-xs font-semibold text-slate-400 uppercase tracking-[0.2em] mt-1">
-            Admin Management Portal
-          </span>
-        </div>
-
-        {/* Login Card */}
-        <div className="bg-white/80 backdrop-blur-xl border border-white rounded-3xl shadow-2xl shadow-slate-200/60 p-8 pt-10">
-          <div className="mb-8">
-            <h2 className="text-xl font-bold text-slate-800">System Login</h2>
-            <p className="text-slate-500 text-sm mt-1">Enter your administrative credentials.</p>
-          </div>
-
-          <form onSubmit={handleSubmit} className="space-y-6">
-            {/* Email Field */}
-            <div className="space-y-2">
-              <label className="text-xs font-bold text-slate-700 uppercase ml-1">Work Email</label>
-              <div className="relative group">
-                <div className="absolute inset-y-0 left-0 pl-4 flex items-center pointer-events-none text-slate-400 group-focus-within:text-[#0A2342] transition-colors">
-                  <Mail size={18} />
-                </div>
-                <input
-                  type="email"
-                  required
-                  className="block w-full pl-11 pr-4 py-3.5 bg-slate-50 border border-slate-200 rounded-2xl text-[#0A2342] text-sm placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-[#0A2342]/5 focus:border-[#0A2342] transition-all"
-                  placeholder="admin@gandhibank.com"
-                  value={email}
-                  onChange={(e) => setEmail(e.target.value)}
-                />
-              </div>
+        <div className="admin-login-form">
+          <h1 className="admin-page-title">Admin sign-in</h1>
+          {notice && <p className="mt-3 text-sm text-[var(--admin-muted)]" role="status">{notice}</p>}
+          <form className="mt-5 space-y-4" noValidate aria-busy={loading} onSubmit={handleSubmit}>
+            <div className="grid min-w-0 gap-1.5 text-sm font-semibold">
+              <label htmlFor="admin-email">Work email</label>
+              <input id="admin-email" name="email" type="email" autoComplete="username" className="admin-control" required readOnly={loading}
+                aria-invalid={Boolean(errors.email)} aria-describedby={errors.email ? "admin-email-error" : undefined} onChange={() => clearError("email")} />
+              {errors.email && <p id="admin-email-error" role="alert" className="admin-login-field-error">{errors.email}</p>}
             </div>
-
-            {/* Password Field */}
-            <div className="space-y-2">
-              <div className="flex justify-between items-center ml-1">
-                <label className="text-xs font-bold text-slate-700 uppercase">Security Password</label>
-                <a href="#" className="text-xs font-semibold text-slate-400 hover:text-[#0A2342] transition-colors">Reset</a>
-              </div>
-              <div className="relative group">
-                <div className="absolute inset-y-0 left-0 pl-4 flex items-center pointer-events-none text-slate-400 group-focus-within:text-[#0A2342] transition-colors">
-                  <Lock size={18} />
-                </div>
-                <input
-                  type={showPassword ? "text" : "password"}
-                  required
-                  className="block w-full pl-11 pr-12 py-3.5 bg-slate-50 border border-slate-200 rounded-2xl text-[#0A2342] text-sm placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-[#0A2342]/5 focus:border-[#0A2342] transition-all"
-                  placeholder="••••••••"
-                  value={password}
-                  onChange={(e) => setPassword(e.target.value)}
-                />
-                <button
-                  type="button"
-                  onClick={() => setShowPassword(!showPassword)}
-                  className="absolute inset-y-0 right-0 pr-4 flex items-center text-slate-400 hover:text-[#0A2342] transition-colors"
-                >
-                  {showPassword ? <EyeOff size={18} /> : <Eye size={18} />}
+            <div className="grid min-w-0 gap-1.5 text-sm font-semibold">
+              <label htmlFor="admin-password">Password</label>
+              <div className="relative admin-password">
+                <input id="admin-password" name="password" type={showPassword ? "text" : "password"} autoComplete="current-password" className="admin-control" required readOnly={loading}
+                  aria-invalid={Boolean(errors.password)} aria-describedby={errors.password ? "admin-password-error" : undefined} onChange={() => clearError("password")} />
+                <button type="button" className="admin-icon-button admin-login-password-toggle" onClick={() => setShowPassword(value => !value)}
+                  aria-controls="admin-password" aria-label={showPassword ? "Hide password" : "Show password"}>
+                  {showPassword ? <EyeOff size={18} aria-hidden="true" /> : <Eye size={18} aria-hidden="true" />}
                 </button>
               </div>
+              {errors.password && <p id="admin-password-error" role="alert" className="admin-login-field-error">{errors.password}</p>}
             </div>
-
-            {/* Submit Button */}
-            <button
-              disabled={loading}
-              className="w-full bg-[#0A2342] hover:bg-slate-800 disabled:bg-slate-400 text-white font-bold py-4 rounded-2xl shadow-lg shadow-slate-200 transition-all flex items-center justify-center gap-2 group"
-            >
-              {loading ? (
-                <Loader2 className="w-5 h-5 animate-spin" />
-              ) : (
-                <>
-                  Secure Sign In
-                  <ArrowRight size={18} className="group-hover:translate-x-1 transition-transform" />
-                </>
-              )}
+            {failure && <p role="alert" className="rounded bg-rose-50 px-3 py-2 text-sm text-rose-900">{failure}</p>}
+            <button type="submit" disabled={loading} className="admin-button admin-button-primary w-full">
+              {loading ? "Signing in…" : "Sign in"}
+              {loading ? <LoaderCircle size={17} className="motion-safe:animate-spin" aria-hidden="true" /> : <ArrowRight size={17} aria-hidden="true" />}
             </button>
           </form>
-        </div>
-
-        {/* Security Footer */}
-        <div className="mt-8 text-center space-y-4">
-          <p className="text-slate-400 text-xs">
-            This system is restricted to authorized personnel. <br />
-            Unauthorized access is strictly prohibited and monitored.
-          </p>
-          <div className="flex items-center justify-center gap-4">
-            <span className="h-px w-8 bg-slate-200"></span>
-            <div className="flex items-center gap-1 text-[10px] font-bold text-slate-400 uppercase tracking-widest">
-              <ShieldCheck size={12} /> Encrypted
-            </div>
-            <span className="h-px w-8 bg-slate-200"></span>
-          </div>
+          <Link to="/" className="mt-3 inline-flex min-h-11 items-center gap-2 text-sm font-semibold text-[var(--admin-navy)] hover:underline">
+            <ArrowLeft size={16} aria-hidden="true" /> Back to the public site
+          </Link>
         </div>
       </div>
-    </div>
+    </main>
   );
 }

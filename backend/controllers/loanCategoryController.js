@@ -1,5 +1,6 @@
 const LoanCategory = require("../models/LoanCategory");
 const Loan = require("../models/Loan");
+const saveRecordOrder = require("./saveRecordOrder");
 
 const slugify = (text) => {
   return text
@@ -147,6 +148,9 @@ exports.updateCategory = async (req, res) => {
     });
   }
 };
+
+exports.reorderCategories = (req, res) =>
+  saveRecordOrder(LoanCategory, { records: req.body?.categories, field: "order", tieOrder: 1, label: "categories" }, res);
 
 // Delete Category
 exports.deleteCategory = async (req, res) => {

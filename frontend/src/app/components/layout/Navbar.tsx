@@ -1,3 +1,4 @@
+import { BankBrand } from "../common/BankBrand";
 import { useState, useEffect, useMemo, useRef } from 'react';
 import { Link, useLocation, useNavigate } from 'react-router-dom';
 import { Menu, X, ChevronDown, Phone, Search, MapPin, ArrowRight, Home, Info, Landmark, Briefcase, Download, Gavel, Mail,FileText, Globe } from 'lucide-react';
@@ -690,25 +691,7 @@ export function Navbar({ isOpen, setIsOpen }: NavbarProps) {
 
             {/* Logo */}
             <Link to="/" className={`flex items-center gap-2 md:gap-3 min-w-0 lg:flex-shrink-0 transition-opacity duration-200 ${showMobileSearch ? 'opacity-0 pointer-events-none' : 'opacity-100'}`}>
-              {/* Light sweep + sparkles on the emblem, shimmering gold wordmark */}
-              <style>{`
-                  @keyframes logo-sweep { 0% { transform: translateX(0) skewX(-20deg); } 55%, 100% { transform: translateX(450%) skewX(-20deg); } }
-                  @keyframes logo-shimmer { from { background-position: 100% 0; } to { background-position: 0% 0; } }
-                  @keyframes logo-twinkle { 0%, 100% { opacity: 0; transform: scale(0.3) rotate(0deg); } 50% { opacity: 1; transform: scale(1) rotate(45deg); } }
-                `}</style>
-              <span className="relative flex-shrink-0">
-                <span className="relative block overflow-hidden rounded-sm">
-                  <img src={logo} alt="Bank Logo" className="w-10 h-10 sm:w-12 sm:h-12 md:w-16 md:h-16 object-contain" />
-                  <span aria-hidden="true" className="absolute inset-y-0 -left-full w-1/2 bg-gradient-to-r from-transparent via-[#FFE9A8]/80 to-transparent pointer-events-none animate-[logo-sweep_3.6s_ease-in-out_infinite] motion-reduce:hidden" />
-                </span>
-                <span aria-hidden="true" className="absolute -top-1.5 -right-1.5 text-[11px] md:text-sm leading-none text-[#E2B84B] pointer-events-none animate-[logo-twinkle_2.4s_ease-in-out_infinite] motion-reduce:hidden">✦</span>
-                <span aria-hidden="true" className="absolute -bottom-1 -left-1.5 text-[8px] md:text-[10px] leading-none text-[#E2B84B] pointer-events-none animate-[logo-twinkle_2.4s_ease-in-out_1.2s_infinite_backwards] motion-reduce:hidden">✦</span>
-              </span>
-              <div className="flex flex-col">
-                <h1 className="text-[clamp(11px,3.3vw,13px)] md:text-xl lg:text-lg xl:text-xl font-bold text-[#0A2342] leading-tight whitespace-nowrap">Gandhi Co-Operative</h1>
-                <h2 className={`text-[clamp(13px,4vw,16px)] md:text-2xl lg:text-xl xl:text-2xl font-bold leading-tight whitespace-nowrap bg-[linear-gradient(110deg,#C9A24B_40%,#FFF1C1_50%,#C9A24B_60%)] bg-[length:300%_100%] bg-clip-text text-transparent animate-[logo-shimmer_3.6s_linear_infinite] motion-reduce:animate-none`}>Urban Bank Ltd.</h2>
-                <p className="text-[10px] text-gray-400 md:block hidden">Since 1928</p>
-              </div>
+              <BankBrand headings />
               <img src={gandhi} alt="Mahatma Gandhi" className="w-10 h-10 sm:w-12 sm:h-12 flex-shrink-0 object-contain lg:hidden ml-1" />
             </Link>
 

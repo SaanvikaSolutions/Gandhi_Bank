@@ -46,6 +46,19 @@ interface DocumentAdminData {
 
 const path = "/document-proofs";
 
+export type ProofStage = DocumentVersion["status"] | "submitted" | "finalizing" | "ready" | "review";
+
+export async function getProofProgress(id: string, signal: AbortSignal) {
+  const response = await API.get<{ stage: ProofStage }>(`${path}/admin/${id}/progress`, { signal });
+  return response.data.stage;
+}
+
+export async function getPendingProofSummary() {
+  const response = await API.get<{ data: { category: DocumentCategory; count: number }[] }>(`${path}/admin/summary`);
+  if (!Array.isArray(response.data?.data)) throw new Error("Invalid proof summary");
+  return response.data.data;
+}
+
 export async function getPublicDocuments(category: DocumentCategory, subjectId: string | undefined, signal: AbortSignal) {
   const response = await API.get<{ data: DocumentVersion[] }>(path, { params: { category, subjectId }, signal });
   if (!Array.isArray(response.data?.data)) throw new Error("Invalid document response");

@@ -5,7 +5,7 @@ import { createContact } from "../../services/contactService";
 import bannerbg from "../../assets/hero-banner-bg.jpg";
 import { PageHero, serif } from "../components/common/PageHero";
 import { useEffect, useState } from "react";
-import { getContactSettings } from "../../services/contactSettingsService";
+import { getContactSettings, getPublicContactDetails } from "../../services/contactSettingsService";
 
 const requestTypes = ["General Enquiry", "Fraud Complaint", "Lodge a Complaint", "Feedback"];
 
@@ -89,10 +89,7 @@ export function Contact() {
     }
   };
 
-  // Details not yet set in the admin panel fall back to the same defaults the footer uses
-  const address = contactSettings.officeAddress || "Museum Road, Governorpet, Vijayawada - 520002";
-  const phones = [contactSettings.phone1 || "0866-2433379", contactSettings.phone1 ? contactSettings.phone2 : "0866-2436365"].filter(Boolean);
-  const email = contactSettings.email || "info@gandhibank.com";
+  const { address, phones, email, hours } = getPublicContactDetails(contactSettings);
   const telHref = (phone: string) => `tel:${phone.replace(/[^\d+]/g, "")}`;
   // The saved embed value may carry leftover iframe attributes after the URL
   const mapSrc = contactSettings.googleMapEmbed.split('"')[0];
@@ -227,7 +224,7 @@ export function Contact() {
                   <a href={`mailto:${email}`} className="break-all hover:text-[#A07C2C] transition-colors">{email}</a>
                 </InfoRow>
                 <InfoRow icon={Clock} title="Working Hours">
-                  {contactSettings.workingHours && <p className="whitespace-pre-line">{contactSettings.workingHours}</p>}
+                  {hours && <p className="whitespace-pre-line">{hours}</p>}
                   <p className="text-slate-500">Closed on 2nd &amp; 4th Saturdays, Sundays and bank holidays</p>
                 </InfoRow>
               </div>

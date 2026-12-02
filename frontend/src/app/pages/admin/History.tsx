@@ -1,3 +1,7 @@
+import { AdminDialog, AdminEmptyState, AdminLoading, AdminPageHeader, AdminRecordMenu, useAdminConfirm } from "../../components/admin/AdminPrimitives";
+import { useAdminRecords } from "../../components/admin/AdminRecords";
+import { Link } from "react-router-dom";
+import { toast } from "sonner";
 import { useEffect, useState } from "react";
 import {
   getHistories,
@@ -6,11 +10,7 @@ import {
   deleteHistory,
 } from "../../../services/historyService";
 import {
-  Clock,
   Plus,
-  Edit,
-  Trash2,
-  Calendar,
   X,
 } from "lucide-react";
 
@@ -22,7 +22,11 @@ interface HistoryMilestone {
 }
 
 export function AdminHistory() {
+  const confirmAction = useAdminConfirm();
   const [milestones, setMilestones] = useState<HistoryMilestone[]>([]);
+  const [fetching, setFetching] = useState(true);
+  const [loadFailed, setLoadFailed] = useState(false);
+  const [saving, setSaving] = useState(false);
   const [showModal, setShowModal] = useState(false);
   const [isEditing, setIsEditing] = useState(false);
   const [selectedId, setSelectedId] = useState("");
@@ -32,9 +36,12 @@ export function AdminHistory() {
   });
 
   const fetchMilestones = async () => {
+    setFetching(true);
+    setLoadFailed(false);
     try {
       const res = await getHistories();
-      const data = res.data.data || [];
+      const data = res.data.data;
+      if (!Array.isArray(data)) throw new Error("Invalid timeline response");
       // Sort chronologically by year (ascending)
       data.sort((a: HistoryMilestone, b: HistoryMilestone) => {
         const yearA = parseInt(a.year) || 0;
@@ -42,8 +49,10 @@ export function AdminHistory() {
         return yearA - yearB;
       });
       setMilestones(data);
-    } catch (error) {
-      console.error("Error fetching milestones:", error);
+    } catch {
+      setLoadFailed(true);
+    } finally {
+      setFetching(false);
     }
   };
 
@@ -51,15 +60,12 @@ export function AdminHistory() {
     fetchMilestones();
   }, []);
 
-  const handleDelete = async (id: string) => {
-    if (!window.confirm("Are you sure you want to delete this milestone?")) return;
-
-    try {
+  const handleDelete = (id: string) => {
+    confirmAction({ name: String(milestones.find(record => record._id === id)?.year ?? "milestone"), action: async () => {
       await deleteHistory(id);
+      toast.success("Record deleted.");
       fetchMilestones();
-    } catch (error) {
-      console.error("Error deleting milestone:", error);
-    }
+    }});
   };
 
   const handleEditClick = (milestone: HistoryMilestone) => {
@@ -73,11 +79,13 @@ export function AdminHistory() {
   };
 
   const handleSave = async () => {
-    if (!formData.year || !formData.event) {
-      alert("Please fill in both the Year and Event paragraph.");
+    if (saving) return;
+    if (!formData.year.trim() || !formData.event.trim()) {
+      toast.error("Please fill in both the Year and Event paragraph.");
       return;
     }
 
+    setSaving(true);
     try {
       if (isEditing) {
         await updateHistory(selectedId, formData);
@@ -87,133 +95,57 @@ export function AdminHistory() {
       setShowModal(false);
       setFormData({ year: "", event: "" });
       fetchMilestones();
-    } catch (error) {
-      console.error("Error saving milestone:", error);
+    } catch {
+      toast.error("Could not save the milestone.");
+    } finally {
+      setSaving(false);
     }
   };
 
+  const columns = [
+    { label: "Year", read: (item: (typeof milestones)[number]) => item.year },
+    { label: "Milestone", read: (item: (typeof milestones)[number]) => item.event },
+  ];
+  const list = useAdminRecords(milestones, columns, {
+    name: "history", searchLabel: "Search by year or milestone",
+    sortChoices: [{ label: "Oldest first", value: "" }, { label: "Newest first", value: "Year:desc" }],
+  });
+
   return (
-    <div className="p-6">
-      {/* Header */}
-      <div className="flex flex-col md:flex-row md:items-center md:justify-between gap-4 mb-8">
-        <div>
-          <h1 className="text-3xl font-bold text-slate-800">
-            History & Timeline Management
-          </h1>
-          <p className="text-slate-500 mt-1">
-            Manage the historical milestones of Gandhi Urban Bank
-          </p>
-        </div>
-
-        <button
-          onClick={() => {
-            setIsEditing(false);
-            setFormData({ year: "", event: "" });
-            setShowModal(true);
-          }}
-          className="flex items-center gap-2 bg-blue-600 hover:bg-blue-700 text-white px-5 py-3 rounded-xl transition"
-        >
-          <Plus size={18} />
-          Add Milestone
-        </button>
-      </div>
-
-      {/* Stats Cards */}
-      <div className="grid grid-cols-1 md:grid-cols-2 gap-5 mb-8">
-        <div className="bg-white rounded-2xl shadow-sm border p-6">
-          <p className="text-slate-500 text-sm">Total Milestones</p>
-          <h2 className="text-3xl font-bold mt-2 text-blue-600">{milestones.length}</h2>
-        </div>
-
-        <div className="bg-white rounded-2xl shadow-sm border p-6">
-          <p className="text-slate-500 text-sm">Timeline Range</p>
-          <h2 className="text-3xl font-bold mt-2 text-slate-700">
-            {milestones.length > 0
-              ? `${milestones[0].year} - ${milestones[milestones.length - 1].year}`
-              : "No data"}
-          </h2>
-        </div>
-      </div>
-
-      {/* Table Card */}
-      <div className="bg-white rounded-2xl shadow-sm border overflow-hidden">
-        <div className="p-5 border-b flex items-center gap-2">
-          <Clock className="text-blue-600" size={22} />
-          <h2 className="font-semibold text-lg">Timeline Milestones</h2>
-        </div>
-
-        <div className="overflow-x-auto">
-          <table className="w-full">
-            <thead className="bg-slate-50">
-              <tr>
-                <th className="text-left px-6 py-4 text-sm font-semibold text-slate-700 w-32">
-                  Year
-                </th>
-                <th className="text-left px-6 py-4 text-sm font-semibold text-slate-700">
-                  Event / Milestone Detail
-                </th>
-                <th className="text-center px-6 py-4 text-sm font-semibold text-slate-700 w-32">
-                  Actions
-                </th>
-              </tr>
-            </thead>
-
-            <tbody>
-              {milestones.length > 0 ? (
-                milestones.map((milestone) => (
-                  <tr
-                    key={milestone._id}
-                    className="border-t hover:bg-slate-50 transition"
-                  >
-                    <td className="px-6 py-4 font-bold text-blue-600">
-                      <div className="flex items-center gap-2">
-                        <Calendar size={16} className="text-slate-400" />
-                        {milestone.year}
-                      </div>
-                    </td>
-
-                    <td className="px-6 py-4">
-                      <p className="text-slate-700 whitespace-pre-line">
-                        {milestone.event}
-                      </p>
-                    </td>
-
-                    <td className="px-6 py-4">
-                      <div className="flex justify-center gap-2">
-                        <button
-                          onClick={() => handleEditClick(milestone)}
-                          className="p-2 rounded-lg bg-blue-50 text-blue-600 hover:bg-blue-100 transition"
-                          title="Edit"
-                        >
-                          <Edit size={18} />
-                        </button>
-
-                        <button
-                          onClick={() => handleDelete(milestone._id)}
-                          className="p-2 rounded-lg bg-red-50 text-red-600 hover:bg-red-100 transition"
-                          title="Delete"
-                        >
-                          <Trash2 size={18} />
-                        </button>
-                      </div>
-                    </td>
-                  </tr>
-                ))
-              ) : (
-                <tr>
-                  <td colSpan={3} className="text-center py-16 text-slate-500">
-                    No history milestones found. Click "Add Milestone" to create one.
-                  </td>
-                </tr>
-              )}
-            </tbody>
-          </table>
-        </div>
-      </div>
-
+    <div className="admin-page">
+      <AdminPageHeader title="History and Timeline" description={<p>Manage the milestones on the bank's public timeline.</p>} actions={<>
+        <Link to="/history" className="admin-button admin-button-outline">View public timeline</Link>
+        <button type="button" className="admin-button admin-button-primary" onClick={() => {
+          setIsEditing(false);
+          setFormData({ year: "", event: "" });
+          setShowModal(true);
+        }}><Plus size={17} aria-hidden="true" /> Add milestone</button>
+      </>} />
+      <section className="admin-surface admin-directory" aria-label="Milestones">
+        {list.toolbar}
+        {fetching ? <AdminLoading label="Loading milestones" /> : loadFailed ?
+          <div className="admin-dashboard-unavailable" role="alert"><span>Milestones could not load.</span>
+            <button type="button" className="admin-button admin-button-outline" onClick={() => void fetchMilestones()}>Retry</button>
+          </div> : list.rows.length ? <ol className="admin-history-list">
+            {list.rows.map(milestone => <li className="admin-history-entry" key={milestone._id}>
+              <strong className="admin-history-year">{milestone.year}</strong>
+              <div className="admin-history-event">
+                {milestone.event.length > 180 ? <details className="admin-history-details">
+                  <summary>
+                    <span className="admin-history-teaser">{milestone.event.slice(0, 180).trimEnd()}&hellip;</span>
+                    <span className="admin-history-more">Read more</span><span className="admin-history-less">Read less</span>
+                  </summary>
+                  <p>{milestone.event}</p>
+                </details> : <p>{milestone.event}</p>}
+              </div>
+              <AdminRecordMenu name={"milestone " + milestone.year} onEdit={() => handleEditClick(milestone)} onDelete={() => handleDelete(milestone._id)} />
+            </li>)}
+          </ol> : <AdminEmptyState>{milestones.length ? "No milestones match your search." : "No milestones yet."}</AdminEmptyState>}
+        {list.pagination}
+      </section>
       {/* Modal */}
       {showModal && (
-        <div className="fixed inset-0 bg-[#0A2342]/50 flex items-center justify-center z-50">
+        <AdminDialog title="Milestone editor" busy={saving} onClose={() => setShowModal(false)} closeButton={false} className="admin-editor-compact">
           <div className="bg-white w-full max-w-lg rounded-2xl p-6 shadow-xl mx-4">
             <div className="flex items-center justify-between mb-6">
               <h2 className="text-2xl font-bold text-slate-800">
@@ -276,13 +208,14 @@ export function AdminHistory() {
 
               <button
                 onClick={handleSave}
+                disabled={saving}
                 className="px-5 py-2 bg-blue-600 hover:bg-blue-700 text-white rounded-lg transition"
               >
                 {isEditing ? "Update" : "Save"}
               </button>
             </div>
           </div>
-        </div>
+        </AdminDialog>
       )}
     </div>
   );

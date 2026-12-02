@@ -56,7 +56,7 @@ async function inspectProof(config, document, transactionHash, publisher) {
     transaction.input?.toLowerCase() !== proofData(document)
   ) return { status: "mismatch" };
 
-  if (!receipt) return { status: "pending" };
+  if (!receipt) return { status: "pending", phase: "submitted" };
   const [finalized, block] = await Promise.all([
     rpc(config, "eth_getBlockByNumber", ["finalized", false]),
     rpc(config, "eth_getBlockByNumber", [receipt.blockNumber, false]),
@@ -65,9 +65,11 @@ async function inspectProof(config, document, transactionHash, publisher) {
   if (
     receipt.transactionHash?.toLowerCase() !== transactionHash ||
     receipt.blockHash !== transaction.blockHash ||
-    !block?.hash || block.hash !== receipt.blockHash ||
-    BigInt(receipt.blockNumber) > BigInt(finalized.number)
-  ) return { status: "pending" };
+    !block?.hash || block.hash !== receipt.blockHash
+  ) return { status: "pending", phase: "submitted" };
+  if (BigInt(receipt.blockNumber) > BigInt(finalized.number)) {
+    return { status: "pending", phase: "finalizing" };
+  }
   if (receipt.status === "0x0") return { status: "failed" };
   if (receipt.status !== "0x1") throw new Error("Unexpected blockchain receipt status");
   return {

@@ -8,7 +8,9 @@ const upload = require(
 const {
   createApplication,
   getApplications,
+  getCareerApplicationCounts,
   getApplication,
+  getAttachment,
   updateApplicationStatus,
   deleteApplication,
 } = require(
@@ -34,7 +36,9 @@ router.post(
 );
 
 router.get("/", auth, adminAuth,  getApplications);
+router.get("/career-counts", auth, adminAuth, getCareerApplicationCounts);
 
+router.get("/:id/attachments/:attachment", adminAuth, getAttachment);
 router.get("/:id", auth, adminAuth, getApplication);
 
 router.put(

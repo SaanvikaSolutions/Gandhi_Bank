@@ -1,343 +1,235 @@
-import { Link } from "react-router-dom";
-import { useEffect, useState } from "react";
-import {
-  getAuctions,
-  createAuction,
-  updateAuction,
-  deleteAuction,
-} from "../../../services/auctionService";
+import { useAdminFilterValue } from "../../components/admin/AdminFilterState";
+import { useEffect, useState, type FormEvent } from "react";
+import { CalendarDays, ExternalLink, FileText, Plus } from "lucide-react";
+import { Link, useSearchParams } from "react-router-dom";
+import { toast } from "sonner";
+import { AdminDialog, AdminEmptyState, AdminLoading, AdminPageHeader, useAdminConfirm } from "../../components/admin/AdminPrimitives";
+import { useAdminRecords } from "../../components/admin/AdminRecords";
+import { createAuction, deleteAuction, getAuctions, updateAuction } from "../../../services/auctionService";
+import { documentError, getPublicDocuments, type DocumentVersion } from "../../../services/documentProofService";
+
+const statuses = ["Live", "Upcoming", "Completed", "Cancelled"] as const;
+type AuctionStatus = typeof statuses[number];
+type Auction = {
+  _id: string;
+  property: string;
+  propertyType: string;
+  area: string;
+  reservePrice: number | string;
+  auctionDate: string;
+  location: string;
+  district?: string;
+  state: string;
+  description?: string;
+  status: AuctionStatus;
+};
+const columns = [
+  { label: "Property", read: (item: Auction) => item.property },
+  { label: "Location", read: (item: Auction) => address(item) },
+  { label: "Property type", read: (item: Auction) => item.propertyType },
+  { label: "Reserve price", read: (item: Auction) => item.reservePrice },
+  { label: "Auction date", read: (item: Auction) => item.auctionDate },
+  { label: "Status", read: (item: Auction) => item.status },
+];
+const editorFields = [
+  { name: "property", label: "Property name", required: true },
+  { name: "propertyType", label: "Property type", required: true },
+  { name: "area", label: "Area or size", required: true },
+  { name: "reservePrice", label: "Reserve price (₹)", type: "number", required: true },
+  { name: "auctionDate", label: "Auction date", type: "date", required: true },
+  { name: "location", label: "Street address", required: true },
+  { name: "district", label: "District" },
+  { name: "state", label: "State", required: true },
+] as const;
+const dateFormat = new Intl.DateTimeFormat("en-IN", { day: "numeric", month: "short", year: "numeric", timeZone: "Asia/Kolkata" });
+const money = new Intl.NumberFormat("en-IN", { style: "currency", currency: "INR", maximumFractionDigits: 2, minimumFractionDigits: 0 });
+
+function address(auction: Auction) {
+  return [auction.location, auction.district, auction.state].filter(Boolean).join(", ");
+}
+
+function formatDate(date: string) {
+  return Number.isFinite(Date.parse(date)) ? dateFormat.format(new Date(date)) : "Date unavailable";
+}
+
+function AuctionEditor({ auction, close, onSaved }: { auction: Auction | null; close: () => void; onSaved: () => void }) {
+  const [dirty, setDirty] = useState(false);
+  const [busy, setBusy] = useState(false);
+  const [failure, setFailure] = useState("");
+
+  async function save(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    if (busy) return;
+    const data = Object.fromEntries(new FormData(event.currentTarget));
+    setBusy(true);
+    setFailure("");
+    try {
+      if (auction) await updateAuction(auction._id, data);
+      else await createAuction(data);
+      toast.success(auction ? "Auction updated." : "Auction created.");
+      onSaved();
+    } catch (error) {
+      setFailure(documentError(error, "The auction couldn’t be saved. Try again."));
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  const title = auction ? "Edit auction" : "Create auction";
+  return <AdminDialog title={title} className="admin-upload-dialog" dirty={dirty} busy={busy} onClose={close}>
+    <header className="admin-upload-dialog-heading"><h2 className="admin-page-title">{title}</h2></header>
+    <form className="admin-upload-dialog-form" onSubmit={save} onChange={() => setDirty(true)}>
+      <div className="admin-upload-dialog-fields">
+        <fieldset disabled={busy} className="grid min-w-0 gap-3 sm:grid-cols-2">
+          {editorFields.map(field => <label className="admin-field" key={field.name}>{field.label}
+            <input className="admin-control" name={field.name} type={"type" in field ? field.type : "text"}
+              required={"required" in field && field.required} min={field.name === "reservePrice" ? 0 : undefined}
+              step={field.name === "reservePrice" ? "0.01" : undefined}
+              defaultValue={field.name === "auctionDate" ? auction?.auctionDate?.split("T")[0] : auction?.[field.name]} />
+          </label>)}
+          <label className="admin-field">Status<select defaultValue={auction?.status ?? "Upcoming"} name="status" className="admin-control">
+            {statuses.map(status => <option key={status}>{status}</option>)}
+          </select></label>
+          <label className="admin-field sm:col-span-2">Description<textarea className="admin-control" name="description" defaultValue={auction?.description} rows={3} /></label>
+        </fieldset>
+      </div>
+      <footer className="admin-upload-dialog-footer">
+        {failure && <p role="alert" className="w-full text-sm text-red-900">{failure}</p>}
+        <button type="submit" className="admin-button admin-button-primary" disabled={busy}>{busy ? "Saving…" : auction ? "Save changes" : "Create auction"}</button>
+      </footer>
+    </form>
+  </AdminDialog>;
+}
 
 export function AdminAuctions() {
-  const [auctions, setAuctions] = useState<any[]>([]);
-  const [search, setSearch] = useState("");
-  const [isModalOpen, setIsModalOpen] = useState(false);
-  const [editingId, setEditingId] = useState<string | null>(null);
-
-  const [formData, setFormData] = useState({
-    property: "",
-    propertyType: "",
-    area: "",
-    reservePrice: "",
-    auctionDate: "",
-    location: "",
-    district: "",
-    state: "",
-    description: "",
-    status: "Upcoming",
-  });
+  const [params, setParams] = useSearchParams();
+  const [auctions, setAuctions] = useState<Auction[]>();
+  const [notices, setNotices] = useState<DocumentVersion[]>();
+  const [failure, setFailure] = useState(false);
+  const [noticeFailure, setNoticeFailure] = useState(false);
+  const [attempt, setAttempt] = useState(0);
+  const [editor, setEditor] = useState<{ auction: Auction | null }>();
+  const [status, setStatus] = useAdminFilterValue<AuctionStatus | "">("auction-status", "", ["", ...statuses]);
+  const confirm = useAdminConfirm();
 
   useEffect(() => {
-    fetchAuctions();
+    let active = true;
+    void getAuctions().then(({ data }) => {
+      const rows = data.data ?? data;
+      if (!Array.isArray(rows)) throw new Error("Unexpected auction response");
+      if (active) {
+        setAuctions(rows);
+        setFailure(false);
+      }
+    }).catch(() => { if (active) setFailure(true); });
+    return () => { active = false; };
+  }, [attempt]);
+
+  useEffect(() => {
+    const controller = new AbortController();
+    void getPublicDocuments("auction-notices", undefined, controller.signal).then(setNotices).catch(() => {
+      if (!controller.signal.aborted) setNoticeFailure(true);
+    });
+    return () => controller.abort();
   }, []);
 
-  const fetchAuctions = async () => {
-    const res = await getAuctions();
-    setAuctions(res.data.data);
-  };
+  useEffect(() => {
+    if (params.get("create") !== "1") return;
+    setEditor({ auction: null });
+    const remaining = new URLSearchParams(params);
+    remaining.delete("create");
+    setParams(remaining, { replace: true });
+  }, [params, setParams]);
 
-  const resetForm = () => {
-    setEditingId(null);
-    setFormData({
-      property: "",
-      propertyType: "",
-      area: "",
-      reservePrice: "",
-      auctionDate: "",
-      location: "",
-      district: "",
-      state: "",
-      description: "",
-      status: "Upcoming",
-    });
-  };
-
-  const handleOpenAddModal = () => {
-    resetForm();
-    setIsModalOpen(true);
-  };
-
-  const handleEdit = (auction: any) => {
-    setEditingId(auction._id);
-    setFormData({
-      property: auction.property,
-      propertyType: auction.propertyType,
-      area: auction.area,
-      reservePrice: auction.reservePrice,
-      auctionDate: auction.auctionDate?.split("T")[0],
-      location: auction.location,
-      district: auction.district,
-      state: auction.state,
-      description: auction.description || "",
-      status: auction.status,
-    });
-    setIsModalOpen(true);
-  };
-
-  const handleSubmit = async (e: React.FormEvent<HTMLFormElement>) => {
-    e.preventDefault();
-    try {
-      if (editingId) {
-        await updateAuction(editingId, formData);
-      } else {
-        await createAuction(formData);
-      }
-      setIsModalOpen(false);
-      resetForm();
-      fetchAuctions();
-    } catch (err) {
-      console.error(err);
+  const scheduled = [...(auctions ?? [])].filter(item => !status || item.status === status).sort((a, b) => {
+    const priority = statuses.indexOf(a.status) - statuses.indexOf(b.status);
+    if (priority) return priority;
+    return a.status === "Upcoming" ? a.auctionDate.localeCompare(b.auctionDate) : b.auctionDate.localeCompare(a.auctionDate);
+  });
+  const currentNotices = new Map<string, DocumentVersion>();
+  for (const document of notices ?? []) {
+    if (!document.subjectId) continue;
+    const prior = currentNotices.get(document.subjectId);
+    if (!prior || document.issueDate > prior.issueDate || (document.issueDate === prior.issueDate && document.version > prior.version)) {
+      currentNotices.set(document.subjectId, document);
     }
-  };
+  }
+  const list = useAdminRecords(scheduled, columns, { name: "auctions" });
 
-  const handleDelete = async (id: string) => {
-    if (window.confirm("Are you sure you want to delete this auction?")) {
-      await deleteAuction(id);
-      fetchAuctions();
-    }
-  };
+  function remove(auction: Auction) {
+    confirm({ name: auction.property, action: async () => {
+      await deleteAuction(auction._id);
+      setAuctions(current => current?.filter(item => item._id !== auction._id));
+      toast.success("Auction deleted.");
+    } });
+  }
 
-  const filteredAuctions = auctions.filter((a) =>
-    a.property.toLowerCase().includes(search.toLowerCase())
-  );
+  return <div className="admin-page">
+    <AdminPageHeader title="Auction Management" description={<p>Manage property listings, auction dates, and published notices.</p>} actions={<>
+      <button type="button" className="admin-button admin-button-primary" onClick={() => setEditor({ auction: null })}><Plus size={17} aria-hidden="true" /> Add auction</button>
+      <Link to="/admin/document-verification?section=auction-notices&create=1" className="admin-button admin-button-outline"><FileText size={17} aria-hidden="true" /> Publish verified notice</Link>
+    </>} />
 
-  const getStatusStyle = (status: string) => {
-    switch (status) {
-      case "Live": return "bg-green-100 text-green-700 border-green-200";
-      case "Completed": return "bg-gray-100 text-gray-700 border-gray-200";
-      case "Cancelled": return "bg-red-100 text-red-700 border-red-200";
-      default: return "bg-amber-100 text-amber-700 border-amber-200";
-    }
-  };
-
-  return (
-    <div className="min-h-screen bg-gray-50 p-4 md:p-8">
-      {/* Header Section */}
-      <div className="flex flex-col md:flex-row justify-between items-start md:items-center gap-4 mb-8">
-        <div>
-          <h2 className="text-2xl font-bold text-gray-800 tracking-tight">Auction Management</h2>
-          <p className="text-gray-500 text-sm">Manage bank property auctions and listings</p>
-          <Link className="mt-2 inline-block text-sm font-medium text-[#0A2342] underline underline-offset-4" to="/admin/document-verification?section=auction-notices">Publish a blockchain-verified PDF</Link>
-        </div>
-        
-        <div className="flex items-center gap-3 w-full md:w-auto">
-          <div className="relative flex-grow">
-            <input
-              type="text"
-              placeholder="Search properties..."
-              className="w-full pl-4 pr-10 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500 outline-none shadow-sm transition-all"
-              value={search}
-              onChange={(e) => setSearch(e.target.value)}
-            />
-          </div>
-          <button
-            onClick={handleOpenAddModal}
-            className="bg-blue-600 hover:bg-blue-700 text-white px-5 py-2 rounded-lg font-semibold flex items-center gap-2 shadow-lg shadow-blue-200 transition-all active:scale-95"
-          >
-            <span className="text-xl leading-none">+</span> Add Auction
-          </button>
-        </div>
+    {failure && <div className="admin-surface admin-dashboard-unavailable" role="status">
+      <span>Auctions couldn’t load.</span><button type="button" className="admin-button admin-button-outline" onClick={() => {
+        setFailure(false);
+        setAttempt(value => value + 1);
+      }}>Retry</button>
+    </div>}
+    {!auctions ? (!failure && <AdminLoading label="Loading auctions" />) : <>
+      <section className="admin-surface" aria-label="Auction listings">
+      <div className="admin-auction-filters admin-header-actions" role="group" aria-label="Filter auctions by status">
+        {(["", ...statuses] as const).map(value => <button key={value} type="button"
+          className={"admin-button " + (status === value ? "admin-button-primary" : "admin-button-outline")}
+          aria-pressed={status === value} onClick={() => { setStatus(value); list.resetPage(); }}>
+          {value || "All auctions"} <span className="text-xs">{value ? auctions.filter(item => item.status === value).length : auctions.length}</span>
+        </button>)}
       </div>
-
-      {/* Table Section */}
-      <div className="bg-white rounded-2xl shadow-sm border border-gray-200 overflow-hidden">
-        <div className="overflow-x-auto">
-          <table className="w-full text-left">
-            <thead>
-              <tr className="bg-gray-50 border-b border-gray-200">
-                <th className="px-6 py-4 text-xs font-bold text-gray-500 uppercase tracking-wider">Property Details</th>
-                <th className="px-6 py-4 text-xs font-bold text-gray-500 uppercase tracking-wider">Type</th>
-                <th className="px-6 py-4 text-xs font-bold text-gray-500 uppercase tracking-wider">Reserve Price</th>
-                <th className="px-6 py-4 text-xs font-bold text-gray-500 uppercase tracking-wider">Auction Date</th>
-                <th className="px-6 py-4 text-xs font-bold text-gray-500 uppercase tracking-wider">Status</th>
-                <th className="px-6 py-4 text-xs font-bold text-gray-500 uppercase tracking-wider text-right">Actions</th>
-              </tr>
-            </thead>
-            <tbody className="divide-y divide-gray-100">
-              {filteredAuctions.length > 0 ? (
-                filteredAuctions.map((auction) => (
-                  <tr key={auction._id} className="hover:bg-blue-50/30 transition-colors group">
-                    <td className="px-6 py-4">
-                      <div className="font-semibold text-gray-900">{auction.property}</div>
-                      <div className="text-xs text-gray-500">{auction.location}, {auction.state}</div>
-                    </td>
-                    <td className="px-6 py-4 text-gray-600">{auction.propertyType}</td>
-                    <td className="px-6 py-4 font-mono font-bold text-gray-800">
-                      ₹{Number(auction.reservePrice).toLocaleString("en-IN")}
-                    </td>
-                    <td className="px-6 py-4 text-gray-600">
-                      {new Date(auction.auctionDate).toLocaleDateString('en-GB')}
-                    </td>
-                    <td className="px-6 py-4">
-                      <span className={`px-3 py-1 rounded-full text-[11px] font-bold border uppercase tracking-tight ${getStatusStyle(auction.status)}`}>
-                        {auction.status}
-                      </span>
-                    </td>
-                    <td className="px-6 py-4 text-right space-x-3">
-                      <button
-                        onClick={() => handleEdit(auction)}
-                        className="text-blue-600 hover:text-blue-800 font-semibold text-sm transition-colors"
-                      >
-                        Edit
-                      </button>
-                      <button
-                        onClick={() => handleDelete(auction._id)}
-                        className="text-red-500 hover:text-red-700 font-semibold text-sm transition-colors"
-                      >
-                        Delete
-                      </button>
-                    </td>
-                  </tr>
-                ))
-              ) : (
-                <tr>
-                  <td colSpan={6} className="px-6 py-12 text-center text-gray-400">
-                    No results found matching your search.
-                  </td>
-                </tr>
-              )}
-            </tbody>
-          </table>
-        </div>
-      </div>
-
-      {/* Modal Overlay */}
-      {isModalOpen && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-[#0A2342]/60 backdrop-blur-sm">
-          <div className="bg-white rounded-2xl shadow-2xl w-full max-w-2xl max-h-[90vh] overflow-y-auto animate-in fade-in zoom-in duration-200">
-            {/* Modal Header */}
-            <div className="flex justify-between items-center px-8 py-6 border-b border-gray-100 sticky top-0 bg-white z-10">
-              <h3 className="text-xl font-bold text-gray-800">
-                {editingId ? "Update Auction Details" : "Create New Auction"}
-              </h3>
-              <button 
-                onClick={() => setIsModalOpen(false)}
-                className="text-gray-400 hover:text-gray-600 text-2xl"
-              >
-                &times;
-              </button>
-            </div>
-
-            {/* Modal Body / Form */}
-            <form onSubmit={handleSubmit} className="p-8 space-y-6">
-              <div className="grid grid-cols-1 md:grid-cols-2 gap-5">
-                <div className="space-y-1">
-                  <label className="text-xs font-bold text-gray-500 uppercase">Property Name</label>
-                  <input
-                    className="w-full px-4 py-2.5 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 outline-none"
-                    placeholder="E.g. Commercial Plaza"
-                    value={formData.property}
-                    onChange={(e) => setFormData({ ...formData, property: e.target.value })}
-                    required
-                  />
-                </div>
-                <div className="space-y-1">
-                  <label className="text-xs font-bold text-gray-500 uppercase">Property Type</label>
-                  <input
-                    className="w-full px-4 py-2.5 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 outline-none"
-                    placeholder="E.g. Residential"
-                    value={formData.propertyType}
-                    onChange={(e) => setFormData({ ...formData, propertyType: e.target.value })}
-                  />
-                </div>
-                <div className="space-y-1">
-                  <label className="text-xs font-bold text-gray-500 uppercase">Area / Size</label>
-                  <input
-                    className="w-full px-4 py-2.5 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 outline-none"
-                    placeholder="E.g. 2400 Sq. Ft."
-                    value={formData.area}
-                    onChange={(e) => setFormData({ ...formData, area: e.target.value })}
-                  />
-                </div>
-                <div className="space-y-1">
-                  <label className="text-xs font-bold text-gray-500 uppercase">Reserve Price (₹)</label>
-                  <input
-                    type="number"
-                    className="w-full px-4 py-2.5 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 outline-none"
-                    placeholder="0.00"
-                    value={formData.reservePrice}
-                    onChange={(e) => setFormData({ ...formData, reservePrice: e.target.value })}
-                  />
-                </div>
-                <div className="space-y-1">
-                  <label className="text-xs font-bold text-gray-500 uppercase">Auction Date</label>
-                  <input
-                    type="date"
-                    className="w-full px-4 py-2.5 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 outline-none"
-                    value={formData.auctionDate}
-                    onChange={(e) => setFormData({ ...formData, auctionDate: e.target.value })}
-                  />
-                </div>
-                <div className="space-y-1">
-                  <label className="text-xs font-bold text-gray-500 uppercase">Status</label>
-                  <select
-                    className="w-full px-4 py-2.5 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 outline-none bg-white"
-                    value={formData.status}
-                    onChange={(e) => setFormData({ ...formData, status: e.target.value })}
-                  >
-                    <option>Upcoming</option>
-                    <option>Live</option>
-                    <option>Completed</option>
-                    <option>Cancelled</option>
-                  </select>
-                </div>
-                <div className="space-y-1 md:col-span-2">
-                  <label className="text-xs font-bold text-gray-500 uppercase">Location Address</label>
-                  <input
-                    className="w-full px-4 py-2.5 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 outline-none"
-                    placeholder="Full street address"
-                    value={formData.location}
-                    onChange={(e) => setFormData({ ...formData, location: e.target.value })}
-                  />
-                </div>
-                <div className="space-y-1">
-                  <label className="text-xs font-bold text-gray-500 uppercase">District</label>
-                  <input
-                    className="w-full px-4 py-2.5 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 outline-none"
-                    value={formData.district}
-                    onChange={(e) => setFormData({ ...formData, district: e.target.value })}
-                  />
-                </div>
-                <div className="space-y-1">
-                  <label className="text-xs font-bold text-gray-500 uppercase">State</label>
-                  <input
-                    className="w-full px-4 py-2.5 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 outline-none"
-                    value={formData.state}
-                    onChange={(e) => setFormData({ ...formData, state: e.target.value })}
-                  />
-                </div>
-              </div>
-
-              <div className="space-y-1">
-                <label className="text-xs font-bold text-gray-500 uppercase">Description</label>
-                <textarea
-                  className="w-full px-4 py-2.5 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 outline-none"
-                  rows={4}
-                  placeholder="Provide additional details about the property..."
-                  value={formData.description}
-                  onChange={(e) => setFormData({ ...formData, description: e.target.value })}
-                />
-              </div>
-
-              {/* Modal Footer */}
-              <div className="flex gap-4 pt-4 border-t border-gray-100">
-                <button
-                  type="button"
-                  onClick={() => setIsModalOpen(false)}
-                  className="flex-1 px-6 py-3 border border-gray-300 text-gray-600 rounded-xl font-bold hover:bg-gray-50 transition-colors"
-                >
-                  Cancel
-                </button>
-                <button
-                  type="submit"
-                  className="flex-1 px-6 py-3 bg-blue-600 text-white rounded-xl font-bold hover:bg-blue-700 shadow-lg shadow-blue-200 transition-all active:scale-95"
-                >
-                  {editingId ? "Save Changes" : "Create Auction"}
-                </button>
-              </div>
-            </form>
-          </div>
-        </div>
-      )}
-    </div>
-  );
+      {list.toolbar}
+        {!list.rows.length ? <AdminEmptyState>No auctions match the current filters.</AdminEmptyState> :
+          <table role="table" className="admin-table-cards admin-data-table admin-auction-table w-full">
+            <thead role="rowgroup"><tr role="row"><th scope="col">Property</th><th scope="col">Status</th><th scope="col">Auction date</th><th scope="col">Reserve price</th><th scope="col">Actions</th></tr></thead>
+            <tbody role="rowgroup">{list.rows.map(auction => {
+              const notice = currentNotices.get(auction._id);
+              return <tr key={auction._id} role="row">
+                <td role="cell" data-label="Property"><strong>{auction.property}</strong></td>
+                <td role="cell" data-label="Status"><span className="admin-status" data-status={auction.status.toLowerCase()}>{auction.status}</span></td>
+                <td role="cell" data-label="Auction date"><time className="admin-auction-date" dateTime={auction.auctionDate}>
+                  <CalendarDays size={16} aria-hidden="true" /> {formatDate(auction.auctionDate)}
+                </time></td>
+                <td role="cell" data-label="Reserve price"><strong>{auction.reservePrice !== "" && Number.isFinite(Number(auction.reservePrice)) ? money.format(Number(auction.reservePrice)) : "Unavailable"}</strong></td>
+                <td role="cell" data-label="Actions">
+                  <div className="admin-header-actions">
+                    <button type="button" className="admin-button admin-button-outline" onClick={() => setEditor({ auction })}>Edit<span className="sr-only"> {auction.property}</span></button>
+                    <Link to={"/auctions#auction-" + encodeURIComponent(auction._id)} target="_blank" rel="noopener noreferrer" className="admin-button admin-button-outline">
+                      View public listing <ExternalLink size={14} aria-hidden="true" /><span className="sr-only"> (opens in a new tab)</span>
+                    </Link>
+                  </div>
+                  <details className="admin-archive-details mt-1">
+                    <summary>Details<span className="sr-only"> for {auction.property}</span></summary>
+                    <dl className="space-y-1 mb-3">
+                      <div><dt className="font-semibold">Address</dt><dd>{address(auction)}</dd></div>
+                      <div><dt className="font-semibold">Property type and size</dt><dd>{[auction.propertyType, auction.area].filter(Boolean).join(" · ")}</dd></div>
+                      {auction.description && <div><dt className="font-semibold">Description</dt><dd>{auction.description}</dd></div>}
+                    </dl>
+                    <div className="admin-header-actions">
+                      {notice && <a href={notice.fileUrl} target="_blank" rel="noopener noreferrer" className="admin-button admin-button-outline">
+                        <FileText size={16} aria-hidden="true" /> View notice PDF <span className="sr-only">(opens in a new tab)</span>
+                      </a>}
+                      <button type="button" className="admin-button admin-button-outline" onClick={() => remove(auction)}>Delete auction</button>
+                    </div>
+                    {noticeFailure && <p className="mt-2">Published notices couldn’t load.</p>}
+                  </details>
+                </td>
+              </tr>;
+            })}</tbody>
+          </table>}
+      {list.pagination}
+      </section>
+    </>}
+    {editor && <AuctionEditor auction={editor.auction} close={() => setEditor(undefined)} onSaved={() => {
+      setEditor(undefined);
+      setAttempt(value => value + 1);
+    }} />}
+  </div>;
 }

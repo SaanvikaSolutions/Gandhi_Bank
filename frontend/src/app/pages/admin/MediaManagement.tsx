@@ -1,3 +1,6 @@
+import { useAdminFilterValue } from "../../components/admin/AdminFilterState";
+import { AdminDialog, AdminEmptyState, AdminLoading, AdminPageHeader, AdminRecordMenu, useAdminConfirm } from "../../components/admin/AdminPrimitives";
+import { toast } from "sonner";
 import { useEffect, useState } from "react";
 import {
   getMedia,
@@ -10,12 +13,9 @@ import {
   Video as VideoIcon,
   ShieldCheck,
   Plus,
-  Edit,
-  Trash2,
+  Eye,
   X,
-  Link as LinkIcon,
   Upload,
-  BookOpen,
 } from "lucide-react";
 
 interface MediaItem {
@@ -30,9 +30,60 @@ interface MediaItem {
 
 type TabType = "photo" | "video" | "security";
 
+const sections = [
+  { type: "photo", label: "Photos", singular: "photo", Icon: ImageIcon },
+  { type: "video", label: "Videos", singular: "video", Icon: VideoIcon },
+  { type: "security", label: "Ombudsman Banners", singular: "banner", Icon: ShieldCheck },
+] as const;
+
+function mediaTitle(item: MediaItem) {
+  return item.title || "Untitled " + (sections.find(section => section.type === item.type)?.singular ?? "media item");
+}
+
+function videoSource(value?: string) {
+  try {
+    const url = new URL(value ?? "");
+    if (url.protocol !== "https:" && url.protocol !== "http:") return undefined;
+    const parts = url.pathname.split("/").filter(Boolean);
+    const isYouTube = ["youtube.com", "www.youtube.com", "m.youtube.com", "youtube-nocookie.com", "www.youtube-nocookie.com"].includes(url.hostname);
+    const id = url.hostname === "youtu.be" ? parts[0]
+      : isYouTube ? url.searchParams.get("v") || (["embed", "shorts", "live"].includes(parts[0]) ? parts[1] : "") : "";
+    if (id && /^[A-Za-z0-9_-]{11}$/.test(id)) {
+      return { href: url.href, embed: "https://www.youtube-nocookie.com/embed/" + id };
+    }
+    const vimeo = ["vimeo.com", "www.vimeo.com", "player.vimeo.com"].includes(url.hostname) && parts[parts.length - 1];
+    if (vimeo && /^\d+$/.test(vimeo)) return { href: url.href, embed: "https://player.vimeo.com/video/" + vimeo };
+    return { href: url.href, direct: /\.(mp4|webm|ogg)$/i.test(url.pathname) };
+  } catch {
+    return undefined;
+  }
+}
+
+function MediaPreview({ item, close }: { item: MediaItem; close: () => void }) {
+  const title = mediaTitle(item);
+  const source = item.type === "video" ? videoSource(item.videoUrl) : undefined;
+  return <AdminDialog title={title} onClose={close} className="admin-media-preview">
+    <div className="grid gap-3 p-4">
+      <h2 className="pr-12 text-lg font-bold">{title}</h2>
+      {source?.embed ? <iframe className="admin-media-player" src={source.embed} title={title} allowFullScreen
+        allow="encrypted-media; picture-in-picture; fullscreen" referrerPolicy="strict-origin-when-cross-origin" /> :
+        source?.direct ? <video className="admin-media-player" src={source.href} poster={item.imageUrl} controls playsInline preload="metadata" aria-label={title} /> :
+        <img className="admin-image-lightbox" src={item.imageUrl} alt={title} />}
+      {item.description && <p className="text-sm">{item.description}</p>}
+      {source && <a className="admin-button admin-button-outline justify-self-start" href={source.href} target="_blank" rel="noopener noreferrer">Open video in a new tab</a>}
+      {item.type === "video" && !source && <p className="text-sm">A video link is unavailable.</p>}
+    </div>
+  </AdminDialog>;
+}
+
 export function AdminMedia() {
-  const [activeTab, setActiveTab] = useState<TabType>("photo");
+  const confirmAction = useAdminConfirm();
+  const [activeTab, setActiveTab] = useAdminFilterValue<TabType>("media-type", "photo", ["photo", "video", "security"]);
   const [items, setItems] = useState<MediaItem[]>([]);
+  const [search, setSearch] = useAdminFilterValue<string>("media-search", "");
+  const [fetching, setFetching] = useState(true);
+  const [loadFailed, setLoadFailed] = useState(false);
+  const [lightbox, setLightbox] = useState<MediaItem>();
   const [showModal, setShowModal] = useState(false);
   const [isEditing, setIsEditing] = useState(false);
   const [selectedId, setSelectedId] = useState("");
@@ -47,28 +98,29 @@ export function AdminMedia() {
     videoUrl: "",
   });
 
-  const fetchMediaItems = async (type: TabType) => {
+  const fetchMediaItems = async () => {
+    setFetching(true);
+    setLoadFailed(false);
     try {
-      const res = await getMedia(type);
-      setItems(res.data.data || []);
-    } catch (error) {
-      console.error("Error fetching media items:", error);
+      const res = await getMedia();
+      if (!Array.isArray(res.data.data)) throw new Error("Invalid media response");
+      setItems(res.data.data);
+    } catch {
+      setLoadFailed(true);
+    } finally {
+      setFetching(false);
     }
   };
 
-  useEffect(() => {
-    fetchMediaItems(activeTab);
-  }, [activeTab]);
+  useEffect(() => { void fetchMediaItems(); }, []);
+  useEffect(() => () => { if (previewUrl.startsWith("blob:")) URL.revokeObjectURL(previewUrl); }, [previewUrl]);
 
-  const handleDelete = async (id: string) => {
-    if (!window.confirm("Are you sure you want to delete this media item?")) return;
-
-    try {
+  const handleDelete = (id: string) => {
+    confirmAction({ name: items.find(record => record._id === id)?.title || "media item", action: async () => {
       await deleteMedia(id);
-      fetchMediaItems(activeTab);
-    } catch (error) {
-      console.error("Error deleting media item:", error);
-    }
+      toast.success("Record deleted.");
+      await fetchMediaItems();
+    }});
   };
 
   const handleEditClick = (item: MediaItem) => {
@@ -95,13 +147,13 @@ export function AdminMedia() {
   const handleSave = async () => {
     if (activeTab === "video") {
       if (!formData.title || !formData.description || !formData.videoUrl) {
-        alert("Please fill in Title, Description, and Video URL.");
+        toast.error("Please fill in Title, Description, and Video URL.");
         return;
       }
     }
 
     if (!isEditing && !selectedFile) {
-      alert("Please select an image file to upload.");
+      toast.error("Please select an image file to upload.");
       return;
     }
 
@@ -111,8 +163,8 @@ export function AdminMedia() {
       const uploadData = new FormData();
       uploadData.append("type", activeTab);
       
+      uploadData.append("title", formData.title.trim());
       if (activeTab === "video") {
-        uploadData.append("title", formData.title);
         uploadData.append("description", formData.description);
         uploadData.append("videoUrl", formData.videoUrl);
       }
@@ -131,194 +183,69 @@ export function AdminMedia() {
       setFormData({ title: "", description: "", videoUrl: "" });
       setSelectedFile(null);
       setPreviewUrl("");
-      fetchMediaItems(activeTab);
+      await fetchMediaItems();
     } catch (error: any) {
       console.error("Error saving media:", error);
-      alert(error.response?.data?.message || "An error occurred while saving the media item.");
+      toast.error(error.response?.data?.message || "An error occurred while saving the media item.");
     } finally {
       setLoading(false);
     }
   };
 
+  const section = sections.find(item => item.type === activeTab)!;
+  const term = search.trim().toLowerCase();
+  const current = items.filter(item => item.type === activeTab);
+  const visible = current.filter(item => mediaTitle(item).toLowerCase().includes(term));
+
   return (
-    <div className="p-6">
-      {/* Header */}
-      <div className="flex flex-col md:flex-row md:items-center md:justify-between gap-4 mb-8">
-        <div>
-          <h1 className="text-3xl font-bold text-slate-800">
-            Media Management
-          </h1>
-          <p className="text-slate-500 mt-1">
-            Manage photo gallery, videos, and security awareness banners
-          </p>
+    <div className="admin-page">
+      <AdminPageHeader title="Media Management" description={<p>Manage gallery photos, videos, and Ombudsman banners.</p>} actions={
+        <button type="button" className="admin-button admin-button-primary" onClick={() => {
+          setIsEditing(false);
+          setSelectedId("");
+          setSelectedFile(null);
+          setPreviewUrl("");
+          setFormData({ title: "", description: "", videoUrl: "" });
+          setShowModal(true);
+        }}><Plus size={17} aria-hidden="true" /> Add {section.singular}</button>
+      } />
+      <div className="admin-surface admin-list-controls">
+        <div className="admin-header-actions" role="group" aria-label="Media type">
+          {sections.map(({ type, label, Icon }) => <button key={type} type="button" aria-pressed={activeTab === type}
+            className="admin-button admin-button-outline admin-media-filter" onClick={() => setActiveTab(type)}>
+            <Icon size={16} aria-hidden="true" /> {label}
+            {!fetching && !loadFailed && <span className="text-xs">{items.filter(item => item.type === type).length}</span>}
+          </button>)}
         </div>
-
-        <button
-          onClick={() => {
-            setIsEditing(false);
-            setFormData({ title: "", description: "", videoUrl: "" });
-            setSelectedFile(null);
-            setPreviewUrl("");
-            setShowModal(true);
-          }}
-          className="flex items-center gap-2 bg-blue-600 hover:bg-blue-700 text-white px-5 py-3 rounded-xl transition shadow-sm"
-        >
-          <Plus size={18} />
-          Add Item
-        </button>
+        <label className="admin-field admin-media-search">Search by title
+          <input type="search" className="admin-control" value={search} onChange={event => setSearch(event.target.value)} />
+        </label>
       </div>
-
-      {/* Tab Selectors */}
-      <div className="flex border-b border-slate-200 mb-8 overflow-x-auto gap-2">
-        <button
-          onClick={() => setActiveTab("photo")}
-          className={`flex items-center gap-2 px-6 py-3 border-b-2 font-semibold text-sm transition whitespace-nowrap ${
-            activeTab === "photo"
-              ? "border-blue-600 text-blue-600"
-              : "border-transparent text-slate-500 hover:text-slate-800"
-          }`}
-        >
-          <ImageIcon size={18} />
-          Photo Gallery
-        </button>
-
-        <button
-          onClick={() => setActiveTab("video")}
-          className={`flex items-center gap-2 px-6 py-3 border-b-2 font-semibold text-sm transition whitespace-nowrap ${
-            activeTab === "video"
-              ? "border-blue-600 text-blue-600"
-              : "border-transparent text-slate-500 hover:text-slate-800"
-          }`}
-        >
-          <VideoIcon size={18} />
-          Video Gallery
-        </button>
-
-        <button
-          onClick={() => setActiveTab("security")}
-          className={`flex items-center gap-2 px-6 py-3 border-b-2 font-semibold text-sm transition whitespace-nowrap ${
-            activeTab === "security"
-              ? "border-blue-600 text-blue-600"
-              : "border-transparent text-slate-500 hover:text-slate-800"
-          }`}
-        >
-          <ShieldCheck size={18} />
-          Ombudsman Banners
-        </button>
-      </div>
-
-      {/* Stats */}
-      <div className="bg-white rounded-2xl shadow-sm border p-6 mb-8 flex flex-col sm:flex-row justify-between gap-4">
-        <div>
-          <span className="text-slate-500 text-sm">Total items in this section</span>
-          <h2 className="text-3xl font-bold mt-1 text-slate-800">{items.length}</h2>
-        </div>
-        <div className="flex items-center gap-2 text-slate-500 text-sm self-end">
-          <BookOpen size={16} />
-          <span>Updates immediately reflect on the public page</span>
-        </div>
-      </div>
-
-      {/* Grid List */}
-      {activeTab === "video" ? (
-        // Render Video Cards
-        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
-          {items.length > 0 ? (
-            items.map((item) => (
-              <div
-                key={item._id}
-                className="bg-white rounded-2xl shadow-sm border overflow-hidden flex flex-col justify-between"
-              >
-                <div>
-                  <div className="relative h-48 bg-slate-100 overflow-hidden">
-                    <img
-                      src={item.imageUrl}
-                      alt={item.title}
-                      className="w-full h-full object-cover"
-                    />
-                    <div className="absolute top-3 left-3 bg-[#0A2342]/90 text-white rounded-full p-2">
-                      <VideoIcon size={16} />
-                    </div>
-                  </div>
-
-                  <div className="p-6">
-                    <h3 className="text-lg font-bold text-slate-800 truncate mb-1">
-                      {item.title}
-                    </h3>
-                    <p className="text-slate-500 text-sm line-clamp-2 mb-3">
-                      {item.description}
-                    </p>
-                    <div className="flex items-center gap-2 text-blue-600 text-xs truncate">
-                      <LinkIcon size={14} />
-                      <a href={item.videoUrl} target="_blank" rel="noopener noreferrer" className="hover:underline">
-                        {item.videoUrl}
-                      </a>
-                    </div>
-                  </div>
-                </div>
-
-                <div className="bg-slate-50 px-6 py-4 border-t flex justify-end gap-2">
-                  <button
-                    onClick={() => handleEditClick(item)}
-                    className="p-2 rounded-lg bg-blue-50 text-blue-600 hover:bg-blue-100 transition"
-                    title="Edit Video"
-                  >
-                    <Edit size={16} />
-                  </button>
-                  <button
-                    onClick={() => handleDelete(item._id)}
-                    className="p-2 rounded-lg bg-red-50 text-red-600 hover:bg-red-100 transition"
-                    title="Delete Video"
-                  >
-                    <Trash2 size={16} />
-                  </button>
+      {fetching ? <AdminLoading label="Loading media" /> : loadFailed ?
+        <div className="admin-surface admin-dashboard-unavailable" role="alert">
+          <span>Media could not load.</span><button type="button" className="admin-button admin-button-outline" onClick={() => void fetchMediaItems()}>Retry</button>
+        </div> : visible.length === 0 ? <div className="admin-surface">
+          <AdminEmptyState>{term ? "No items match your search." : "No items in this section yet."}</AdminEmptyState>
+        </div> : <div className="admin-media-grid" data-type={activeTab}>
+          {visible.map(item => {
+            const title = mediaTitle(item);
+            return <article key={item._id} className="admin-surface admin-media-card">
+              <img className="admin-media-thumb" src={item.imageUrl} alt="" loading="lazy" />
+              <div className="admin-media-card-content">
+                <h2 className="break-words text-sm font-semibold">{title}</h2>
+                {item.type === "video" && item.description && <p className="line-clamp-2 text-sm text-[var(--admin-muted)]">{item.description}</p>}
+                <div className="admin-record-actions">
+                  <AdminRecordMenu name={title} onEdit={() => handleEditClick(item)} onDelete={() => handleDelete(item._id)} />
+                  <button type="button" className="admin-icon-button admin-record-icon" aria-label={"Preview " + title}
+                    title="Preview" aria-haspopup="dialog" onClick={() => setLightbox(item)}><Eye size={19} aria-hidden="true" /></button>
                 </div>
               </div>
-            ))
-          ) : (
-            <div className="col-span-full bg-white rounded-2xl shadow-sm border p-12 text-center text-slate-500">
-              No videos found in this gallery. Click "Add Item" to add one.
-            </div>
-          )}
-        </div>
-      ) : (
-        // Render Photo / Banner Grids
-        <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-6">
-          {items.length > 0 ? (
-            items.map((item) => (
-              <div
-                key={item._id}
-                className="group relative bg-white rounded-2xl shadow-sm border overflow-hidden aspect-video"
-              >
-                <img
-                  src={item.imageUrl}
-                  alt="Gallery"
-                  className="w-full h-full object-cover transition-transform duration-300 group-hover:scale-105"
-                />
-
-                {/* Overlaid delete controls */}
-                <div className="absolute inset-0 bg-black/40 opacity-0 group-hover:opacity-100 transition flex items-center justify-center gap-2">
-                  <button
-                    onClick={() => handleDelete(item._id)}
-                    className="p-3 bg-red-600 text-white rounded-full hover:bg-red-700 transition shadow-lg"
-                    title="Delete Image"
-                  >
-                    <Trash2 size={18} />
-                  </button>
-                </div>
-              </div>
-            ))
-          ) : (
-            <div className="col-span-full bg-white rounded-2xl shadow-sm border p-12 text-center text-slate-500">
-              No photos found in this section. Click "Add Item" to upload one.
-            </div>
-          )}
-        </div>
-      )}
-
-      {/* Modal */}
+            </article>;
+          })}
+        </div>}
+      {lightbox && <MediaPreview item={lightbox} close={() => setLightbox(undefined)} />}
       {showModal && (
-        <div className="fixed inset-0 bg-[#0A2342]/50 flex items-center justify-center z-50">
+        <AdminDialog title="Media editor" busy={loading} onClose={() => setShowModal(false)} closeButton={false} className="admin-editor-compact">
           <div className="bg-white w-full max-w-lg rounded-2xl p-6 shadow-xl mx-4 max-h-[90vh] overflow-y-auto">
             <div className="flex items-center justify-between mb-6">
               <h2 className="text-2xl font-bold text-slate-800">
@@ -335,6 +262,9 @@ export function AdminMedia() {
             </div>
 
             <div className="space-y-4">
+              {activeTab !== "video" && <label className="admin-field">Title (optional)
+                <input className="admin-control" value={formData.title} onChange={event => setFormData({ ...formData, title: event.target.value })} disabled={loading} />
+              </label>}
               {activeTab === "video" && (
                 <>
                   <div>
@@ -445,7 +375,7 @@ export function AdminMedia() {
               </button>
             </div>
           </div>
-        </div>
+        </AdminDialog>
       )}
     </div>
   );

@@ -8,6 +8,7 @@ const {
   updateCategory,
   deleteCategory,
   getCategoryTree,
+  reorderCategories,
 } = require("../controllers/serviceCategoryController");
 
 const auth = require("../middleware/auth");
@@ -20,6 +21,7 @@ router.get("/", getCategories);
 // Admin routes
 router.get("/:id", auth, adminAuth, getCategory);
 router.post("/", auth, adminAuth, createCategory);
+router.patch("/order", auth, adminAuth, reorderCategories);
 router.put("/:id", auth, adminAuth, updateCategory);
 router.delete("/:id", auth, adminAuth, deleteCategory);
 
