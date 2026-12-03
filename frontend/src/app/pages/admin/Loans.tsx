@@ -527,7 +527,7 @@ export function Loans() {
 
       {/* Save Modal Dialog */}
       {showModal && (
-        <AdminDialog title="Loan page editor" onClose={() => setShowModal(false)} dirty={editorDirty} busy={submitting} closeButton={false} variant="sheet" className="admin-editor-dialog">
+        <AdminDialog title="Loan page editor" onClose={() => setShowModal(false)} dirty={editorDirty} busy={submitting} closeButton={false} className="admin-editor-dialog admin-product-editor">
           {closeEditor => (
           <div className="bg-white rounded-2xl shadow-xl w-full max-w-4xl border h-[90vh] flex flex-col justify-between overflow-hidden animate-in fade-in zoom-in-95 duration-200">
             {/* Modal Header */}
@@ -539,7 +539,10 @@ export function Loans() {
                 <p className="text-xs text-slate-400">Configure page headers, highlights, lists, SEO meta, and widgets</p>
               </div>
               <button
+                type="button"
+                aria-label="Close"
                 onClick={closeEditor}
+                disabled={submitting}
                 className="text-slate-400 hover:text-slate-600 p-1.5 rounded-lg hover:bg-slate-100 transition"
               >
                 <X size={18} />
@@ -1118,11 +1121,11 @@ export function Loans() {
             </form>
 
             {/* Modal Footer */}
-            <div className="px-6 py-4 bg-slate-50 border-t flex items-center justify-between flex-shrink-0">
+            <div className="px-4 py-4 sm:px-6 bg-slate-50 border-t flex flex-wrap items-center justify-between gap-2 flex-shrink-0">
               <span className="text-xs text-slate-400 font-medium">
                 * Required Fields
               </span>
-              <div className="flex gap-3">
+              <div className="ml-auto flex flex-wrap justify-end gap-3">
                 {editorDirty && <button
                   type="button"
                   onClick={closeEditor}

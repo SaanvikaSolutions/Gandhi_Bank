@@ -158,6 +158,9 @@
 .admin-modal-sheet > div { max-width: none; }
 .admin-editor-dialog { width: min(62rem, calc(100% - 1.25rem)); }
 .admin-editor-dialog > div { max-width: none; height: min(90dvh, 58rem); border: 0; border-radius: 0; }
+.admin-editor-dialog.admin-product-editor { height: min(90dvh, 58rem); overflow: hidden; }
+.admin-editor-dialog.admin-product-editor > div { height: 100%; }
+.admin-product-editor form { min-height: 0; }
 .admin-editor-compact:not(.admin-modal-sheet) > div { max-width: none; margin: auto; border: 0; border-radius: 0; }
 .admin-confirm-overlay { z-index: 65; }
 .admin-confirm { z-index: 66; display: grid; gap: .8rem; padding: 1.2rem; max-width: 28rem; }
@@ -186,7 +189,9 @@
 @media (width < 40rem) {
   .admin-modal :is(input, select, textarea) { font-size: 1rem; min-width: 0; max-width: 100%; }
   .admin-editor-dialog > div { height: min(95dvh, 58rem); }
-  .admin-service-editor > div { height: min(95dvh, calc(100dvh - 1.5rem - 2px)); }
+  .admin-editor-dialog.admin-product-editor { height: 95dvh; }
+  .admin-product-editor .admin-product-editor-tabs { flex-wrap: nowrap; overflow-x: auto; }
+  .admin-product-editor .admin-product-editor-tabs button { flex: none; white-space: nowrap; }
 }
 .admin-theme :focus-visible {
   outline: 2px solid var(--admin-gold-text);
