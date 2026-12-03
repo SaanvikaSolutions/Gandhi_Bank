@@ -1,7 +1,9 @@
 import { useAdminFilterParams } from "../../components/admin/AdminFilterState";
-import { AdminDialog, AdminEmptyState, AdminLoading, AdminPageHeader } from "../../components/admin/AdminPrimitives";
+import { AdminRowLabel, useAdminPagination } from "../../components/admin/AdminRecords";
+import { AdminDialog, AdminEmptyState, AdminLoading, AdminPageHeader, AdminFieldLabel, AdminTableScroll } from "../../components/admin/AdminPrimitives";
 import { useEffect, useRef, useState, type FormEvent } from "react";
 import { Plus, SlidersHorizontal } from "lucide-react";
+import { toast } from "sonner";
 import { AdminFileDrop } from "../../components/admin/AdminFileDrop";
 import {
   attachTransaction, createDocument, documentCategories, documentError, getAdminDocuments,
@@ -210,10 +212,10 @@ function DocumentProofAdminSection({ category, subject, status, query, version, 
   const [file, setFile] = useState<File | null>(null);
   const [previousId, setPreviousId] = useState("");
   const [filtersExpanded, setFiltersExpanded] = useState(Boolean(status));
-  const [uploadDirty, setUploadDirty] = useState(false);
+  const [uploadFieldsDirty, setUploadFieldsDirty] = useState(false);
+  const uploadDirty = uploadFieldsDirty || Boolean(file || previousId) || subjectId !== subject;
   const [uploadFailure, setUploadFailure] = useState("");
   const [working, setWorking] = useState("");
-  const [notice, setNotice] = useState("");
   const [failure, setFailure] = useState("");
   const [showRecovery, setShowRecovery] = useState("");
   const [recoveryHash, setRecoveryHash] = useState("");
@@ -235,6 +237,7 @@ function DocumentProofAdminSection({ category, subject, status, query, version, 
   const subjectLabel = data?.listings.find(listing => listing.id === subject)?.label;
   const subjectDocuments = subject ? documents.filter(item => item.subjectId === subject) : documents;
   const displayed = subjectDocuments.filter(item => (!version || item._id === version) && (!status || item.status === status) && item.title.toLowerCase().includes(search));
+  const documentList = useAdminPagination(displayed, "Document versions", JSON.stringify([version, status, search]));
   const latest = new Map<string, DocumentVersion>();
   for (const document of documents) {
     if (document.version > (latest.get(document.documentId)?.version ?? 0)) latest.set(document.documentId, document);
@@ -247,7 +250,7 @@ function DocumentProofAdminSection({ category, subject, status, query, version, 
     setSubjectId(subject);
     setPreviousId("");
     setUploadFailure("");
-    setUploadDirty(false);
+    setUploadFieldsDirty(false);
   }
 
   async function saveDraft(event: FormEvent<HTMLFormElement>) {
@@ -264,15 +267,14 @@ function DocumentProofAdminSection({ category, subject, status, query, version, 
     formData.set("previousId", previousId);
     setWorking("draft");
     setUploadFailure("");
-    setFailure("");
-    setNotice("");
     try {
       const document = await createDocument(formData);
       setData(current => current && { ...current, data: [document, ...current.data] });
+      documentList.resetPage();
       resetUpload();
       changeFilters(category, status && status !== "draft" ? "" : status,
         document.title.toLowerCase().includes(search) ? query : "", false);
-      setNotice("Draft uploaded. Register its proof to publish this version.");
+      toast.success("Draft uploaded", { description: "Register its proof to publish this version." });
     } catch (error) {
       setUploadFailure(documentError(error, "The draft could not be saved. Try again."));
     } finally {
@@ -283,8 +285,6 @@ function DocumentProofAdminSection({ category, subject, status, query, version, 
   async function updateDocument(document: DocumentVersion, action: "publish" | "refresh" | "recover") {
     let attemptedHash = "";
     setWorking(document._id);
-    setFailure("");
-    setNotice("");
     try {
       let updated: DocumentVersion;
       if (action === "refresh") {
@@ -299,13 +299,18 @@ function DocumentProofAdminSection({ category, subject, status, query, version, 
       rememberTransaction(document._id);
       setData(current => current && { ...current, data: current.data.map(item => item._id === updated._id ? updated : item) });
       window.dispatchEvent(new Event("admin-queues-updated"));
-      setNotice(updated.status === "confirmed" ? "Proof confirmed. This version is now public." :
-        updated.status === "failed" ? "The transaction failed. You can register the proof again." :
-          action === "refresh" ? "The proof is still awaiting finality. Check again later." :
-            "Transaction linked. Check confirmation after the network finalizes it.");
+      if (updated.status === "confirmed") {
+        toast.success("Proof confirmed. This version is now public.");
+      } else if (updated.status === "failed") {
+        toast.error("The transaction failed. You can register the proof again.");
+      } else if (action === "refresh") {
+        toast.info("The proof is still awaiting finality. Check again later.");
+      } else {
+        toast.info("Transaction linked. Check confirmation after the network finalizes it.");
+      }
     } catch (error) {
       const fallback = error instanceof Error ? error.message : "The proof could not be updated.";
-      setFailure(documentError(error, fallback));
+      toast.error(documentError(error, fallback));
       const saved = attemptedHash || savedTransaction(document._id);
       if (saved) {
         setShowRecovery(document._id);
@@ -346,7 +351,7 @@ function DocumentProofAdminSection({ category, subject, status, query, version, 
           <label className="admin-field">
             Proof status
             <select className={control} value={status} onChange={event => changeFilters(category, event.target.value, query)}>
-              <option value="">All statuses</option>
+              <option value="">All</option>
               {Object.entries(proofStatuses).map(([value, label]) => <option key={value} value={value}>{label}</option>)}
             </select>
           </label>
@@ -363,7 +368,6 @@ function DocumentProofAdminSection({ category, subject, status, query, version, 
       </div>}
 
       {failure && <p role="alert" className="rounded-md bg-red-50 p-3 text-sm text-red-900">{failure}</p>}
-      {notice && <p role="status" className="rounded-md bg-emerald-50 p-3 text-sm text-emerald-900">{notice}</p>}
       {!data && (failure
         ? <button className={secondary} type="button" onClick={() => { setFailure(""); setRefresh(value => value + 1); }}>Retry loading</button>
         : <AdminLoading label="Loading documents" />)}
@@ -383,16 +387,20 @@ function DocumentProofAdminSection({ category, subject, status, query, version, 
                 : <button className={secondary} type="button" onClick={() => changeFilters(category, "", "")}>Clear filters</button>}
             </span>
           </AdminEmptyState> : <>
+            <AdminTableScroll label="Document versions">
+              <div className="admin-proof-rows">
             <div className="admin-proof-row admin-proof-table-heading" aria-hidden="true">
               <span>Document title</span><span>Version</span><span>Issue date</span><span>Proof status</span><span>Actions</span>
             </div>
             <ul className="admin-proof-list">
-              {displayed.map(document => (
+              {documentList.rows.map((document, index) => (
                 <li key={document._id} className="admin-proof-record">
                   <div className="admin-proof-row">
-                    <a href={document.fileUrl} target="_blank" rel="noreferrer" className="break-words font-semibold text-[var(--admin-navy)] underline underline-offset-4">
-                      {document.title}<span className="sr-only"> (PDF, opens in a new tab)</span>
-                    </a>
+                    <AdminRowLabel number={documentList.start + index + 1}>
+                      <a href={document.fileUrl} target="_blank" rel="noreferrer" className="break-words font-semibold text-[var(--admin-navy)] underline underline-offset-4">
+                        {document.title}<span className="sr-only"> (PDF, opens in a new tab)</span>
+                      </a>
+                    </AdminRowLabel>
                     <span className="admin-proof-list-meta"><span className="sr-only">Version </span>{document.version}</span>
                     <time className="admin-proof-list-meta" dateTime={document.issueDate}><span className="sr-only">Issued </span>{document.issueDate}</time>
                     <ProofProgress key={document.transactionHash ?? ""} version={document} networkAvailable={Boolean(data.network)} />
@@ -406,7 +414,6 @@ function DocumentProofAdminSection({ category, subject, status, query, version, 
                   <details className="admin-proof-row-details" open={showRecovery === document._id || undefined}>
                     <summary>Details<span className="sr-only"> for {document.title}</span></summary>
                     <div className="admin-proof-details-content">
-                      <p className="admin-proof-details-meta">Version {document.version} | Issued {document.issueDate}</p>
                       {document.transactionHash && <p className="min-w-0 break-all text-sm">Transaction hash <code className="admin-mono">{document.transactionHash}</code></p>}
                       <div className="admin-header-actions">
                         {document.explorerUrl && <a href={document.explorerUrl} target="_blank" rel="noreferrer" className={secondary}>
@@ -420,7 +427,7 @@ function DocumentProofAdminSection({ category, subject, status, query, version, 
                       </div>
                       {showRecovery === document._id && <form className="flex flex-wrap items-end gap-2"
                         onSubmit={event => { event.preventDefault(); void updateDocument(document, "recover"); }}>
-                        <label className="admin-field flex-1 basis-48">Transaction hash
+                        <label className="admin-field flex-1 basis-48"><AdminFieldLabel>Transaction hash</AdminFieldLabel>
                           <input className={control} value={recoveryHash} onChange={event => setRecoveryHash(event.target.value)} required pattern="0[xX][0-9a-fA-F]{64}" />
                         </label>
                         <button className={secondary} disabled={Boolean(working)} type="submit">Check and link</button>
@@ -432,20 +439,27 @@ function DocumentProofAdminSection({ category, subject, status, query, version, 
                 </li>
               ))}
             </ul>
+              </div>
+            </AdminTableScroll>
+            {documentList.pagination}
           </>}
         </section>
 
         {showUpload && <AdminDialog title="Upload an approved PDF" className="admin-upload-dialog" busy={working === "draft"}
           dirty={uploadDirty} onClose={() => { resetUpload(); changeFilters(category, status, query, false, version); }}>
+          {closeEditor => <>
           <header className="admin-upload-dialog-heading">
             <h2 className="admin-page-title">Upload an approved PDF</h2>
             <p className="text-sm text-[var(--admin-muted)]">{documentCategories[category]}</p>
           </header>
-          <form className="admin-upload-dialog-form" onSubmit={saveDraft} onChange={() => setUploadDirty(true)}>
+          <form className="admin-upload-dialog-form" onSubmit={saveDraft} onChange={event => {
+            const form = new FormData(event.currentTarget);
+            setUploadFieldsDirty(["title", "issueDate", "publicFile"].some(field => Boolean(form.get(field))));
+          }}>
             <div className="admin-upload-dialog-fields">
               <fieldset className="grid min-w-0 gap-4" disabled={Boolean(working)}>
                 {hasListing && <label className="admin-field">
-                  {category === "auction-notices" ? "Auction listing" : "Loan product"}
+                  <AdminFieldLabel>{category === "auction-notices" ? "Auction listing" : "Loan product"}</AdminFieldLabel>
                   <select className={control} name="subjectId" required value={subjectId} onChange={event => { setSubjectId(event.target.value); setPreviousId(""); }}>
                     <option value="">Select a listing</option>
                     {data.listings.map(listing => <option key={listing.id} value={listing.id}>{listing.label}</option>)}
@@ -458,23 +472,24 @@ function DocumentProofAdminSection({ category, subject, status, query, version, 
                     {previousVersions.map(document => <option key={document._id} value={document._id}>New version of {document.title} (v{document.version})</option>)}
                   </select>
                 </label>
-                <label className="admin-field">Document title<input className={control} name="title" required maxLength={160} /></label>
-                <label className="admin-field">Issue date<input className={control} name="issueDate" type="date" required /></label>
-                <AdminFileDrop label="Approved PDF file" value={file} onChange={next => {
-                  setFile(next);
-                  if (next) setUploadDirty(true);
-                }} disabled={Boolean(working)} />
+                <label className="admin-field"><AdminFieldLabel>Document title</AdminFieldLabel><input className={control} name="title" required maxLength={160} /></label>
+                <label className="admin-field"><AdminFieldLabel>Issue date</AdminFieldLabel><input className={control} name="issueDate" type="date" required /></label>
+                <AdminFileDrop label="Approved PDF file" required value={file} onChange={setFile} disabled={Boolean(working)} />
                 <label className="flex items-start gap-2 text-sm text-slate-700">
                   <input className="mt-0.5 size-4 shrink-0" type="checkbox" name="publicFile" value="true" required />
-                  This PDF is approved for public distribution and contains no private customer information.
+                  <AdminFieldLabel>This PDF is approved for public distribution and contains no private customer information.</AdminFieldLabel>
                 </label>
               </fieldset>
             </div>
             <footer className="admin-upload-dialog-footer">
               {uploadFailure && <p role="alert" className="text-sm text-red-900">{uploadFailure}</p>}
-              <button className={primary} disabled={Boolean(working)} type="submit">{working === "draft" ? "Uploading…" : "Save draft"}</button>
+              <div className="admin-header-actions">
+                {uploadDirty && <button className={secondary} disabled={Boolean(working)} type="button" onClick={closeEditor}>Cancel</button>}
+                <button className={primary} disabled={Boolean(working)} type="submit">{working === "draft" ? "Uploading…" : "Save draft"}</button>
+              </div>
             </footer>
           </form>
+          </>}
         </AdminDialog>}
       </>}
     </div>

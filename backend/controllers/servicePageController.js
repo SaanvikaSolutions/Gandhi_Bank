@@ -304,7 +304,8 @@ exports.updateServicePage = async (req, res) => {
       parsedSeo.slug = page.slug;
     }
 
-    page.hero = parsedHero;
+    if (hero !== undefined) page.hero = parsedHero;
+    else if (req.file) page.hero.image = imageUrl;
     if (description !== undefined) page.description = description;
     if (features !== undefined) page.features = parsedFeatures;
     if (requirements !== undefined) page.requirements = parsedRequirements;

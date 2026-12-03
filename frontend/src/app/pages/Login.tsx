@@ -1,3 +1,4 @@
+import { AdminFieldLabel } from "../components/admin/AdminPrimitives";
 import { useState, type FormEvent } from "react";
 import { isAxiosError } from "axios";
 import { Link, Navigate, useNavigate } from "react-router-dom";
@@ -69,13 +70,13 @@ export default function AdminLogin() {
           {notice && <p className="mt-3 text-sm text-[var(--admin-muted)]" role="status">{notice}</p>}
           <form className="mt-5 space-y-4" noValidate aria-busy={loading} onSubmit={handleSubmit}>
             <div className="grid min-w-0 gap-1.5 text-sm font-semibold">
-              <label htmlFor="admin-email">Work email</label>
+              <label htmlFor="admin-email"><AdminFieldLabel>Work email</AdminFieldLabel></label>
               <input id="admin-email" name="email" type="email" autoComplete="username" className="admin-control" required readOnly={loading}
                 aria-invalid={Boolean(errors.email)} aria-describedby={errors.email ? "admin-email-error" : undefined} onChange={() => clearError("email")} />
               {errors.email && <p id="admin-email-error" role="alert" className="admin-login-field-error">{errors.email}</p>}
             </div>
             <div className="grid min-w-0 gap-1.5 text-sm font-semibold">
-              <label htmlFor="admin-password">Password</label>
+              <label htmlFor="admin-password"><AdminFieldLabel>Password</AdminFieldLabel></label>
               <div className="relative admin-password">
                 <input id="admin-password" name="password" type={showPassword ? "text" : "password"} autoComplete="current-password" className="admin-control" required readOnly={loading}
                   aria-invalid={Boolean(errors.password)} aria-describedby={errors.password ? "admin-password-error" : undefined} onChange={() => clearError("password")} />

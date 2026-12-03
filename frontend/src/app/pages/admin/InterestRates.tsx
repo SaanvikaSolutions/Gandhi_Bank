@@ -1,7 +1,9 @@
 import { useAdminFilterValue } from "../../components/admin/AdminFilterState";
-import { AdminDialog, AdminLoading } from "../../components/admin/AdminPrimitives";
+import { AdminRowLabel, useAdminPagination } from "../../components/admin/AdminRecords";
+import { AdminDialog, AdminLoading, AdminTableScroll, AdminFieldLabel } from "../../components/admin/AdminPrimitives";
 import { useEffect, useState } from "react";
-import { Link } from "react-router-dom";
+import { Link, useNavigate } from "react-router-dom";
+import { toast } from "sonner";
 import {
   Save,
   ArrowRight,
@@ -9,13 +11,11 @@ import {
   ShieldCheck,
   Plus,
   Trash2,
-  AlertCircle,
   Percent,
   Clock,
   PiggyBank,
   CreditCard,
   Info,
-  CheckCircle,
   ChevronUp,
   ChevronDown
 } from "lucide-react";
@@ -93,6 +93,8 @@ function ReviewChanges({ saved, draft }: { saved: RateFields; draft: RateFields 
 }
 
 function RatePreview({ rates, dirty, onClose }: { rates: RateFields; dirty: boolean; onClose: () => void }) {
+  const deposits = useAdminPagination(rates.depositRates, "Fixed deposit preview");
+  const loans = useAdminPagination(rates.loanRates, "Loan rate preview");
   return <AdminDialog title="Public rate preview" onClose={onClose} className="admin-rate-preview-dialog">
     <header className="admin-panel-heading">
       <h2>Public rate preview</h2>
@@ -102,14 +104,20 @@ function RatePreview({ rates, dirty, onClose }: { rates: RateFields; dirty: bool
       <div><p className="text-sm text-[var(--admin-muted)]">Savings account</p><strong className="text-2xl">{rates.savingsRate || "—"}</strong></div>
       {rates.savingsDescription && <p className="text-sm">{rates.savingsDescription}</p>}
       {rates.lastUpdated && <p className="text-sm text-[var(--admin-muted)]">Updated {rates.lastUpdated}</p>}
-      {Boolean(rates.depositRates.length) && <table className="admin-data-table w-full text-sm">
-        <caption className="text-left font-semibold py-2">Fixed deposits</caption><thead><tr><th>Period</th><th>General</th><th>Senior</th></tr></thead>
-        <tbody>{rates.depositRates.map((rate, index) => <tr key={index} data-highlight={Boolean(rate.highlight)}><td>{rate.period}</td><td>{rate.general}</td><td>{rate.senior}</td></tr>)}</tbody>
-      </table>}
-      {Boolean(rates.loanRates.length) && <table className="admin-data-table w-full text-sm">
-        <caption className="text-left font-semibold py-2">Loans and advances</caption><thead><tr><th>Loan</th><th>Rate</th><th>Fee</th></tr></thead>
-        <tbody>{rates.loanRates.map((rate, index) => <tr key={index}><td>{rate.type}</td><td>{rate.rate}</td><td>{rate.fee}</td></tr>)}</tbody>
-      </table>}
+      {Boolean(rates.depositRates.length) && <>
+        <AdminTableScroll label="Deposit rate preview"><table className="admin-data-table w-full text-sm">
+          <caption className="text-left font-semibold py-2">Fixed deposits</caption><thead><tr><th>Period</th><th>General</th><th>Senior</th></tr></thead>
+          <tbody>{deposits.rows.map((rate, index) => <tr key={rate._id ?? deposits.start + index} data-highlight={Boolean(rate.highlight)}><td><AdminRowLabel number={deposits.start + index + 1}>{rate.period}</AdminRowLabel></td><td>{rate.general}</td><td>{rate.senior}</td></tr>)}</tbody>
+        </table></AdminTableScroll>
+        {deposits.pagination}
+      </>}
+      {Boolean(rates.loanRates.length) && <>
+        <AdminTableScroll label="Loan rate preview"><table className="admin-data-table w-full text-sm">
+          <caption className="text-left font-semibold py-2">Loans and advances</caption><thead><tr><th>Loan</th><th>Rate</th><th>Fee</th></tr></thead>
+          <tbody>{loans.rows.map((rate, index) => <tr key={rate._id ?? loans.start + index}><td><AdminRowLabel number={loans.start + index + 1}>{rate.type}</AdminRowLabel></td><td>{rate.rate}</td><td>{rate.fee}</td></tr>)}</tbody>
+        </table></AdminTableScroll>
+        {loans.pagination}
+      </>}
       {Boolean(rates.terms.length) && <details><summary className="font-semibold">Terms and conditions</summary><ul className="list-disc pl-5 text-sm">{rates.terms.map((term, index) => <li key={index}>{term}</li>)}</ul></details>}
     </div>
   </AdminDialog>;
@@ -119,10 +127,11 @@ export function AdminInterestRates() {
   const [loading, setLoading] = useState(false);
   const [fetching, setFetching] = useState(true);
   const [showPreview, setShowPreview] = useState(false);
+  const [showDiscard, setShowDiscard] = useState(false);
   const [activeTab, setActiveTab] = useAdminFilterValue<string>("rate-section", "general", rateSections.map(section => section.id));
-  const [message, setMessage] = useState<{ type: "success" | "error"; text: string } | null>(null);
+  const [loadError, setLoadError] = useState("");
+  const navigate = useNavigate();
   const [savedRates, setSavedRates] = useState<RateFields | null>(null);
-  const [editingSlab, setEditingSlab] = useState<number>();
   const [proofs, setProofs] = useState<DocumentVersion[]>();
   const [proofError, setProofError] = useState(false);
 
@@ -131,6 +140,8 @@ export function AdminInterestRates() {
   const [lastUpdated, setLastUpdated] = useState("");
   const [depositRates, setDepositRates] = useState<DepositRate[]>([]);
   const [loanRates, setLoanRates] = useState<LoanRate[]>([]);
+  const depositList = useAdminPagination(depositRates, "Fixed deposit rates");
+  const loanList = useAdminPagination(loanRates, "Loan rates");
   const [terms, setTerms] = useState<string[]>([]);
   const draft: RateFields = { savingsRate, savingsDescription, lastUpdated, depositRates, loanRates, terms };
   const dirty = savedRates !== null && JSON.stringify(draft) !== JSON.stringify(savedRates);
@@ -160,7 +171,7 @@ export function AdminInterestRates() {
   const fetchRates = async () => {
     try {
       setFetching(true);
-      setMessage(null);
+      setLoadError("");
       const res = await getInterestRates();
       if (!res.data.success || !res.data.data) throw new Error("Interest rates unavailable");
       const data = res.data.data;
@@ -175,7 +186,7 @@ export function AdminInterestRates() {
       displayRates(rates);
     } catch (error: any) {
       console.error(error);
-      setMessage({ type: "error", text: "Failed to load interest rates data." });
+      setLoadError("Failed to load interest rates data.");
     } finally {
       setFetching(false);
     }
@@ -185,16 +196,19 @@ export function AdminInterestRates() {
     if (!dirty || loading) return;
     try {
       setLoading(true);
-      setMessage(null);
 
       const res = await updateInterestRates(draft);
       if (!res.data.success) throw new Error("Save unsuccessful");
       const { depositRates: storedDeposits, loanRates: storedLoans } = res.data.data ?? {};
-      displayRates({ ...draft, depositRates: storedDeposits ?? draft.depositRates, loanRates: storedLoans ?? draft.loanRates });
-      setMessage({ type: "success", text: "Interest rates saved." });
+      const rates = { ...draft, depositRates: storedDeposits ?? draft.depositRates, loanRates: storedLoans ?? draft.loanRates };
+      displayRates(rates);
+      toast.success("Interest rates saved.", {
+        description: `Savings ${rates.savingsRate} · ${rates.depositRates.length} deposit slabs · ${rates.loanRates.length} loan slabs`,
+        action: { label: "View public rates", onClick: () => navigate("/deposits/interest-rates") },
+      });
     } catch (error: any) {
       console.error(error);
-      setMessage({ type: "error", text: error.response?.data?.message || "Failed to save changes." });
+      toast.error(error.response?.data?.message || "Failed to save changes.");
     } finally {
       setLoading(false);
     }
@@ -208,7 +222,7 @@ export function AdminInterestRates() {
 
   // Deposit Slab Handlers
   const addDepositSlab = () => {
-    setEditingSlab(depositRates.length);
+    depositList.showIndex(depositRates.length);
     setDepositRates([
       ...depositRates,
       { period: "1 Year to 2 Years", general: "7.00%", senior: "7.55%", highlight: false }
@@ -222,7 +236,6 @@ export function AdminInterestRates() {
   };
 
   const removeDepositSlab = (index: number) => {
-    setEditingSlab(undefined);
     setDepositRates(depositRates.filter((_, i) => i !== index));
   };
 
@@ -235,12 +248,12 @@ export function AdminInterestRates() {
     updated[index] = updated[targetIndex];
     updated[targetIndex] = temp;
     setDepositRates(updated);
-    setEditingSlab(targetIndex);
+    depositList.showIndex(targetIndex);
   };
 
   // Loan Slab Handlers
   const addLoanSlab = () => {
-    setEditingSlab(loanRates.length);
+    loanList.showIndex(loanRates.length);
     setLoanRates([
       ...loanRates,
       { type: "New Loan Type", rate: "8.50% onwards", fee: "Nil" }
@@ -254,7 +267,6 @@ export function AdminInterestRates() {
   };
 
   const removeLoanSlab = (index: number) => {
-    setEditingSlab(undefined);
     setLoanRates(loanRates.filter((_, i) => i !== index));
   };
 
@@ -267,7 +279,7 @@ export function AdminInterestRates() {
     updated[index] = updated[targetIndex];
     updated[targetIndex] = temp;
     setLoanRates(updated);
-    setEditingSlab(targetIndex);
+    loanList.showIndex(targetIndex);
   };
 
   // Terms Handlers
@@ -305,7 +317,7 @@ export function AdminInterestRates() {
   if (!savedRates) {
     return <div className="admin-page space-y-4">
       <h1 className="admin-page-title">Interest Rates Management</h1>
-      <p role="alert">{message?.text}</p>
+      <p role="alert">{loadError}</p>
       <button type="button" className="admin-button admin-button-outline" onClick={() => void fetchRates()}>Retry loading</button>
     </div>;
   }
@@ -318,7 +330,7 @@ export function AdminInterestRates() {
   const proofLabels = { confirmed: "Verified", pending: "Pending confirmation", draft: "Draft uploaded", failed: "Review required" };
 
   return (
-    <div className={`admin-page max-w-6xl space-y-6 ${dirty || loading || message ? "admin-rate-page-with-bar" : ""}`}>
+    <div className={`admin-page max-w-6xl space-y-6 ${dirty || loading ? "admin-rate-page-with-bar" : ""}`}>
       {/* Header */}
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div>
@@ -330,6 +342,8 @@ export function AdminInterestRates() {
           <button type="button" onClick={() => setShowPreview(true)} className="admin-button admin-button-outline" aria-haspopup="dialog">
             <Eye size={16} aria-hidden="true" /> Preview rates
           </button>
+          {dirty && <button type="button" onClick={() => setShowDiscard(true)} disabled={loading}
+            className="admin-button admin-button-outline admin-rate-save-desktop" aria-haspopup="dialog">Cancel</button>}
           <button type="button" onClick={handleSave} disabled={!dirty || loading} className="admin-button admin-button-gold admin-rate-save-desktop">
             <Save size={16} aria-hidden="true" /> Save changes
           </button>
@@ -350,24 +364,10 @@ export function AdminInterestRates() {
         <Link className="admin-button admin-button-outline" to="/admin/document-verification?section=interest-rates">Manage verified rate sheet</Link>
       </section>
 
-      {/* Notifications */}
-      {message && (
-        <div role={message.type === "error" ? "alert" : "status"} className={`p-4 rounded-lg flex items-start gap-3 border ${message.type === 'success' ? 'bg-emerald-50 border-emerald-100 text-emerald-800' : 'bg-rose-50 border-rose-100 text-rose-800'}`}>
-          {message.type === 'success' ? <CheckCircle className="w-5 h-5 text-emerald-600 shrink-0 mt-0.5" /> : <AlertCircle className="w-5 h-5 text-rose-600 shrink-0 mt-0.5" />}
-          <div>
-            <p className="font-semibold">{message.text}</p>
-            {message.type === "success" && <>
-              <p className="mt-1 text-sm">Savings {savedRates.savingsRate} · {savedRates.depositRates.length} deposit slabs · {savedRates.loanRates.length} loan slabs</p>
-              <Link className="mt-2 inline-flex min-h-11 items-center text-sm font-semibold underline underline-offset-4" to="/deposits/interest-rates">View public interest rates</Link>
-            </>}
-          </div>
-        </div>
-      )}
-
       {/* Navigation Tabs */}
       <div className="admin-surface flex flex-wrap gap-2 p-2" role="group" aria-label="Interest rate sections">
         {rateSections.map(({ id, label, icon: Icon }) => (
-          <button key={id} type="button" aria-pressed={activeTab === id} onClick={() => { setActiveTab(id); setEditingSlab(undefined); }}
+          <button key={id} type="button" aria-pressed={activeTab === id} onClick={() => { setActiveTab(id); }}
             className={`admin-button ${activeTab === id ? "admin-button-primary" : "admin-button-outline"}`}>
             <Icon size={16} aria-hidden="true" /> {label}
           </button>
@@ -449,14 +449,14 @@ export function AdminInterestRates() {
               </button>
             </div>
 
-            <div className="overflow-x-auto border border-slate-150 rounded-2xl">
-              <table role="table" className="admin-table-cards w-full text-left border-collapse">
+            <AdminTableScroll label="Editable deposit rates" className="border border-slate-150 rounded-2xl">
+              <table role="table" className="admin-scroll-table admin-rate-edit-table w-full text-left border-collapse">
                 <thead role="rowgroup">
                   <tr role="row" className="bg-slate-50 text-slate-600 border-b border-slate-150 text-xs font-extrabold uppercase tracking-wider">
                     <th role="columnheader" className="px-4 py-3.5 w-12 text-center">#</th>
-                    <th role="columnheader" className="px-4 py-3.5 min-w-[200px]">Maturity Period</th>
-                    <th role="columnheader" className="px-4 py-3.5 w-40">General Public Rate</th>
-                    <th role="columnheader" className="px-4 py-3.5 w-40">Senior Citizens Rate</th>
+                    <th role="columnheader" className="px-4 py-3.5 min-w-[200px]"><AdminFieldLabel>Maturity Period</AdminFieldLabel></th>
+                    <th role="columnheader" className="px-4 py-3.5 w-40"><AdminFieldLabel>General Public Rate</AdminFieldLabel></th>
+                    <th role="columnheader" className="px-4 py-3.5 w-40"><AdminFieldLabel>Senior Citizens Rate</AdminFieldLabel></th>
                     <th role="columnheader" className="px-4 py-3.5 w-24 text-center">Highlight?</th>
                     <th role="columnheader" className="px-4 py-3.5 w-32 text-center">Reorder</th>
                     <th role="columnheader" className="px-4 py-3.5 w-20 text-center">Actions</th>
@@ -464,16 +464,13 @@ export function AdminInterestRates() {
                 </thead>
                 <tbody role="rowgroup" className="divide-y divide-slate-100 font-medium text-slate-700">
                   {depositRates.length > 0 ? (
-                    depositRates.map((row, idx) => (
-                      <tr role="row" key={row._id ?? idx} data-editing={editingSlab === idx} className={`admin-rate-slab-row hover:bg-slate-50/50 transition-colors ${row.highlight ? 'bg-blue-50/30' : ''}`}>
-                        <td role="cell" data-label="#" className="admin-rate-slab-first px-4 py-3 text-center text-slate-400 font-bold text-sm"><span className="admin-rate-slab-index">{idx + 1}</span>
-                          <div className="admin-rate-slab-summary">
-                            <div><strong>{row.period || "Unnamed slab"}</strong><p>General {row.general || "—"} · Senior {row.senior || "—"}</p></div>
-                            <button type="button" className="admin-button admin-button-outline" aria-expanded={editingSlab === idx}
-                              onClick={() => setEditingSlab(editingSlab === idx ? undefined : idx)}>{editingSlab === idx ? "Done" : "Edit"}</button>
-                          </div></td>
+                    depositList.rows.map((row, index) => {
+                      const idx = depositList.start + index;
+                      return <tr role="row" key={row._id ?? idx} className={`admin-rate-slab-row hover:bg-slate-50/50 transition-colors ${row.highlight ? 'bg-blue-50/30' : ''}`}>
+                        <td role="cell" data-label="#" className="px-4 py-3 text-center text-slate-400 font-bold text-sm"><span className="admin-rate-slab-index">{idx + 1}</span>
+</td>
                         <td role="cell" data-label="Maturity Period" className="px-4 py-3">
-                          <input aria-label="Maturity Period"
+                          <input aria-label="Maturity Period" aria-required="true"
                             type="text"
                             value={row.period}
                             onChange={(e) => updateDepositSlab(idx, "period", e.target.value)}
@@ -482,7 +479,7 @@ export function AdminInterestRates() {
                           />
                         </td>
                         <td role="cell" data-label="General Public Rate" className="px-4 py-3">
-                          <input aria-label="General Public Rate"
+                          <input aria-label="General Public Rate" aria-required="true"
                             type="text"
                             value={row.general}
                             onChange={(e) => updateDepositSlab(idx, "general", e.target.value)}
@@ -491,7 +488,7 @@ export function AdminInterestRates() {
                           />
                         </td>
                         <td role="cell" data-label="Senior Citizens Rate" className="px-4 py-3">
-                          <input aria-label="Senior Citizens Rate"
+                          <input aria-label="Senior Citizens Rate" aria-required="true"
                             type="text"
                             value={row.senior}
                             onChange={(e) => updateDepositSlab(idx, "senior", e.target.value)}
@@ -539,8 +536,8 @@ export function AdminInterestRates() {
                             <Trash2 className="w-4 h-4" />
                           </button>
                         </td>
-                      </tr>
-                    ))
+                      </tr>;
+                    })
                   ) : (
                     <tr role="row">
                       <td role="cell" colSpan={7} className="px-4 py-10 text-center text-slate-400 font-bold">
@@ -550,7 +547,8 @@ export function AdminInterestRates() {
                   )}
                 </tbody>
               </table>
-            </div>
+            </AdminTableScroll>
+            {depositList.pagination}
           </div>
         )}
 
@@ -568,30 +566,27 @@ export function AdminInterestRates() {
               </button>
             </div>
 
-            <div className="overflow-x-auto border border-slate-150 rounded-2xl">
-              <table role="table" className="admin-table-cards w-full text-left border-collapse">
+            <AdminTableScroll label="Editable loan rates" className="border border-slate-150 rounded-2xl">
+              <table role="table" className="admin-scroll-table admin-rate-edit-table w-full text-left border-collapse">
                 <thead role="rowgroup">
                   <tr role="row" className="bg-slate-50 text-slate-600 border-b border-slate-150 text-xs font-extrabold uppercase tracking-wider">
                     <th role="columnheader" className="px-4 py-3.5 w-12 text-center">#</th>
-                    <th role="columnheader" className="px-4 py-3.5 min-w-[200px]">Loan Type / Category Name</th>
-                    <th role="columnheader" className="px-4 py-3.5 w-60">Interest Rate Text</th>
-                    <th role="columnheader" className="px-4 py-3.5 w-60">Processing Fee Details</th>
+                    <th role="columnheader" className="px-4 py-3.5 min-w-[200px]"><AdminFieldLabel>Loan Type / Category Name</AdminFieldLabel></th>
+                    <th role="columnheader" className="px-4 py-3.5 w-60"><AdminFieldLabel>Interest Rate Text</AdminFieldLabel></th>
+                    <th role="columnheader" className="px-4 py-3.5 w-60"><AdminFieldLabel>Processing Fee Details</AdminFieldLabel></th>
                     <th role="columnheader" className="px-4 py-3.5 w-32 text-center">Reorder</th>
                     <th role="columnheader" className="px-4 py-3.5 w-20 text-center">Actions</th>
                   </tr>
                 </thead>
                 <tbody role="rowgroup" className="divide-y divide-slate-100 font-medium text-slate-700">
                   {loanRates.length > 0 ? (
-                    loanRates.map((row, idx) => (
-                      <tr role="row" key={row._id ?? idx} data-editing={editingSlab === idx} className="admin-rate-slab-row hover:bg-slate-50/50 transition-colors">
-                        <td role="cell" data-label="#" className="admin-rate-slab-first px-4 py-3 text-center text-slate-400 font-bold text-sm"><span className="admin-rate-slab-index">{idx + 1}</span>
-                          <div className="admin-rate-slab-summary">
-                            <div><strong>{row.type || "Unnamed slab"}</strong><p>{row.rate || "—"} · Fee {row.fee || "—"}</p></div>
-                            <button type="button" className="admin-button admin-button-outline" aria-expanded={editingSlab === idx}
-                              onClick={() => setEditingSlab(editingSlab === idx ? undefined : idx)}>{editingSlab === idx ? "Done" : "Edit"}</button>
-                          </div></td>
+                    loanList.rows.map((row, index) => {
+                      const idx = loanList.start + index;
+                      return <tr role="row" key={row._id ?? idx} className="admin-rate-slab-row hover:bg-slate-50/50 transition-colors">
+                        <td role="cell" data-label="#" className="px-4 py-3 text-center text-slate-400 font-bold text-sm"><span className="admin-rate-slab-index">{idx + 1}</span>
+</td>
                         <td role="cell" data-label="Loan Type / Category Name" className="px-4 py-3">
-                          <input aria-label="Loan Type / Category Name"
+                          <input aria-label="Loan Type / Category Name" aria-required="true"
                             type="text"
                             value={row.type}
                             onChange={(e) => updateLoanSlab(idx, "type", e.target.value)}
@@ -600,7 +595,7 @@ export function AdminInterestRates() {
                           />
                         </td>
                         <td role="cell" data-label="Interest Rate Text" className="px-4 py-3">
-                          <input aria-label="Interest Rate Text"
+                          <input aria-label="Interest Rate Text" aria-required="true"
                             type="text"
                             value={row.rate}
                             onChange={(e) => updateLoanSlab(idx, "rate", e.target.value)}
@@ -609,7 +604,7 @@ export function AdminInterestRates() {
                           />
                         </td>
                         <td role="cell" data-label="Processing Fee Details" className="px-4 py-3">
-                          <input aria-label="Processing Fee Details"
+                          <input aria-label="Processing Fee Details" aria-required="true"
                             type="text"
                             value={row.fee}
                             onChange={(e) => updateLoanSlab(idx, "fee", e.target.value)}
@@ -649,8 +644,8 @@ export function AdminInterestRates() {
                             <Trash2 className="w-4 h-4" />
                           </button>
                         </td>
-                      </tr>
-                    ))
+                      </tr>;
+                    })
                   ) : (
                     <tr role="row">
                       <td role="cell" colSpan={6} className="px-4 py-10 text-center text-slate-400 font-bold">
@@ -660,7 +655,8 @@ export function AdminInterestRates() {
                   )}
                 </tbody>
               </table>
-            </div>
+            </AdminTableScroll>
+            {loanList.pagination}
           </div>
         )}
 
@@ -739,16 +735,27 @@ export function AdminInterestRates() {
       {dirty && <ReviewChanges saved={savedRates} draft={draft} />}
       </div>
       {showPreview && <RatePreview rates={draft} dirty={dirty} onClose={() => setShowPreview(false)} />}
-      {(dirty || loading || message) && <div className="admin-rate-save-bar md:hidden">
-        <div className="min-w-0 text-sm">
-          {message?.type === "success" && !dirty
-            ? <><p className="font-semibold">Savings {savedRates.savingsRate} saved</p><Link className="inline-flex min-h-11 items-center underline underline-offset-4" to="/deposits/interest-rates">View public interest rates</Link></>
-            : <p className="font-semibold">{message?.type === "error" ? "Save failed" : saveState}</p>}
+      {(dirty || loading) && <div className="admin-rate-save-bar md:hidden">
+        <p className="min-w-0 text-sm font-semibold">{saveState}</p>
+        <div className="admin-rate-save-actions admin-header-actions">
+          {dirty && <button type="button" onClick={() => setShowDiscard(true)} disabled={loading}
+            className="admin-button admin-button-outline" aria-haspopup="dialog">Cancel</button>}
+          <button type="button" onClick={handleSave} disabled={loading} className="admin-button admin-button-gold">
+            <Save size={16} aria-hidden="true" /> {loading ? "Saving…" : "Save changes"}
+          </button>
         </div>
-        {(dirty || loading) && <button type="button" onClick={handleSave} disabled={loading} className="admin-button admin-button-gold shrink-0">
-          <Save size={16} aria-hidden="true" /> {loading ? "Saving…" : "Save changes"}
-        </button>}
       </div>}
+      {showDiscard && <AdminDialog title="Discard interest rate changes?" onClose={() => setShowDiscard(false)}>
+        <div className="grid gap-4 p-5 pr-14">
+          <h2 className="text-lg font-bold">Discard interest rate changes?</h2>
+          <p className="text-sm text-[var(--admin-muted)]">This will restore the last saved rates and terms.</p>
+          <div className="admin-header-actions">
+            <button type="button" className="admin-button admin-button-outline" onClick={() => setShowDiscard(false)}>Keep editing</button>
+            <button type="button" className="admin-button admin-button-danger"
+              onClick={() => { displayRates(savedRates); setShowDiscard(false); }}>Discard changes</button>
+          </div>
+        </div>
+      </AdminDialog>}
     </div>
   );
 }

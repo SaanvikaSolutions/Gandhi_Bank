@@ -1,7 +1,8 @@
 import { useAdminFilterParams, useAdminFilterValue } from "../../components/admin/AdminFilterState";
+import { AdminRowLabel, useAdminPagination } from "../../components/admin/AdminRecords";
 import * as Dropdown from "@radix-ui/react-dropdown-menu";
 import { Link } from "react-router-dom";
-import { AdminDialog, AdminEmptyState, AdminLoading, AdminPageHeader, useAdminConfirm } from "../../components/admin/AdminPrimitives";
+import { AdminDialog, AdminEmptyState, AdminLoading, AdminPageHeader, useAdminConfirm, AdminTableScroll, AdminFieldLabel } from "../../components/admin/AdminPrimitives";
 import { AdminSearchPreview } from "../../components/admin/AdminEditorTools";
 import { GripVertical } from "lucide-react";
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
@@ -82,6 +83,7 @@ export function Services() {
   const [loading, setLoading] = useState(true);
   const [loadFailed, setLoadFailed] = useState(false);
   const [submitting, setSubmitting] = useState(false);
+  const [updatingPage, setUpdatingPage] = useState(false);
   const [showModal, setShowModal] = useState(false);
   const [isEditing, setIsEditing] = useState(false);
   const [selectedId, setSelectedId] = useState("");
@@ -242,16 +244,21 @@ export function Services() {
   };
 
   const handleTogglePublish = async (page: ServicePage) => {
+    if (updatingPage) return;
+    setUpdatingPage(true);
     try {
       const uploadData = new FormData();
       uploadData.append("isActive", String(!page.isActive));
-      
-      await updateServicePage(page._id, uploadData);
-      toast.success(`Service page ${!page.isActive ? "published" : "unpublished"} successfully`);
-      fetchData();
+      const { data } = await updateServicePage(page._id, uploadData);
+      const isActive = data?.data?.isActive;
+      if (typeof isActive !== "boolean") throw new Error("Invalid service visibility response");
+      setPages(current => current.map(item => item._id === page._id ? { ...item, isActive } : item));
+      toast.success(isActive ? "Service page published." : "Service page unpublished.");
     } catch (error) {
       console.error("Error toggling active state:", error);
       toast.error("Failed to update status");
+    } finally {
+      setUpdatingPage(false);
     }
   };
 
@@ -349,6 +356,7 @@ export function Services() {
   const dragItem = useRef<{ list: "features" | "requirements"; index: number } | null>(null);
   const [dropTarget, setDropTarget] = useState("");
   const editorSnapshot = JSON.stringify([formData, newFeat, newReq]);
+  const editorDirty = editorBaseline !== editorSnapshot || Boolean(selectedFile);
   useLayoutEffect(() => {
     if (showModal) setEditorBaseline(editorSnapshot);
   }, [showModal]);
@@ -370,6 +378,7 @@ export function Services() {
       && (!statusFilter || page.isActive === (statusFilter === "published"))
       && [page.title, page.slug, category?.name].some(value => value?.toLowerCase().includes(term));
   });
+  const serviceList = useAdminPagination(filteredPages, "Service pages", JSON.stringify([term, categoryFilter, statusFilter]));
 
   return (
     <div className="admin-page">
@@ -412,13 +421,13 @@ export function Services() {
       <section className="admin-surface" aria-label="Service pages">
         <div className="admin-product-filters">
           <label>Search services<input className="admin-control" type="search" value={searchQuery} onChange={event => setSearchQuery(event.target.value)} /></label>
-          <label>Category<select className="admin-control" value={categoryFilter} onChange={event => setCategoryFilter(event.target.value)}>
-            <option value="">All categories</option>
+          {(categories.length > 0 || categoryFilter) && <label>Category<select className="admin-control" value={categoryFilter} onChange={event => setCategoryFilter(event.target.value)}>
+            <option value="">All</option>
             {categoryFilter && !categoryById.has(categoryFilter) && <option value={categoryFilter}>Selected category</option>}
             {categories.map(category => <option key={category._id} value={category._id}>{category.name}</option>)}
-          </select></label>
+          </select></label>}
           <label>Status<select className="admin-control" value={statusFilter} onChange={event => setStatusFilter(event.target.value)}>
-            <option value="">All statuses</option><option value="published">Published</option><option value="draft">Draft</option>
+            <option value="">All</option><option value="published">Published</option><option value="draft">Draft</option>
           </select></label>
           {hasFilters && <button type="button" className="admin-button admin-button-outline" onClick={clearFilters}>Clear filters</button>}
         </div>
@@ -427,48 +436,51 @@ export function Services() {
         </div> : <>
           <p role="status" className="px-4 py-2 text-sm text-[var(--admin-muted)]">{filteredPages.length} of {pages.length} service pages</p>
           {filteredPages.length === 0 ? <AdminEmptyState>{hasFilters ? "No service pages match your filters." : "No service pages yet."}</AdminEmptyState> :
-            <table role="table" className="admin-table-cards admin-data-table admin-products-table w-full text-left">
+            <AdminTableScroll label="Service pages table"><table role="table" className="admin-scroll-table admin-data-table admin-products-table w-full text-left">
               <thead role="rowgroup"><tr role="row">
                 <th scope="col">Service page</th><th scope="col">Category</th><th scope="col">Status</th><th scope="col">Actions</th>
               </tr></thead>
-              <tbody role="rowgroup">{filteredPages.map(page => {
+              <tbody role="rowgroup">{serviceList.rows.map((page, index) => {
                 const category = categoryFor(page);
                 const publicUrl = page.isActive && category?.isActive ? "/services/" + encodeURIComponent(category.slug) + "/" + encodeURIComponent(page.slug) : "";
                 const status = <span className="admin-status" data-status={page.isActive ? "live" : "draft"}>{page.isActive ? "Published" : "Draft"}</span>;
                 const hiddenByCategory = page.isActive && category?.isActive === false;
                 return <tr key={page._id} role="row">
-                  <td role="cell" className="admin-product-name"><strong>{page.title}</strong><span className="admin-product-mobile">{status}</span></td>
-                  <td role="cell" className="admin-product-desktop">{category?.name || "Uncategorized"}</td>
-                  <td role="cell" className="admin-product-desktop">{status}{hiddenByCategory && <small className="block text-[var(--admin-muted)]">Category inactive</small>}</td>
+                  <td role="cell" className="admin-product-name"><AdminRowLabel number={serviceList.start + index + 1}><strong>{page.title}</strong></AdminRowLabel></td>
+                  <td role="cell">{category?.name || "Uncategorized"}</td>
+                  <td role="cell">{status}{hiddenByCategory && <small className="block text-[var(--admin-muted)]">Category inactive</small>}</td>
                   <td role="cell">
                     <div className="admin-header-actions">
-                      <button type="button" className="admin-button admin-button-outline" aria-label={"Edit " + page.title} onClick={() => handleEditClick(page)}><Edit size={15} aria-hidden="true" /> Edit</button>
                       <Dropdown.Root modal={false}>
-                        <Dropdown.Trigger className="admin-button admin-button-outline" aria-label={"More actions for " + page.title}><MoreHorizontal size={18} aria-hidden="true" /></Dropdown.Trigger>
+                        <Dropdown.Trigger className="admin-icon-button admin-record-icon" aria-label={"More actions for " + page.title}><MoreHorizontal size={18} aria-hidden="true" /></Dropdown.Trigger>
                         <Dropdown.Portal>
                           <Dropdown.Content className="admin-theme admin-menu" align="end" sideOffset={6}>
                             {publicUrl && <Dropdown.Item asChild><Link to={publicUrl}>View public page</Link></Dropdown.Item>}
-                            <Dropdown.Item onSelect={() => void handleTogglePublish(page)}>{page.isActive ? "Unpublish" : "Publish"}</Dropdown.Item>
-                            <Dropdown.Item onSelect={() => window.requestAnimationFrame(() => handleDelete(page._id))}>Delete service page</Dropdown.Item>
+                            <Dropdown.Item disabled={updatingPage} onSelect={() => window.requestAnimationFrame(() => handleEditClick(page))}>
+                              Edit <Edit size={15} aria-hidden="true" />
+                            </Dropdown.Item>
+                            <Dropdown.CheckboxItem checked={page.isActive} aria-disabled={updatingPage}
+                              onSelect={event => { event.preventDefault(); void handleTogglePublish(page); }}>
+                              Active <span className="admin-menu-switch" aria-hidden="true" />
+                            </Dropdown.CheckboxItem>
+                            <Dropdown.Item disabled={updatingPage} onSelect={() => window.requestAnimationFrame(() => handleDelete(page._id))}>
+                              Delete <Trash2 size={15} aria-hidden="true" />
+                            </Dropdown.Item>
                           </Dropdown.Content>
                         </Dropdown.Portal>
                       </Dropdown.Root>
                     </div>
-                    <details className="admin-product-mobile admin-product-details">
-                      <summary>Details</summary>
-                      <dl><div><dt>Category</dt><dd>{category?.name || "Uncategorized"}{category?.isActive === false && " (inactive)"}</dd></div></dl>
-                      {publicUrl && <Link to={publicUrl}>View public page</Link>}
-                    </details>
                   </td>
                 </tr>;
               })}</tbody>
-            </table>}
+            </table></AdminTableScroll>}
+          {serviceList.pagination}
         </>}
       </section>
 
       {/* Save Modal Dialog */}
       {showModal && (
-        <AdminDialog title="Service page editor" onClose={() => setShowModal(false)} dirty={editorBaseline !== editorSnapshot || Boolean(selectedFile)} busy={submitting} closeButton={false} variant="sheet" className="admin-editor-dialog">
+        <AdminDialog title="Service page editor" onClose={() => setShowModal(false)} dirty={editorDirty} busy={submitting} closeButton={false} className="admin-editor-dialog admin-service-editor">
           {closeEditor => (
           <div className="bg-white rounded-2xl shadow-xl w-full max-w-4xl border h-[90vh] flex flex-col justify-between overflow-hidden animate-in fade-in zoom-in-95 duration-200">
             {/* Modal Header */}
@@ -480,7 +492,10 @@ export function Services() {
                 <p className="text-xs text-slate-400">Configure page headers, rich content descriptions, requirements, and CTA</p>
               </div>
               <button
+                type="button"
+                aria-label="Close"
                 onClick={closeEditor}
+                disabled={submitting}
                 className="text-slate-400 hover:text-slate-600 p-1.5 rounded-lg hover:bg-slate-100 transition"
               >
                 <X size={18} />
@@ -523,10 +538,11 @@ export function Services() {
                 <div className="space-y-6">
                   <div className="grid grid-cols-1 md:grid-cols-2 gap-5">
                     <div>
-                      <label className="block text-xs font-bold text-slate-700 uppercase tracking-wide mb-1.5">
-                        Category Reference <span className="text-red-500">*</span>
+                      <label htmlFor="service-editor-category" className="block text-xs font-bold text-slate-700 uppercase tracking-wide mb-1.5">
+                        <AdminFieldLabel>Category Reference</AdminFieldLabel>
                       </label>
                       <select
+                        id="service-editor-category"
                         required
                         className="w-full p-2.5 bg-white border border-slate-300 rounded-xl focus:ring-2 focus:ring-blue-500/20 focus:outline-none transition"
                         value={formData.categoryId}
@@ -542,10 +558,11 @@ export function Services() {
                     </div>
 
                     <div>
-                      <label className="block text-xs font-bold text-slate-700 uppercase tracking-wide mb-1.5">
-                        Service Title / Link Text <span className="text-red-500">*</span>
+                      <label htmlFor="service-editor-title" className="block text-xs font-bold text-slate-700 uppercase tracking-wide mb-1.5">
+                        <AdminFieldLabel>Service Title / Link Text</AdminFieldLabel>
                       </label>
                       <input
+                        id="service-editor-title"
                         type="text"
                         required
                         placeholder="e.g. Current Account"
@@ -577,10 +594,10 @@ export function Services() {
                           />
                         </div>
                         <div>
-                          <label className="block text-xs font-semibold text-slate-600 mb-1.5">
-                            Hero Sub-Description
+                          <label htmlFor="service-editor-hero-description" className="block text-xs font-semibold text-slate-600 mb-1.5">
+                            <AdminFieldLabel>Hero Sub-Description</AdminFieldLabel>
                           </label>
-                          <textarea
+                          <textarea id="service-editor-hero-description" aria-required="true"
                             rows={3}
                             placeholder="Brief catchy statement summarizing the service details..."
                             className="w-full p-2.5 border border-slate-300 rounded-xl focus:ring-2 focus:ring-blue-500/20 focus:outline-none transition"
@@ -591,8 +608,8 @@ export function Services() {
                       </div>
 
                       <div>
-                        <label className="block text-xs font-semibold text-slate-600 mb-1.5">
-                          Hero Banner Image (Cloudinary) <span className="text-red-500">*</span>
+                        <label htmlFor="service-editor-banner" className="block text-xs font-semibold text-slate-600 mb-1.5">
+                          <AdminFieldLabel required={!isEditing}>Hero Banner Image (Cloudinary)</AdminFieldLabel>
                         </label>
                         <div className="border-2 border-dashed border-slate-200 rounded-2xl p-4 text-center hover:bg-slate-50 transition relative group h-44 flex flex-col justify-center items-center">
                           {previewUrl ? (
@@ -606,6 +623,8 @@ export function Services() {
                                 <label className="cursor-pointer bg-white text-slate-700 px-3 py-1.5 rounded-lg text-xs font-bold hover:bg-gray-100 shadow">
                                   Change Image
                                   <input
+                                    id="service-editor-banner"
+                                    aria-required={!isEditing || undefined}
                                     type="file"
                                     accept="image/*"
                                     className="hidden"
@@ -620,6 +639,8 @@ export function Services() {
                               <span className="text-xs font-semibold text-blue-600 hover:text-blue-700">Click to upload banner image</span>
                               <span className="text-[10px] text-slate-400 mt-1">PNG, JPG, JPEG up to 5MB</span>
                               <input
+                                id="service-editor-banner"
+                                aria-required={!isEditing || undefined}
                                 type="file"
                                 accept="image/*"
                                 className="hidden"
@@ -655,9 +676,9 @@ export function Services() {
                 <div className="space-y-6">
                   <div>
                     <label className="block text-xs font-bold text-slate-700 uppercase tracking-wide mb-2">
-                      Service Description / Details (Rich Text) <span className="text-red-500">*</span>
+                      <AdminFieldLabel>Service Description / Details (Rich Text)</AdminFieldLabel>
                     </label>
-                    <DynamicEditor
+                    <DynamicEditor required
                       value={formData.description}
                       onChange={(val) => setFormData({ ...formData, description: val })}
                       placeholder="Write introduction paragraphs, fees structure, and notes inside this editor layout..."
@@ -815,9 +836,9 @@ export function Services() {
                             
                             <div className="pr-8">
                               <label className="block text-[10px] font-bold text-slate-400 uppercase tracking-wide mb-1">
-                                Question #{index + 1}
+                                <AdminFieldLabel>Question #{index + 1}</AdminFieldLabel>
                               </label>
-                              <input
+                              <input aria-required="true"
                                 type="text"
                                 placeholder="Enter Question text..."
                                 className="w-full p-2 bg-white border rounded-xl focus:outline-none focus:ring-1 focus:ring-blue-500 text-sm"
@@ -828,9 +849,9 @@ export function Services() {
                             
                             <div>
                               <label className="block text-[10px] font-bold text-slate-400 uppercase tracking-wide mb-1">
-                                Answer #{index + 1}
+                                <AdminFieldLabel>Answer #{index + 1}</AdminFieldLabel>
                               </label>
-                              <textarea
+                              <textarea aria-required="true"
                                 rows={2}
                                 placeholder="Enter Answer text..."
                                 className="w-full p-2 bg-white border rounded-xl focus:outline-none focus:ring-1 focus:ring-blue-500 text-sm"
@@ -993,19 +1014,19 @@ export function Services() {
             </form>
 
             {/* Modal Footer */}
-            <div className="px-6 py-4 bg-slate-50 border-t flex items-center justify-between flex-shrink-0">
+            <div className="px-4 py-4 sm:px-6 bg-slate-50 border-t flex flex-wrap items-center justify-between gap-2 flex-shrink-0">
               <span className="text-xs text-slate-400 font-medium">
                 * Required Fields
               </span>
-              <div className="flex gap-3">
-                <button
+              <div className="ml-auto flex flex-wrap justify-end gap-3">
+                {editorDirty && <button
                   type="button"
                   onClick={closeEditor}
                   className="px-4 py-2.5 bg-slate-100 hover:bg-slate-200 text-slate-700 rounded-xl transition text-sm font-semibold"
                   disabled={submitting}
                 >
                   Cancel
-                </button>
+                </button>}
                 <button
                   type="submit"
                   form="service-page-form"

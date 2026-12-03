@@ -5,6 +5,7 @@ interface DynamicEditorProps {
   value: string;
   onChange: (value: string) => void;
   placeholder?: string;
+  required?: boolean;
 }
 
 const formats = [
@@ -18,7 +19,7 @@ const formats = [
   { command: "formatBlock", argument: "p", label: "Paragraph" },
 ];
 
-export function DynamicEditor({ value, onChange, placeholder = "Write description here…" }: DynamicEditorProps) {
+export function DynamicEditor({ value, onChange, placeholder = "Write description here…", required = false }: DynamicEditorProps) {
   const editor = useRef<HTMLDivElement>(null);
   const savedRange = useRef<Range | null>(null);
   const [showHtml, setShowHtml] = useState(false);
@@ -114,8 +115,8 @@ export function DynamicEditor({ value, onChange, placeholder = "Write descriptio
       <button type="button" className="admin-button admin-button-outline" onClick={() => { setLink(undefined); restoreSelection(); }}>Cancel</button>
       {linkError && <p role="alert" className="text-sm text-red-800">{linkError}</p>}
     </div>}
-    {showHtml ? <textarea className="admin-control admin-mono min-h-64 rounded-none border-0" aria-label="HTML source" value={value} onChange={event => onChange(event.target.value)} />
+    {showHtml ? <textarea className="admin-control admin-mono min-h-64 rounded-none border-0" aria-label="HTML source" aria-required={required || undefined} value={value} onChange={event => onChange(event.target.value)} />
       : <div ref={editor} contentEditable suppressContentEditableWarning role="textbox" aria-multiline="true" aria-label="Description"
-          className="admin-rich-text prose max-w-none" data-placeholder={placeholder} onInput={write} />}
+          aria-required={required || undefined} className="admin-rich-text prose max-w-none" data-placeholder={placeholder} onInput={write} />}
   </div>;
 }

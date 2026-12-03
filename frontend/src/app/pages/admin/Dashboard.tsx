@@ -1,7 +1,8 @@
-import { AdminEmptyState, AdminLoading, AdminPageHeader } from "../../components/admin/AdminPrimitives";
+import { AdminEmptyState, AdminLoading, AdminPageHeader, AdminTableScroll } from "../../components/admin/AdminPrimitives";
+import { AdminRowLabel } from "../../components/admin/AdminRecords";
 import { useEffect, useState } from "react";
 import { Link } from "react-router-dom";
-import { ArrowRight, Download, Gavel, Mail, Percent, ShieldCheck, UserCheck } from "lucide-react";
+import { ArrowRight, ChevronDown, Download, Gavel, Mail, Percent, ShieldCheck, UserCheck } from "lucide-react";
 import { Bar, BarChart, CartesianGrid, ResponsiveContainer, Tooltip, XAxis, YAxis } from "recharts";
 import { getApplications } from "../../../services/applicationService";
 import { getAuctions } from "../../../services/auctionService";
@@ -88,7 +89,7 @@ function ActivityPlot({ days }: { days: ReturnType<typeof activity> }) {
         onMouseDown={({ activeLabel }, event) => {
           if ("identifier" in event && typeof activeLabel === "string") setSelectedKey(activeLabel);
         }}>
-        <CartesianGrid vertical={false} stroke="var(--admin-border)" />
+        <CartesianGrid vertical={false} stroke="var(--admin-border)" strokeOpacity={0.65} />
         <XAxis dataKey="key" tickFormatter={key => compact ? labels.get(key)?.shortDay ?? key : labels.get(key)?.day ?? key}
           tickLine={false} axisLine={false} interval={0} tick={{ fontSize: 11 }} />
         <YAxis domain={[0, top]} ticks={ticks} allowDecimals={false} tickLine={false} axisLine={false}
@@ -108,24 +109,32 @@ function IncomingActivity({ days, retry }: { days?: ReturnType<typeof activity>;
   const totals = days?.reduce((total, day) => ({
     enquiries: total.enquiries + day.enquiries, applications: total.applications + day.applications,
   }), { enquiries: 0, applications: 0 });
-  const range = days ? days[0].day + " to " + days[days.length - 1].day : "";
+  const hasActivity = Boolean(totals?.enquiries || totals?.applications);
+  const range = days ? days[0].day + " – " + days[days.length - 1].day : "";
   return <section className="admin-surface self-start min-w-0" aria-labelledby="dashboard-activity">
-    <h2 className="admin-panel-heading" id="dashboard-activity">Incoming activity</h2>
-    {days && totals ? <div className="admin-chart-body">
-      <p className="text-sm text-[var(--admin-muted)]">{range} (IST)</p>
-      <div className="admin-chart-key">
-        <span>Enquiries <strong>{totals.enquiries}</strong></span>
-        <span>Applications <strong>{totals.applications}</strong></span>
-      </div>
-      {totals.enquiries || totals.applications ? <ActivityPlot days={days} /> :
-        <p className="admin-chart-empty">No enquiries or applications received from {range}.</p>}
+    <header className="admin-panel-heading admin-chart-header">
+      <h2 id="dashboard-activity">Incoming activity</h2>
+      {range && <p>{range} · IST</p>}
+    </header>
+    {days && totals ? <div className="admin-chart-body" data-empty={!hasActivity}>
+      {hasActivity ? <>
+        <div className="admin-chart-key">
+          <span>Enquiries <strong>{totals.enquiries}</strong></span>
+          <span>Applications <strong>{totals.applications}</strong></span>
+        </div>
+        <ActivityPlot days={days} />
+      </> : <p className="admin-chart-empty">No enquiries or applications in this period.</p>}
       <details className="admin-chart-daily">
-        <summary className="admin-button admin-button-outline">View daily counts</summary>
-        <table className="admin-data-table w-full text-sm">
+        <summary>
+          <span className="admin-chart-daily-open">View daily counts</span>
+          <span className="admin-chart-daily-close">Hide daily counts</span>
+          <ChevronDown size={15} aria-hidden="true" />
+        </summary>
+        <AdminTableScroll label="Daily activity counts"><table className="admin-data-table w-full text-sm">
           <caption className="sr-only">Daily enquiry and application counts (IST)</caption>
           <thead><tr><th scope="col">Date</th><th scope="col">Enquiries</th><th scope="col">Applications</th></tr></thead>
-          <tbody>{days.map(day => <tr key={day.key}><td><time dateTime={day.key}>{day.day}</time></td><td>{day.enquiries}</td><td>{day.applications}</td></tr>)}</tbody>
-        </table>
+          <tbody>{days.map((day, index) => <tr key={day.key}><td><AdminRowLabel number={index + 1}><time dateTime={day.key}>{day.day}</time></AdminRowLabel></td><td>{day.enquiries}</td><td>{day.applications}</td></tr>)}</tbody>
+        </table></AdminTableScroll>
       </details>
     </div> : retry ? <div className="admin-dashboard-unavailable" role="status">
       <span>Couldn’t load activity.</span>
@@ -215,46 +224,50 @@ export function Dashboard() {
       </section>
     </div>
 
-    <div className="admin-dashboard-grid">
-      <IncomingActivity days={chartData} retry={activityFailed ? () => {
-        if (data.enquiries === null) void load("enquiries");
-        if (data.applications === null) void load("applications");
-      } : undefined} />
-      <section className="admin-surface self-start" aria-labelledby="dashboard-hiring">
-        <h2 className="admin-panel-heading" id="dashboard-hiring">Hiring stages</h2>
-        {data.applications ? <ul className="p-4 space-y-3">
-          {stageCounts.map(({ stage, count }) => <li key={stage}><Link className="admin-pipeline-row" to={`/admin/applicants?status=${stage}`}>
-            <span>{stage}</span><span className="admin-pipeline-track" aria-hidden="true"><span style={{ width: `${count / maxStage * 100}%` }} /></span><strong>{count}</strong>
-          </Link></li>)}
-        </ul> : data.applications === null ? unavailable("applications", "Hiring stages") : <AdminLoading label="Loading hiring stages" />}
-      </section>
-    </div>
-
-    <div className="admin-dashboard-grid">
-      <section className="admin-surface" aria-labelledby="recent-enquiries">
-        <header className="admin-panel-heading flex items-center justify-between gap-2"><h2 id="recent-enquiries">Recent enquiries</h2><Link className="underline text-sm" to="/admin/contacts">View all</Link></header>
-        {data.enquiries === null ? unavailable("enquiries", "Recent enquiries") : !data.enquiries ? <AdminLoading label="Loading recent enquiries" />
-          : !data.enquiries.length ? <AdminEmptyState>No enquiries received yet.</AdminEmptyState>
-          : <ul className="divide-y divide-[var(--admin-border)]">{data.enquiries.slice(0, 5).map(contact => <li key={contact._id}>
-            <button type="button" className="admin-dashboard-row w-full text-left" onClick={() => setOpenEnquiry(contact._id)}>
-              <span><strong>{contact.subject || "Contact enquiry"}</strong><span className="block text-sm text-[var(--admin-muted)]">{contact.name}{Number.isFinite(Date.parse(contact.createdAt)) && ` · ${dayLabel.format(new Date(contact.createdAt))}`}</span></span>
-              <span className="admin-status" data-status={contact.status?.toLowerCase()}>{contact.status}</span><ArrowRight size={16} aria-hidden="true" />
-            </button>
-          </li>)}</ul>}
-      </section>
-      <section className="admin-surface self-start" aria-labelledby="dashboard-publishing">
-        <h2 className="admin-panel-heading" id="dashboard-publishing">Publishing status</h2>
-        <ul className="divide-y divide-[var(--admin-border)]">
-          {data.auctions && <li><Link to="/admin/auctions" className="admin-dashboard-row"><span>Auctions</span><span className="text-sm">{data.auctions.filter(item => item.status === "Live").length} live · {data.auctions.filter(item => item.status === "Upcoming").length} upcoming</span></Link></li>}
-          {content.map(({ label, path }, index) => {
-            const result = data.content?.[index];
-            return <li key={path}>{result?.status === "rejected" ? unavailable("content", label) : <Link to={path} className="admin-dashboard-row">
-              <span>{label}</span><span className="text-sm">{result?.status === "fulfilled" ?
-                `${result.value.filter(row => row.isActive).length} published · ${result.value.filter(row => !row.isActive).length} unpublished` : "…"}</span>
-            </Link>}</li>;
-          })}
-        </ul>
-      </section>
+    <div className="admin-dashboard-grid admin-dashboard-panels">
+      <div className="admin-dashboard-stack">
+        <IncomingActivity days={chartData} retry={activityFailed ? () => {
+          if (data.enquiries === null) void load("enquiries");
+          if (data.applications === null) void load("applications");
+        } : undefined} />
+        <section className="admin-surface" aria-labelledby="recent-enquiries">
+          <header className="admin-panel-heading flex items-center justify-between gap-2"><h2 id="recent-enquiries">Recent enquiries</h2><Link className="underline text-sm" to="/admin/contacts">View all</Link></header>
+          {data.enquiries === null ? unavailable("enquiries", "Recent enquiries") : !data.enquiries ? <AdminLoading label="Loading recent enquiries" />
+            : !data.enquiries.length ? <AdminEmptyState>No enquiries received yet.</AdminEmptyState>
+            : <ul className="divide-y divide-[var(--admin-border)]">{data.enquiries.slice(0, 5).map(contact => <li key={contact._id}>
+              <button type="button" className="admin-dashboard-row w-full text-left" onClick={() => setOpenEnquiry(contact._id)}>
+                <span><strong>{contact.subject || "Contact enquiry"}</strong><span className="block text-sm text-[var(--admin-muted)]">{contact.name}{Number.isFinite(Date.parse(contact.createdAt)) && ` · ${dayLabel.format(new Date(contact.createdAt))}`}</span></span>
+                <span className="admin-status" data-status={contact.status?.toLowerCase()}>{contact.status}</span><ArrowRight size={16} aria-hidden="true" />
+              </button>
+            </li>)}</ul>}
+        </section>
+      </div>
+      <div className="admin-dashboard-stack">
+        <section className="admin-surface" aria-labelledby="dashboard-hiring">
+          <h2 className="admin-panel-heading" id="dashboard-hiring">Hiring stages</h2>
+          {data.applications === null ? unavailable("applications", "Hiring stages")
+            : !data.applications ? <AdminLoading label="Loading hiring stages" />
+            : !data.applications.length ? <p className="admin-chart-body admin-chart-empty">No applications received yet.</p>
+            : <ul className="p-4 space-y-3">
+              {stageCounts.map(({ stage, count }) => <li key={stage}><Link className="admin-pipeline-row" to={`/admin/applicants?status=${stage}`}>
+                <span>{stage}</span><span className="admin-pipeline-track" aria-hidden="true"><span style={{ width: `${count / maxStage * 100}%` }} /></span><strong>{count}</strong>
+              </Link></li>)}
+            </ul>}
+        </section>
+        <section className="admin-surface" aria-labelledby="dashboard-publishing">
+          <h2 className="admin-panel-heading" id="dashboard-publishing">Publishing status</h2>
+          <ul className="divide-y divide-[var(--admin-border)]">
+            {data.auctions && <li><Link to="/admin/auctions" className="admin-dashboard-row"><span>Auctions</span><span className="text-sm">{data.auctions.filter(item => item.status === "Live").length} live · {data.auctions.filter(item => item.status === "Upcoming").length} upcoming</span></Link></li>}
+            {content.map(({ label, path }, index) => {
+              const result = data.content?.[index];
+              return <li key={path}>{result?.status === "rejected" ? unavailable("content", label) : <Link to={path} className="admin-dashboard-row">
+                <span>{label}</span><span className="text-sm">{result?.status === "fulfilled" ?
+                  `${result.value.filter(row => row.isActive).length} published · ${result.value.filter(row => !row.isActive).length} unpublished` : "…"}</span>
+              </Link>}</li>;
+            })}
+          </ul>
+        </section>
+      </div>
     </div>
     {selected && <EnquiryDetails contact={selected} onClose={() => setOpenEnquiry("")} onUpdated={updated =>
       setData(current => ({ ...current, enquiries: current.enquiries?.map(item => item._id === updated._id ? updated : item) }))} />}

@@ -1,5 +1,5 @@
-import { AdminDialog, AdminEmptyState, AdminLoading, AdminPageHeader, AdminRecordMenu, useAdminConfirm } from "../../../components/admin/AdminPrimitives";
-import { useAdminRecords } from "../../../components/admin/AdminRecords";
+import { AdminDialog, AdminEmptyState, AdminLoading, AdminPageHeader, AdminRecordMenu, useAdminConfirm, AdminTableScroll, AdminFieldLabel } from "../../../components/admin/AdminPrimitives";
+import { useAdminRecords, AdminRowLabel } from "../../../components/admin/AdminRecords";
 import React, { useState, useEffect } from 'react';
 import { Copy, Plus, X } from "lucide-react";
 import { 
@@ -45,6 +45,9 @@ export function AdminBranches() {
   };
 
   const [formData, setFormData] = useState<Branch>(initialForm);
+  const original = branches.find(branch => branch._id === editingId) ?? initialForm;
+  const dirty = (Object.keys(initialForm) as (keyof typeof initialForm)[])
+    .some(key => (formData[key] ?? "") !== (original[key] ?? ""));
 
   useEffect(() => {
     fetchBranches();
@@ -107,8 +110,12 @@ export function AdminBranches() {
     { label: "IFSC", read: (item: Branch) => item.ifsc },
     { label: "MICR", read: (item: Branch) => item.micr },
     { label: "Contact", read: (item: Branch) => item.phone },
+    { label: "Email", read: (item: Branch) => item.mail },
+    { label: "Address", read: (item: Branch) => item.address },
+    { label: "Working days", read: (item: Branch) => item.workingDays },
+    { label: "Timings", read: (item: Branch) => item.timings },
   ];
-  const list = useAdminRecords(branches, columns, { name: "branches", filter: columns[1], searchLabel: "Search by name, city, IFSC or MICR" });
+  const list = useAdminRecords(branches, columns, { name: "branches", filter: columns[1], searchLabel: "Search branches" });
 
   return (
     <div className="admin-page">
@@ -122,88 +129,93 @@ export function AdminBranches() {
         {loading ? <AdminLoading label="Loading branches" /> : loadFailed ?
           <div className="admin-dashboard-unavailable" role="alert"><span>Branches could not load.</span>
             <button type="button" className="admin-button admin-button-outline" onClick={() => void fetchBranches()}>Retry</button>
-          </div> : list.rows.length ? <table role="table" className="admin-table-cards admin-data-table admin-branch-table w-full">
-            <thead role="rowgroup"><tr role="row"><th scope="col">Branch</th><th scope="col">City</th><th scope="col">IFSC / MICR</th><th scope="col">Contact</th><th scope="col">Actions</th></tr></thead>
-            <tbody role="rowgroup">{list.rows.map(branch => <tr role="row" key={branch._id ?? branch.ifsc}>
-              <td role="cell"><strong>{branch.name}</strong><p className="admin-branch-desktop text-sm text-[var(--admin-muted)]">{branch.address}</p></td>
-              <td role="cell" data-label="City">{branch.city}</td>
-              <td role="cell" className="admin-branch-codes">
-                <BranchCode label="IFSC" value={branch.ifsc} />
-                <span className="admin-branch-desktop"><BranchCode label="MICR" value={branch.micr} /></span>
-              </td>
-              <td role="cell" data-label="Contact">
-                {branch.phone && <a className="admin-directory-link" href={"tel:" + branch.phone}>{branch.phone}</a>}
-                {branch.mail && <a className="admin-directory-link admin-branch-desktop" href={"mailto:" + branch.mail}>{branch.mail}</a>}
-              </td>
-              <td role="cell">
-                {branch._id && <AdminRecordMenu name={branch.name} onEdit={() => handleEdit(branch)} onDelete={() => handleDelete(branch._id!)} />}
-                <details className="admin-archive-details admin-branch-details">
-                  <summary>Details<span className="sr-only"> for {branch.name}</span></summary>
-                  <dl className="space-y-2">
-                    <div className="admin-branch-mobile"><dt className="font-semibold">Address</dt><dd>{branch.address || "Unavailable"}</dd></div>
-                    <div className="admin-branch-mobile"><dt className="sr-only">MICR</dt><dd><BranchCode label="MICR" value={branch.micr} /></dd></div>
-                    {branch.mail && <div className="admin-branch-mobile"><dt className="font-semibold">Email</dt><dd><a className="admin-directory-link" href={"mailto:" + branch.mail}>{branch.mail}</a></dd></div>}
-                    <div><dt className="font-semibold">Working hours</dt><dd>{[branch.workingDays, branch.timings].filter(Boolean).join(" / ") || "Unavailable"}</dd></div>
-                  </dl>
-                </details>
-              </td>
-            </tr>)}</tbody>
-          </table> : <AdminEmptyState>{branches.length ? "No branches match your filters." : "No branches yet."}</AdminEmptyState>}
+          </div> : list.rows.length ? <AdminTableScroll label="Branch table">
+            <table className="admin-data-table admin-branch-table w-full">
+              <thead>
+                <tr>
+                  <th scope="col">Branch name</th>
+                  <th scope="col">City</th>
+                  <th scope="col">IFSC code</th>
+                  <th scope="col">MICR code</th>
+                  <th scope="col">Contact number</th>
+                  <th scope="col">Email</th>
+                  <th scope="col">Address</th>
+                  <th scope="col">Working days</th>
+                  <th scope="col">Timings</th>
+                  <th scope="col">Actions</th>
+                </tr>
+              </thead>
+              <tbody>{list.rows.map((branch, rowIndex) => <tr key={branch._id ?? branch.ifsc}>
+                <th scope="row"><AdminRowLabel number={list.start + rowIndex + 1}>{branch.name}</AdminRowLabel></th>
+                <td>{branch.city || "—"}</td>
+                <td><BranchCode label="IFSC" value={branch.ifsc} /></td>
+                <td><BranchCode label="MICR" value={branch.micr} /></td>
+                <td className="admin-branch-phone">{branch.phone
+                  ? <a className="admin-directory-link" href={"tel:" + branch.phone}>{branch.phone}</a> : "—"}</td>
+                <td className="admin-branch-email">{branch.mail
+                  ? <a className="admin-directory-link" href={"mailto:" + branch.mail}>{branch.mail}</a> : "—"}</td>
+                <td className="admin-branch-address">{branch.address || "—"}</td>
+                <td>{branch.workingDays || "—"}</td>
+                <td>{branch.timings || "—"}</td>
+                <td>{branch._id && <AdminRecordMenu name={branch.name} onEdit={() => handleEdit(branch)} onDelete={() => handleDelete(branch._id!)} />}</td>
+              </tr>)}</tbody>
+            </table>
+          </AdminTableScroll> : <AdminEmptyState>{branches.length ? "No branches match your filters." : "No branches yet."}</AdminEmptyState>}
         {list.pagination}
       </section>
       {/* Add/Edit Modal */}
       {isModalOpen && (
-        <AdminDialog title="Branch editor" busy={submitting} onClose={() => setIsModalOpen(false)} closeButton={false} className="admin-editor-compact">
-          <div className="admin-surface max-h-[calc(100dvh-2rem)] w-full max-w-2xl overflow-y-auto shadow-2xl">
+        <AdminDialog title="Branch editor" dirty={dirty} busy={submitting} onClose={() => setIsModalOpen(false)} closeButton={false} className="admin-editor-compact">
+          {closeEditor => <div className="admin-surface max-h-[calc(100dvh-2rem)] w-full max-w-2xl overflow-y-auto shadow-2xl">
             <div className="flex items-center justify-between p-6 border-b">
               <h2 className="text-xl font-bold text-slate-800">{editingId ? 'Edit Branch' : 'Add New Branch'}</h2>
-              <button onClick={() => setIsModalOpen(false)} className="p-2 hover:bg-slate-100 rounded-full transition-colors">
+              <button aria-label="Close" onClick={closeEditor} className="p-2 hover:bg-slate-100 rounded-full transition-colors">
                 <X size={20} />
               </button>
             </div>
             
             <form onSubmit={handleSubmit} className="p-6 grid grid-cols-1 md:grid-cols-2 gap-4">
               <div className="md:col-span-2">
-                <label className="block text-sm font-medium text-slate-700 mb-1">Branch Name</label>
+                <label className="block text-sm font-medium text-slate-700 mb-1"><AdminFieldLabel>Branch Name</AdminFieldLabel></label>
                 <input required type="text" className="w-full p-2 border rounded-lg" value={formData.name} onChange={(e) => setFormData({...formData, name: e.target.value})} placeholder="e.g. Head Office" />
               </div>
               <div className="md:col-span-2">
-                <label className="block text-sm font-medium text-slate-700 mb-1">Address</label>
+                <label className="block text-sm font-medium text-slate-700 mb-1"><AdminFieldLabel>Address</AdminFieldLabel></label>
                 <textarea required rows={2} className="w-full p-2 border rounded-lg" value={formData.address} onChange={(e) => setFormData({...formData, address: e.target.value})} placeholder="Full address..." />
               </div>
               <div>
-                <label className="block text-sm font-medium text-slate-700 mb-1">City</label>
+                <label className="block text-sm font-medium text-slate-700 mb-1"><AdminFieldLabel>City</AdminFieldLabel></label>
                 <input required type="text" className="w-full p-2 border rounded-lg" value={formData.city} onChange={(e) => setFormData({...formData, city: e.target.value})} />
               </div>
               <div>
-                <label className="block text-sm font-medium text-slate-700 mb-1">Phone Number</label>
+                <label className="block text-sm font-medium text-slate-700 mb-1"><AdminFieldLabel>Phone Number</AdminFieldLabel></label>
                 <input required type="text" className="w-full p-2 border rounded-lg" value={formData.phone} onChange={(e) => setFormData({...formData, phone: e.target.value})} />
               </div>
               <div>
-                <label className="block text-sm font-medium text-slate-700 mb-1">Email Address</label>
+                <label className="block text-sm font-medium text-slate-700 mb-1"><AdminFieldLabel>Email Address</AdminFieldLabel></label>
                 <input required type="email" className="w-full p-2 border rounded-lg" value={formData.mail} onChange={(e) => setFormData({...formData, mail: e.target.value})} />
               </div>
               <div>
-                <label className="block text-sm font-medium text-slate-700 mb-1">Timings</label>
+                <label className="block text-sm font-medium text-slate-700 mb-1"><AdminFieldLabel>Timings</AdminFieldLabel></label>
                 <input required type="text" className="w-full p-2 border rounded-lg" value={formData.timings} onChange={(e) => setFormData({...formData, timings: e.target.value})} />
               </div>
               <div>
-                <label className="block text-sm font-medium text-slate-700 mb-1">IFSC Code</label>
+                <label className="block text-sm font-medium text-slate-700 mb-1"><AdminFieldLabel>IFSC Code</AdminFieldLabel></label>
                 <input required type="text" className="w-full p-2 border rounded-lg" value={formData.ifsc} onChange={(e) => setFormData({...formData, ifsc: e.target.value})} />
               </div>
               <div>
-                <label className="block text-sm font-medium text-slate-700 mb-1">MICR Code</label>
+                <label className="block text-sm font-medium text-slate-700 mb-1"><AdminFieldLabel>MICR Code</AdminFieldLabel></label>
                 <input required type="text" className="w-full p-2 border rounded-lg" value={formData.micr} onChange={(e) => setFormData({...formData, micr: e.target.value})} />
               </div>
 
               <div className="md:col-span-2 flex justify-end gap-3 mt-4 pt-4 border-t">
-                <button type="button" onClick={() => setIsModalOpen(false)} className="px-4 py-2 text-slate-600 hover:bg-slate-100 rounded-lg">Cancel</button>
+                {dirty && <button disabled={submitting} type="button" onClick={closeEditor} className="px-4 py-2 text-slate-600 hover:bg-slate-100 rounded-lg">Cancel</button>}
                 <button type="submit" disabled={submitting} className="admin-button admin-button-primary">
                   {editingId ? 'Update Branch' : 'Save Branch'}
                 </button>
               </div>
             </form>
-          </div>
+          </div>}
         </AdminDialog>
       )}
     </div>
@@ -221,8 +233,7 @@ function BranchCode({ label, value }: { label: string; value?: string }) {
     }
   }
   return <span className="admin-branch-code">
-    <span className="text-xs text-[var(--admin-muted)]">{label}</span>
-    <code>{value || "Unavailable"}</code>
+    <code>{value || "—"}</code>
     {value && <button type="button" className="admin-icon-button" aria-label={"Copy " + label + " " + value} title={"Copy " + label}
       onClick={() => void copy()}><Copy size={15} aria-hidden="true" /></button>}
   </span>;

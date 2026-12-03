@@ -1,12 +1,12 @@
 import { useAdminFilterParams } from "../../components/admin/AdminFilterState";
-import { AdminDialog, AdminEmptyState, AdminLoading, AdminPageHeader, useAdminConfirm } from "../../components/admin/AdminPrimitives";
+import { AdminDialog, AdminEmptyState, AdminLoading, AdminPageHeader, useAdminConfirm, AdminTableScroll } from "../../components/admin/AdminPrimitives";
 import { getCareers } from "../../../services/careerService";
 import { useEffect, useState } from "react";
 import { toast } from "sonner";
 import {
   deleteApplication, getApplicationAttachment, getApplications, updateApplicationStatus,
 } from "../../../services/applicationService";
-import { AdminStatusFilters, useAdminRecords } from "../../components/admin/AdminRecords";
+import { AdminListFilter, useAdminRecords, AdminRowLabel } from "../../components/admin/AdminRecords";
 
 const stages = ["Applied", "Shortlisted", "Interview", "Selected"] as const;
 const statuses = [...stages, "Rejected"] as const;
@@ -178,32 +178,34 @@ export function Applicants() {
   }
   const matching = (applicants ?? []).filter(row => !career || postingId(row) === career);
   const options = [
-    { value: "", label: "All stages", count: matching.length },
-    ...statuses.map(value => ({ value, label: value, count: matching.filter(row => row.status === value).length })),
+    { value: "", label: "All" },
+    ...statuses.map(value => ({ value, label: value })),
   ];
   const list = useAdminRecords(matching.filter(row => !status || row.status === status), columns, {
     name: "applicants", searchLabel: "Search applicants",
-    filters: resetPage => <label className="admin-field">Job posting<select className="admin-control" value={career}
-      onChange={event => { setParam("career", event.target.value); resetPage(); }}>
-      <option value="">All job postings</option>
-      {career && !jobs.has(career) && <option value={career}>Selected job posting</option>}
-      {[...jobs].sort((left, right) => left[1].localeCompare(right[1])).map(([id, title]) => <option key={id} value={id}>{title}</option>)}
-    </select></label>,
+    filters: resetPage => <>
+      <AdminListFilter label="Hiring stage" choices={options} selected={status} onChange={value => { setParam("status", value); resetPage(); }} />
+      <AdminListFilter label="Job posting" selected={career} onChange={value => { setParam("career", value); resetPage(); }}
+        choices={[
+          { value: "", label: "All" },
+          ...(career && !jobs.has(career) ? [{ value: career, label: "Selected job posting" }] : []),
+          ...[...jobs].sort((left, right) => left[1].localeCompare(right[1])).map(([value, label]) => ({ value, label })),
+        ]} />
+    </>,
   });
   return <div className="admin-page">
     <AdminPageHeader title="Applicants" description={<p>Review job applications and update hiring stages.</p>} />
     {failure ? <div className="admin-surface p-4 space-y-2"><p role="alert">Applicants could not load.</p><button type="button" className="admin-button admin-button-outline" onClick={() => { setFailure(false); setAttempt(value => value + 1); }}>Retry</button></div>
       : !applicants ? <AdminLoading label="Loading applicants" /> : <section className="admin-surface admin-directory" aria-label="Applicant list">
-        <AdminStatusFilters label="Hiring stage" choices={options} selected={status} onChange={value => { setParam("status", value); list.resetPage(); }} />
         {list.toolbar}
         {!list.rows.length ? <AdminEmptyState>{career || status || applicants.length ? "No applicants match the current filters." : "No applications yet."}</AdminEmptyState> :
-          <table role="table" className="admin-table-cards w-full admin-data-table admin-applicants-table">
+          <AdminTableScroll label="Applicants table"><table role="table" className="admin-scroll-table w-full admin-data-table admin-applicants-table">
             <thead role="rowgroup"><tr role="row"><th scope="col">Name</th><th scope="col">Position</th><th scope="col">Applied on</th><th scope="col">Stage</th><th scope="col">Actions</th></tr></thead>
-            <tbody role="rowgroup">{list.rows.map(row => {
+            <tbody role="rowgroup">{list.rows.map((row, rowIndex) => {
               const position = jobs.get(postingId(row) ?? "") ?? postingTitle(row) ?? "Position unavailable";
               return <tr role="row" key={row._id}>
-                <td role="cell"><strong>{row.fullName}</strong><p className="admin-queue-mobile text-sm text-[var(--admin-muted)]">{position}</p></td>
-                <td role="cell" className="admin-queue-desktop">{position}</td>
+                <td role="cell"><AdminRowLabel number={list.start + rowIndex + 1}><strong>{row.fullName}</strong></AdminRowLabel></td>
+                <td role="cell">{position}</td>
                 <td role="cell" data-label="Applied on">{row.createdAt && Number.isFinite(Date.parse(row.createdAt)) ? dateFormat.format(new Date(row.createdAt)) : "Unavailable"}</td>
                 <td role="cell" data-label="Stage"><span className="admin-status" data-status={row.status === "Applied" ? "pending" : row.status === "Rejected" ? "failed" : row.status === "Selected" ? "completed" : undefined}>{row.status}</span></td>
                 <td role="cell"><div className="admin-header-actions">
@@ -212,7 +214,7 @@ export function Applicants() {
                 </div></td>
               </tr>;
             })}</tbody>
-          </table>}
+          </table></AdminTableScroll>}
         {list.pagination}
       </section>}
     {selected && <ApplicantDetails key={selected._id} applicant={selected} close={() => setParam("id", "")} busy={busy} update={next => void update(selected._id, next)} />}

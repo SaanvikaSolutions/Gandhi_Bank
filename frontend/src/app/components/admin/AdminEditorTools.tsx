@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useId, useRef, useState } from "react";
 import {
   Banknote, Bell, Briefcase, Building2, Car, CircleHelp, Coins, CreditCard, FileText, GraduationCap,
   HandCoins, HeartHandshake, House, Landmark, LockKeyhole, Mail, MapPin, Percent, PiggyBank,
@@ -11,6 +11,7 @@ const icons = {
   ShieldCheck, Smartphone, Sprout, Tractor, Users, Wallet,
 };
 type IconName = keyof typeof icons;
+const iconLabel = (name: string) => name.replace(/([a-z])([A-Z])/g, "$1 $2");
 
 export function AdminCategoryIcon({ name, iconOnly = false }: { name?: string; iconOnly?: boolean }) {
   if (iconOnly) {
@@ -19,25 +20,47 @@ export function AdminCategoryIcon({ name, iconOnly = false }: { name?: string; i
   }
   if (!name) return <span className="text-sm text-[var(--admin-muted)]">None</span>;
   const Icon = Object.prototype.hasOwnProperty.call(icons, name) ? icons[name as IconName] : CircleHelp;
-  return <span className="inline-flex items-center gap-2 break-all"><Icon size={17} aria-hidden="true" /><span>{name}</span></span>;
+  return <span className="inline-flex items-center gap-2"><Icon size={17} aria-hidden="true" /><span>{iconLabel(name)}</span></span>;
 }
 
 export function AdminIconPicker({ value, onChange }: { value: string; onChange: (name: string) => void }) {
+  const [open, setOpen] = useState(false);
   const [query, setQuery] = useState("");
-  const matches = (Object.keys(icons) as IconName[]).filter(name => name.toLowerCase().includes(query.trim().toLowerCase()));
-  return <fieldset className="grid gap-2 min-w-0">
+  const panelId = useId();
+  const trigger = useRef<HTMLButtonElement>(null);
+  const matches = (Object.keys(icons) as IconName[]).filter(name => name.toLowerCase().includes(query.toLowerCase().replace(/\s/g, "")));
+
+  function select(name: string) {
+    onChange(name);
+    setOpen(false);
+    setQuery("");
+    trigger.current?.focus();
+  }
+
+  return <fieldset className="admin-category-picker">
     <legend className="admin-field">Category icon</legend>
-    <AdminCategoryIcon name={value} />
-    <label className="admin-field">Find an icon<input type="search" className="admin-control" value={query} onChange={event => setQuery(event.target.value)} /></label>
-    <div className="admin-icon-options">
-      {matches.map(name => {
-        const Icon = icons[name];
-        return <button type="button" className="admin-icon-button" key={name} aria-label={name} title={name} aria-pressed={name === value}
-          onClick={() => onChange(name)}><Icon size={19} aria-hidden="true" /></button>;
-      })}
-      {!matches.length && <p className="text-sm">No icons found.</p>}
+    <div className="admin-category-picker-summary">
+      <AdminCategoryIcon name={value} />
+      <button ref={trigger} type="button" className="admin-button admin-button-outline" aria-expanded={open} aria-controls={panelId}
+        onClick={() => { setOpen(!open); setQuery(""); }}>
+        {open ? "Done" : value ? "Change icon" : "Choose icon"}
+      </button>
     </div>
-    {value && <button type="button" className="admin-button admin-button-outline justify-self-start" onClick={() => onChange("")}>Remove icon</button>}
+    <div id={panelId} hidden={!open}>
+      {open && <div className="admin-category-picker-options">
+        <label className="admin-field">Find an icon
+          <input type="search" className="admin-control" autoFocus value={query} onChange={event => setQuery(event.target.value)} />
+        </label>
+        {matches.length ? <div className="admin-icon-options">
+          {matches.map(name => {
+            const Icon = icons[name];
+            return <button type="button" className="admin-icon-button" key={name} aria-label={iconLabel(name)} title={iconLabel(name)}
+              aria-pressed={name === value} onClick={() => select(name)}><Icon size={19} aria-hidden="true" /></button>;
+          })}
+        </div> : <p className="text-sm" role="status">No icons found.</p>}
+        {value && <button type="button" className="admin-button admin-button-outline justify-self-start" onClick={() => select("")}>Remove icon</button>}
+      </div>}
+    </div>
   </fieldset>;
 }
 

@@ -1,4 +1,4 @@
-import { createContext, useContext, useRef, useState, type ReactNode } from "react";
+import { createContext, useContext, useRef, useState, type ReactNode, type RefObject } from "react";
 import * as Dialog from "@radix-ui/react-dialog";
 import * as AlertDialog from "@radix-ui/react-alert-dialog";
 import * as Dropdown from "@radix-ui/react-dropdown-menu";
@@ -21,6 +21,14 @@ export function AdminLoading({ label = "Loading records" }: { label?: string }) 
   return <div role="status" className="admin-loading"><span className="sr-only">{label}</span>
     <Skeleton className="h-9 w-full" /><Skeleton className="h-9 w-full" /><Skeleton className="h-9 w-full" />
   </div>;
+}
+
+export function AdminTableScroll({ label, children, className = "" }: { label: string; children: ReactNode; className?: string }) {
+  return <div className={`admin-table-scroll ${className}`} role="region" aria-label={label} tabIndex={0}>{children}</div>;
+}
+
+export function AdminFieldLabel({ children, required = true }: { children: ReactNode; required?: boolean }) {
+  return <span>{children}{required && <span className="admin-required-mark" aria-hidden="true"> *</span>}</span>;
 }
 
 export function AdminRecordMenu({ name, onEdit, onDelete }: { name: string; onEdit: () => void; onDelete: () => void }) {
@@ -96,9 +104,9 @@ export function useAdminConfirm() {
   return useContext(ConfirmContext);
 }
 
-export function AdminDialog({ title, children, onClose, variant = "modal", className = "", dirty = false, busy = false, closeButton = true }: {
+export function AdminDialog({ title, children, onClose, variant = "modal", className = "", dirty = false, busy = false, closeButton = true, initialFocus }: {
   title: string; children: ReactNode | ((close: () => void) => ReactNode); onClose: () => void; variant?: "modal" | "sheet"; className?: string;
-  dirty?: boolean; busy?: boolean; closeButton?: boolean;
+  dirty?: boolean; busy?: boolean; closeButton?: boolean; initialFocus?: RefObject<HTMLElement | null>;
 }) {
   const [discard, setDiscard] = useState(false);
   const launchControl = useRef(document.activeElement instanceof HTMLElement ? document.activeElement : null);
@@ -113,6 +121,11 @@ export function AdminDialog({ title, children, onClose, variant = "modal", class
       <Dialog.Overlay className="admin-modal-overlay" />
       <Dialog.Content className={`admin-theme admin-modal admin-modal-${variant} ${className}`} aria-describedby={undefined}
         onPointerDownOutside={event => event.preventDefault()}
+        onOpenAutoFocus={event => {
+          if (!initialFocus?.current) return;
+          event.preventDefault();
+          initialFocus.current.focus({ preventScroll: true });
+        }}
         onCloseAutoFocus={event => {
           event.preventDefault();
           (launchControl.current?.isConnected ? launchControl.current : document.getElementById("admin-main"))?.focus({ preventScroll: true });

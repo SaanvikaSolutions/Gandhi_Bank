@@ -1,9 +1,9 @@
 import { useAdminFilterParams, useAdminFilterValue } from "../../components/admin/AdminFilterState";
-import { AdminDialog, AdminEmptyState, AdminLoading, AdminPageHeader } from "../../components/admin/AdminPrimitives";
+import { AdminDialog, AdminEmptyState, AdminLoading, AdminPageHeader, AdminTableScroll } from "../../components/admin/AdminPrimitives";
 import { useEffect, useState } from "react";
 import { Mail, Phone } from "lucide-react";
 import { toast } from "sonner";
-import { AdminStatusFilters, useAdminRecords } from "../../components/admin/AdminRecords";
+import { AdminListFilter, useAdminRecords, AdminRowLabel } from "../../components/admin/AdminRecords";
 import { getContacts, updateContactStatus } from "../../../services/contactService";
 
 export interface Contact {
@@ -122,17 +122,19 @@ export function Contacts() {
     (!requestType || contact.requestType === requestType) &&
     (!selectedDate || (Number.isFinite(Date.parse(contact.createdAt)) && receivedDay.format(new Date(contact.createdAt)) === selectedDate)));
   const options = [
-    { value: "", label: "All", count: matching.length },
-    ...statuses.map(value => ({ value, label: value, count: matching.filter(contact => contact.status === value).length })),
+    { value: "", label: "All" },
+    ...statuses.map(value => ({ value, label: value })),
   ];
   const list = useAdminRecords(matching.filter(contact => !status || contact.status === status), columns, {
     name: "contact-enquiries", searchLabel: "Search enquiries",
     filters: resetPage => <>
-      <label className="admin-field">Request type<select className="admin-control" value={requestType} onChange={event => { setRequestType(event.target.value); resetPage(); }}>
-        <option value="">All request types</option>
-        {requestType && !types.includes(requestType) && <option value={requestType}>{requestType}</option>}
-        {types.map(type => <option key={type}>{type}</option>)}
-      </select></label>
+      <AdminListFilter label="Enquiry status" choices={options} selected={status} onChange={value => { setParam("status", value); resetPage(); }} />
+      <AdminListFilter label="Request type" selected={requestType} onChange={value => { setRequestType(value); resetPage(); }}
+        choices={[
+          { value: "", label: "All" },
+          ...(requestType && !types.includes(requestType) ? [{ value: requestType, label: requestType }] : []),
+          ...types.map(value => ({ value, label: value })),
+        ]} />
       <label className="admin-field">Received date<input type="date" className="admin-control" value={selectedDate} onChange={event => { setSelectedDate(event.target.value); resetPage(); }} /></label>
     </>,
   });
@@ -140,23 +142,22 @@ export function Contacts() {
     <AdminPageHeader title="Contact Enquiries" description={<p>Read and respond to incoming messages.</p>} />
     {failure ? <div className="admin-surface p-4 space-y-2"><p role="alert">Enquiries could not load.</p><button type="button" className="admin-button admin-button-outline" onClick={() => { setFailure(false); setAttempt(value => value + 1); }}>Retry</button></div>
       : !contacts ? <AdminLoading label="Loading enquiries" /> : <section className="admin-surface admin-directory" aria-label="Enquiry inbox">
-        <AdminStatusFilters label="Enquiry status" choices={options} selected={status} onChange={value => { setParam("status", value); list.resetPage(); }} />
         {list.toolbar}
         {!list.rows.length ? <AdminEmptyState>{contacts.length ? "No enquiries match the current filters." : "No enquiries yet."}</AdminEmptyState> :
-          <table role="table" className="admin-table-cards w-full admin-data-table admin-enquiry-table">
+          <AdminTableScroll label="Enquiries table"><table role="table" className="admin-scroll-table w-full admin-data-table admin-enquiry-table">
             <thead role="rowgroup"><tr role="row"><th scope="col">Subject</th><th scope="col">Sender</th><th scope="col">Received</th><th scope="col">Status</th></tr></thead>
-            <tbody role="rowgroup">{list.rows.map(contact => <tr role="row" key={contact._id}>
-              <td role="cell">
+            <tbody role="rowgroup">{list.rows.map((contact, rowIndex) => <tr role="row" key={contact._id}>
+              <td role="cell"><AdminRowLabel number={list.start + rowIndex + 1}>
                 <button type="button" className="admin-queue-open" onClick={() => setParam("id", contact._id)}>
                   <span className="sr-only">Open enquiry </span>{contact.subject || "Contact enquiry"}
                 </button>
                 {contact.requestType && <p className="text-xs text-[var(--admin-muted)]">{contact.requestType}</p>}
                 {contact.message && <p className="admin-enquiry-snippet mt-1 text-sm text-[var(--admin-muted)]" title={contact.subject}>{contact.message}</p>}
-              </td>
+              </AdminRowLabel></td>
               <td role="cell" data-label="Sender">{contact.name}</td><td role="cell" data-label="Received">{dateText(contact.createdAt)}</td>
               <td role="cell" data-label="Status"><span className="admin-status" data-status={contact.status.toLowerCase()}>{contact.status}</span></td>
             </tr>)}</tbody>
-          </table>}
+          </table></AdminTableScroll>}
         {list.pagination}
       </section>}
     {selected && <EnquiryDetails contact={selected} onClose={() => setParam("id", "")}

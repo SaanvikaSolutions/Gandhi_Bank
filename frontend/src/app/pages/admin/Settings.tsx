@@ -1,4 +1,5 @@
-import { AdminDialog, AdminLoading, AdminPageHeader } from "../../components/admin/AdminPrimitives";
+import { AdminDialog, AdminLoading, AdminPageHeader, AdminTableScroll, AdminFieldLabel } from "../../components/admin/AdminPrimitives";
+import { AdminRowLabel } from "../../components/admin/AdminRecords";
 import { useEffect, useState, type FormEvent } from "react";
 import { Eye, EyeOff } from "lucide-react";
 import { isAxiosError } from "axios";
@@ -32,7 +33,7 @@ function PasswordField({ label, name, autoComplete, describedBy, invalid }: {
 }) {
   const [visible, setVisible] = useState(false);
   return <div className="admin-field">
-    <label htmlFor={name}>{label}</label>
+    <label htmlFor={name}><AdminFieldLabel>{label}</AdminFieldLabel></label>
     <div className="admin-password-field">
       <input id={name} className="admin-control" name={name} type={visible ? "text" : "password"} autoComplete={autoComplete}
         minLength={autoComplete === "new-password" ? passwordLength : undefined} aria-describedby={describedBy} aria-invalid={invalid || undefined} required />
@@ -156,14 +157,14 @@ export function Settings() {
                 <div><dt>Work email</dt><dd>{profile.user.email || "Unavailable"}</dd></div>
                 <div><dt>Role</dt><dd className="capitalize">{profile.user.role?.replace(/[_-]/g, " ") || "Unavailable"}</dd></div>
               </dl>
-              <label className="admin-field">Display name<input className="admin-control" autoComplete="name" maxLength={100} required value={name}
+              <label className="admin-field"><AdminFieldLabel>Display name</AdminFieldLabel><input className="admin-control" autoComplete="name" maxLength={100} required value={name}
                 disabled={busy === "name"} onChange={event => { setName(event.target.value); setProfileSaved(false); }} /></label>
               <div className="admin-header-actions">
+                {profileDirty && <button type="button" className="admin-button admin-button-outline" disabled={Boolean(busy)}
+                  onClick={() => { setName(savedName); setProfileSaved(false); }}>Cancel</button>}
                 <button type="submit" className="admin-button admin-button-primary" disabled={Boolean(busy) || !name.trim() || name.trim() === savedName}>
                   {busy === "name" ? "Saving profile..." : "Save profile"}
                 </button>
-                {profileDirty && <button type="button" className="admin-button admin-button-outline" disabled={Boolean(busy)}
-                  onClick={() => { setName(savedName); setProfileSaved(false); }}>Reset</button>}
                 <span role="status" className="text-sm text-[var(--admin-muted)]">
                   {busy === "name" ? "" : profileDirty ? "Unsaved changes" : profileSaved ? "Profile saved" : ""}
                 </span>
@@ -182,11 +183,14 @@ export function Settings() {
                 <p className="text-sm text-[var(--admin-muted)]">Table spacing applies immediately in this browser.</p>
                 {density === "compact" && <button type="button" className="admin-button admin-button-outline" onClick={() => selectSpacing("comfortable")}>Reset to default</button>}
               </div>
-              <table className="admin-data-table admin-density-example w-full" data-spacing={density}>
+              <AdminTableScroll label="Table density example"><table className="admin-data-table admin-density-example w-full" data-spacing={density}>
                 <caption className="sr-only">Sample table spacing</caption>
                 <thead><tr><th scope="col">Section</th><th scope="col">Status</th></tr></thead>
-                <tbody><tr><td>Annual report</td><td>Published</td></tr><tr><td>Rate sheet</td><td>Draft</td></tr></tbody>
-              </table>
+                <tbody>
+                  <tr><td><AdminRowLabel number={1}>Annual report</AdminRowLabel></td><td>Published</td></tr>
+                  <tr><td><AdminRowLabel number={2}>Rate sheet</AdminRowLabel></td><td>Draft</td></tr>
+                </tbody>
+              </table></AdminTableScroll>
             </div>
           </section>
         </div>

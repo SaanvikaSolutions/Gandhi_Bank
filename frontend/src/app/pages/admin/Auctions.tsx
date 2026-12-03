@@ -1,10 +1,11 @@
 import { useAdminFilterValue } from "../../components/admin/AdminFilterState";
 import { useEffect, useState, type FormEvent } from "react";
-import { CalendarDays, ExternalLink, FileText, Plus } from "lucide-react";
+import * as Dropdown from "@radix-ui/react-dropdown-menu";
+import { CalendarDays, Edit, ExternalLink, FileText, MoreHorizontal, Plus, Trash2 } from "lucide-react";
 import { Link, useSearchParams } from "react-router-dom";
 import { toast } from "sonner";
-import { AdminDialog, AdminEmptyState, AdminLoading, AdminPageHeader, useAdminConfirm } from "../../components/admin/AdminPrimitives";
-import { useAdminRecords } from "../../components/admin/AdminRecords";
+import { AdminDialog, AdminEmptyState, AdminLoading, AdminPageHeader, useAdminConfirm, AdminTableScroll, AdminFieldLabel } from "../../components/admin/AdminPrimitives";
+import { AdminListFilter, useAdminRecords, AdminRowLabel } from "../../components/admin/AdminRecords";
 import { createAuction, deleteAuction, getAuctions, updateAuction } from "../../../services/auctionService";
 import { documentError, getPublicDocuments, type DocumentVersion } from "../../../services/documentProofService";
 
@@ -57,6 +58,17 @@ function AuctionEditor({ auction, close, onSaved }: { auction: Auction | null; c
   const [busy, setBusy] = useState(false);
   const [failure, setFailure] = useState("");
 
+  function fieldValue(name: typeof editorFields[number]["name"]) {
+    return name === "auctionDate" ? auction?.auctionDate?.split("T")[0] : auction?.[name];
+  }
+
+  function checkChanges(form: HTMLFormElement) {
+    const values = new FormData(form);
+    setDirty(editorFields.some(({ name }) => values.get(name) !== String(fieldValue(name) ?? ""))
+      || values.get("status") !== (auction?.status ?? "Upcoming")
+      || values.get("description") !== (auction?.description ?? ""));
+  }
+
   async function save(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     if (busy) return;
@@ -77,15 +89,16 @@ function AuctionEditor({ auction, close, onSaved }: { auction: Auction | null; c
 
   const title = auction ? "Edit auction" : "Create auction";
   return <AdminDialog title={title} className="admin-upload-dialog" dirty={dirty} busy={busy} onClose={close}>
+    {closeEditor => <>
     <header className="admin-upload-dialog-heading"><h2 className="admin-page-title">{title}</h2></header>
-    <form className="admin-upload-dialog-form" onSubmit={save} onChange={() => setDirty(true)}>
+    <form className="admin-upload-dialog-form" onSubmit={save} onChange={event => checkChanges(event.currentTarget)}>
       <div className="admin-upload-dialog-fields">
         <fieldset disabled={busy} className="grid min-w-0 gap-3 sm:grid-cols-2">
-          {editorFields.map(field => <label className="admin-field" key={field.name}>{field.label}
+          {editorFields.map(field => <label className="admin-field" key={field.name}><AdminFieldLabel required={"required" in field && field.required}>{field.label}</AdminFieldLabel>
             <input className="admin-control" name={field.name} type={"type" in field ? field.type : "text"}
               required={"required" in field && field.required} min={field.name === "reservePrice" ? 0 : undefined}
               step={field.name === "reservePrice" ? "0.01" : undefined}
-              defaultValue={field.name === "auctionDate" ? auction?.auctionDate?.split("T")[0] : auction?.[field.name]} />
+              defaultValue={fieldValue(field.name)} />
           </label>)}
           <label className="admin-field">Status<select defaultValue={auction?.status ?? "Upcoming"} name="status" className="admin-control">
             {statuses.map(status => <option key={status}>{status}</option>)}
@@ -95,9 +108,13 @@ function AuctionEditor({ auction, close, onSaved }: { auction: Auction | null; c
       </div>
       <footer className="admin-upload-dialog-footer">
         {failure && <p role="alert" className="w-full text-sm text-red-900">{failure}</p>}
-        <button type="submit" className="admin-button admin-button-primary" disabled={busy}>{busy ? "Saving…" : auction ? "Save changes" : "Create auction"}</button>
+        <div className="admin-header-actions">
+          {dirty && <button type="button" className="admin-button admin-button-outline" disabled={busy} onClick={closeEditor}>Cancel</button>}
+          <button type="submit" className="admin-button admin-button-primary" disabled={busy}>{busy ? "Saving…" : auction ? "Save changes" : "Create auction"}</button>
+        </div>
       </footer>
     </form>
+    </>}
   </AdminDialog>;
 }
 
@@ -154,7 +171,14 @@ export function AdminAuctions() {
       currentNotices.set(document.subjectId, document);
     }
   }
-  const list = useAdminRecords(scheduled, columns, { name: "auctions" });
+  const choices = (["", ...statuses] as const).map(value => ({
+    value,
+    label: value || "All",
+  }));
+  const list = useAdminRecords(scheduled, columns, {
+    name: "auctions",
+    filters: resetPage => <AdminListFilter label="Auction status" choices={choices} selected={status} onChange={value => { setStatus(value); resetPage(); }} />,
+  });
 
   function remove(auction: Auction) {
     confirm({ name: auction.property, action: async () => {
@@ -177,54 +201,71 @@ export function AdminAuctions() {
       }}>Retry</button>
     </div>}
     {!auctions ? (!failure && <AdminLoading label="Loading auctions" />) : <>
-      <section className="admin-surface" aria-label="Auction listings">
-      <div className="admin-auction-filters admin-header-actions" role="group" aria-label="Filter auctions by status">
-        {(["", ...statuses] as const).map(value => <button key={value} type="button"
-          className={"admin-button " + (status === value ? "admin-button-primary" : "admin-button-outline")}
-          aria-pressed={status === value} onClick={() => { setStatus(value); list.resetPage(); }}>
-          {value || "All auctions"} <span className="text-xs">{value ? auctions.filter(item => item.status === value).length : auctions.length}</span>
-        </button>)}
-      </div>
-      {list.toolbar}
+      <section className="admin-surface admin-directory" aria-label="Auction listings">
+        {list.toolbar}
+        {noticeFailure && <p className="px-4 pb-3 text-sm text-[var(--admin-muted)]" role="status">Published notices couldn’t load.</p>}
         {!list.rows.length ? <AdminEmptyState>No auctions match the current filters.</AdminEmptyState> :
-          <table role="table" className="admin-table-cards admin-data-table admin-auction-table w-full">
-            <thead role="rowgroup"><tr role="row"><th scope="col">Property</th><th scope="col">Status</th><th scope="col">Auction date</th><th scope="col">Reserve price</th><th scope="col">Actions</th></tr></thead>
-            <tbody role="rowgroup">{list.rows.map(auction => {
-              const notice = currentNotices.get(auction._id);
-              return <tr key={auction._id} role="row">
-                <td role="cell" data-label="Property"><strong>{auction.property}</strong></td>
-                <td role="cell" data-label="Status"><span className="admin-status" data-status={auction.status.toLowerCase()}>{auction.status}</span></td>
-                <td role="cell" data-label="Auction date"><time className="admin-auction-date" dateTime={auction.auctionDate}>
-                  <CalendarDays size={16} aria-hidden="true" /> {formatDate(auction.auctionDate)}
-                </time></td>
-                <td role="cell" data-label="Reserve price"><strong>{auction.reservePrice !== "" && Number.isFinite(Number(auction.reservePrice)) ? money.format(Number(auction.reservePrice)) : "Unavailable"}</strong></td>
-                <td role="cell" data-label="Actions">
-                  <div className="admin-header-actions">
-                    <button type="button" className="admin-button admin-button-outline" onClick={() => setEditor({ auction })}>Edit<span className="sr-only"> {auction.property}</span></button>
-                    <Link to={"/auctions#auction-" + encodeURIComponent(auction._id)} target="_blank" rel="noopener noreferrer" className="admin-button admin-button-outline">
-                      View public listing <ExternalLink size={14} aria-hidden="true" /><span className="sr-only"> (opens in a new tab)</span>
-                    </Link>
-                  </div>
-                  <details className="admin-archive-details mt-1">
-                    <summary>Details<span className="sr-only"> for {auction.property}</span></summary>
-                    <dl className="space-y-1 mb-3">
-                      <div><dt className="font-semibold">Address</dt><dd>{address(auction)}</dd></div>
-                      <div><dt className="font-semibold">Property type and size</dt><dd>{[auction.propertyType, auction.area].filter(Boolean).join(" · ")}</dd></div>
-                      {auction.description && <div><dt className="font-semibold">Description</dt><dd>{auction.description}</dd></div>}
-                    </dl>
-                    <div className="admin-header-actions">
-                      {notice && <a href={notice.fileUrl} target="_blank" rel="noopener noreferrer" className="admin-button admin-button-outline">
-                        <FileText size={16} aria-hidden="true" /> View notice PDF <span className="sr-only">(opens in a new tab)</span>
-                      </a>}
-                      <button type="button" className="admin-button admin-button-outline" onClick={() => remove(auction)}>Delete auction</button>
-                    </div>
-                    {noticeFailure && <p className="mt-2">Published notices couldn’t load.</p>}
-                  </details>
-                </td>
-              </tr>;
-            })}</tbody>
-          </table>}
-      {list.pagination}
+          <AdminTableScroll label="Auction listings table">
+            <table className="admin-data-table admin-auction-table w-full">
+              <thead><tr>
+                <th scope="col">Property</th>
+                <th scope="col">Status</th>
+                <th scope="col">Auction date</th>
+                <th scope="col" className="admin-auction-price">Reserve price</th>
+                <th scope="col">Property type</th>
+                <th scope="col">Size</th>
+                <th scope="col">Street address</th>
+                <th scope="col">District</th>
+                <th scope="col">State</th>
+                <th scope="col">Description</th>
+                <th scope="col">Actions</th>
+              </tr></thead>
+              <tbody>{list.rows.map((auction, rowIndex) => {
+                const notice = currentNotices.get(auction._id);
+                return <tr key={auction._id}>
+                  <th scope="row"><AdminRowLabel number={list.start + rowIndex + 1}>{auction.property}</AdminRowLabel></th>
+                  <td><span className="admin-status" data-status={auction.status.toLowerCase()}>{auction.status}</span></td>
+                  <td><time className="admin-auction-date" dateTime={auction.auctionDate}>
+                    <CalendarDays size={16} aria-hidden="true" /> {formatDate(auction.auctionDate)}
+                  </time></td>
+                  <td className="admin-auction-price"><strong>{auction.reservePrice !== "" && Number.isFinite(Number(auction.reservePrice)) ? money.format(Number(auction.reservePrice)) : "Unavailable"}</strong></td>
+                  <td>{auction.propertyType || "—"}</td>
+                  <td>{auction.area || "—"}</td>
+                  <td className="admin-auction-address">{auction.location || "—"}</td>
+                  <td>{auction.district || "—"}</td>
+                  <td>{auction.state || "—"}</td>
+                  <td className="admin-auction-description">{auction.description || "—"}</td>
+                  <td>
+                      <Dropdown.Root modal={false}>
+                        <Dropdown.Trigger type="button" className="admin-icon-button admin-record-icon" aria-label={"More actions for " + auction.property}>
+                          <MoreHorizontal size={18} aria-hidden="true" />
+                        </Dropdown.Trigger>
+                        <Dropdown.Portal><Dropdown.Content className="admin-theme admin-menu" align="end" sideOffset={6}>
+                          <Dropdown.Item onSelect={() => window.requestAnimationFrame(() => setEditor({ auction }))}>
+                            Edit <Edit size={15} aria-hidden="true" />
+                          </Dropdown.Item>
+                          <Dropdown.Item asChild>
+                            <Link to={"/auctions#auction-" + encodeURIComponent(auction._id)} target="_blank" rel="noopener noreferrer">
+                              View public listing <ExternalLink size={15} aria-hidden="true" /><span className="sr-only"> (opens in a new tab)</span>
+                            </Link>
+                          </Dropdown.Item>
+                          {notice && <Dropdown.Item asChild>
+                            <a href={notice.fileUrl} target="_blank" rel="noopener noreferrer">
+                              View notice PDF <FileText size={15} aria-hidden="true" /><span className="sr-only"> (opens in a new tab)</span>
+                            </a>
+                          </Dropdown.Item>}
+                          <Dropdown.Separator className="admin-menu-divider" />
+                          <Dropdown.Item onSelect={() => window.requestAnimationFrame(() => remove(auction))}>
+                            Delete <Trash2 size={15} aria-hidden="true" />
+                          </Dropdown.Item>
+                        </Dropdown.Content></Dropdown.Portal>
+                      </Dropdown.Root>
+                  </td>
+                </tr>;
+              })}</tbody>
+            </table>
+          </AdminTableScroll>}
+        {list.pagination}
       </section>
     </>}
     {editor && <AuctionEditor auction={editor.auction} close={() => setEditor(undefined)} onSaved={() => {

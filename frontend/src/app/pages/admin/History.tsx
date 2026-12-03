@@ -1,4 +1,4 @@
-import { AdminDialog, AdminEmptyState, AdminLoading, AdminPageHeader, AdminRecordMenu, useAdminConfirm } from "../../components/admin/AdminPrimitives";
+import { AdminDialog, AdminEmptyState, AdminLoading, AdminPageHeader, AdminRecordMenu, useAdminConfirm, AdminFieldLabel } from "../../components/admin/AdminPrimitives";
 import { useAdminRecords } from "../../components/admin/AdminRecords";
 import { Link } from "react-router-dom";
 import { toast } from "sonner";
@@ -34,6 +34,8 @@ export function AdminHistory() {
     year: "",
     event: "",
   });
+  const original = isEditing ? milestones.find(item => item._id === selectedId) : undefined;
+  const dirty = formData.year !== (original?.year ?? "") || formData.event !== (original?.event ?? "");
 
   const fetchMilestones = async () => {
     setFetching(true);
@@ -145,15 +147,15 @@ export function AdminHistory() {
       </section>
       {/* Modal */}
       {showModal && (
-        <AdminDialog title="Milestone editor" busy={saving} onClose={() => setShowModal(false)} closeButton={false} className="admin-editor-compact">
-          <div className="bg-white w-full max-w-lg rounded-2xl p-6 shadow-xl mx-4">
+        <AdminDialog title="Milestone editor" dirty={dirty} busy={saving} onClose={() => setShowModal(false)} closeButton={false} className="admin-editor-compact">
+          {closeEditor => <div className="bg-white w-full max-w-lg rounded-2xl p-6 shadow-xl mx-4">
             <div className="flex items-center justify-between mb-6">
               <h2 className="text-2xl font-bold text-slate-800">
                 {isEditing ? "Edit Milestone" : "Add Milestone"}
               </h2>
 
               <button
-                onClick={() => setShowModal(false)}
+                aria-label="Close" onClick={closeEditor}
                 className="p-2 rounded-lg hover:bg-gray-100 transition"
               >
                 <X size={22} />
@@ -163,10 +165,11 @@ export function AdminHistory() {
             <div className="space-y-4">
               <div>
                 <label className="block text-sm font-semibold text-slate-600 mb-1">
-                  Year
+                  <AdminFieldLabel>Year</AdminFieldLabel>
                 </label>
                 <input
                   type="text"
+                  aria-required="true"
                   placeholder="e.g. 1928"
                   value={formData.year}
                   onChange={(e) =>
@@ -181,9 +184,10 @@ export function AdminHistory() {
 
               <div>
                 <label className="block text-sm font-semibold text-slate-600 mb-1">
-                  Milestone Details (Paragraph)
+                  <AdminFieldLabel>Milestone Details (Paragraph)</AdminFieldLabel>
                 </label>
                 <textarea
+                  aria-required="true"
                   placeholder="Enter the historical events, milestones, or achievements for this year..."
                   value={formData.event}
                   rows={5}
@@ -199,12 +203,12 @@ export function AdminHistory() {
             </div>
 
             <div className="flex justify-end gap-3 mt-6">
-              <button
-                onClick={() => setShowModal(false)}
+              {dirty && <button disabled={saving}
+                onClick={closeEditor}
                 className="px-5 py-2 border rounded-lg hover:bg-slate-50 transition"
               >
                 Cancel
-              </button>
+              </button>}
 
               <button
                 onClick={handleSave}
@@ -214,7 +218,7 @@ export function AdminHistory() {
                 {isEditing ? "Update" : "Save"}
               </button>
             </div>
-          </div>
+          </div>}
         </AdminDialog>
       )}
     </div>

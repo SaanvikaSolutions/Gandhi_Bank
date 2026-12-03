@@ -1,8 +1,8 @@
-import { Eye, Facebook, Instagram, Linkedin, MapPin, Save, Twitter, Youtube } from "lucide-react";
+import { ChevronDown, ExternalLink, Eye, Facebook, Instagram, Linkedin, MapPin, Save, Twitter, Youtube } from "lucide-react";
 import { useEffect, useState, type FormEvent } from "react";
 import { Link } from "react-router-dom";
 import { toast } from "sonner";
-import { AdminDialog, AdminLoading, AdminPageHeader } from "../../components/admin/AdminPrimitives";
+import { AdminDialog, AdminLoading, AdminPageHeader, AdminFieldLabel } from "../../components/admin/AdminPrimitives";
 import {
   getContactSettings, getPublicContactDetails, updateContactSettings, type ContactSettings as ContactData,
 } from "../../../services/contactSettingsService";
@@ -106,6 +106,7 @@ export function ContactSettings() {
   const [saving, setSaving] = useState(false);
   const [unavailable, setUnavailable] = useState(false);
   const [showPreview, setShowPreview] = useState(false);
+  const [showDiscard, setShowDiscard] = useState(false);
 
   async function load() {
     setUnavailable(false);
@@ -134,10 +135,19 @@ export function ContactSettings() {
   </div>;
 
   const draft = values;
-  const dirty = JSON.stringify(draft) !== JSON.stringify(saved);
   const map = mapSource(draft.googleMapEmbed);
   const invalidMap = Boolean(draft.googleMapEmbed.trim()) && !map;
   const changedMap = draft.googleMapEmbed !== saved.googleMapEmbed;
+  const changedSections = [
+    (draft.officeAddress !== saved.officeAddress || draft.workingHours !== saved.workingHours
+      || contactFields.some(({ name }) => draft[name] !== saved[name])) && "Contact details",
+    changedMap && "Map",
+    platforms.some(({ enabled, link }) => draft[enabled] !== saved[enabled] || draft[link] !== saved[link]) && "Social links",
+  ].filter(section => typeof section === "string");
+  const dirty = changedSections.length > 0;
+  const changedSummary = changedSections.length > 1
+    ? changedSections.slice(0, -1).join(", ") + " and " + changedSections[changedSections.length - 1]
+    : changedSections[0];
   const invalidSocials = platforms.filter(({ enabled, link }) => draft[enabled] && !webUrl(draft[link]));
   const invalid = (changedMap && invalidMap) || invalidSocials.length > 0;
 
@@ -163,9 +173,14 @@ export function ContactSettings() {
   }
 
   return <div className="admin-page">
-    <AdminPageHeader title="Contact Settings" description={<p>Update the contact details, location map, and social links shown on the website.</p>} actions={
-      <Link to="/contact" className="admin-button admin-button-outline">View public contact page</Link>
-    } />
+    <AdminPageHeader title="Contact Settings" description={<p>Update the contact details, location map, and social links shown on the website.</p>} actions={<>
+      <button type="button" className="admin-button admin-button-outline" aria-haspopup="dialog" onClick={() => setShowPreview(true)}>
+        <Eye size={16} aria-hidden="true" /> Preview changes
+      </button>
+      <Link to="/contact" target="_blank" rel="noopener" className="admin-button admin-button-outline">
+        <ExternalLink size={16} aria-hidden="true" /> View live page<span className="sr-only"> (opens in a new tab)</span>
+      </Link>
+    </>} />
     <form className="grid gap-4" onSubmit={save}>
       <fieldset className="grid min-w-0 gap-4" disabled={saving}>
         <legend className="sr-only">Public contact settings</legend>
@@ -180,7 +195,12 @@ export function ContactSettings() {
           </div>
         </section>
         <section className="admin-surface" aria-labelledby="contact-map-heading">
-          <h2 id="contact-map-heading" className="admin-panel-heading">Map</h2>
+          <header className="admin-panel-heading admin-contact-section-heading">
+            <h2 id="contact-map-heading">Map</h2>
+            <span className="admin-status" data-status={invalidMap ? "failed" : map ? "live" : "draft"}>
+              {invalidMap ? "Invalid embed link" : map ? "Map added" : "No map set"}
+            </span>
+          </header>
           <div className="admin-settings-fields">
             <label className="admin-field">Google Maps embed URL
               <input className="admin-control" inputMode="url" value={draft.googleMapEmbed} onChange={event => edit("googleMapEmbed", event.target.value)}
@@ -196,26 +216,42 @@ export function ContactSettings() {
           {platforms.map(platform => {
             const { label, link, enabled, Icon } = platform;
             const error = invalidSocials.includes(platform);
-            return <div className="admin-contact-social-row" key={link}>
-              <label className="admin-field"><span className="flex items-center gap-2"><Icon size={16} aria-hidden="true" /> {label}</span>
-                <input className="admin-control" inputMode="url" value={draft[link]} onChange={event => edit(link, event.target.value)}
-                  aria-invalid={error || undefined} aria-describedby={error ? link + "-error" : undefined} placeholder="https://" />
-              </label>
-              <label className="admin-visibility-switch">
-                <input type="checkbox" role="switch" checked={draft[enabled]} onChange={event => edit(enabled, event.target.checked)} />
-                <span>Show {label}<span className="sr-only"> in the website footer</span></span>
-              </label>
-              {error && <p id={link + "-error"} className="admin-settings-error">{draft[link].trim() ? "Enter a valid http:// or https:// link." : "Add a link before showing this platform."}</p>}
-            </div>;
+            const hasLink = Boolean(draft[link].trim());
+            const visible = draft[enabled] && !error;
+            return <details className="admin-contact-social-row" key={link}>
+              <summary>
+                <span className="admin-contact-platform"><Icon size={17} aria-hidden="true" /> {label}</span>
+                <span className="admin-status" data-status={error ? "failed" : visible ? "live" : "draft"}>
+                  {!hasLink ? "No link added" : error ? "Invalid link" : visible ? "Visible" : "Hidden"}
+                </span>
+                <ChevronDown className="admin-contact-social-chevron" size={16} aria-hidden="true" />
+              </summary>
+              <div className="admin-contact-social-fields">
+                <label className="admin-field"><AdminFieldLabel required={draft[enabled]}>{label} URL</AdminFieldLabel>
+                  <input className="admin-control" inputMode="url" value={draft[link]} onChange={event => edit(link, event.target.value)}
+                    aria-required={draft[enabled] || undefined} aria-invalid={error || undefined} aria-describedby={error ? link + "-error" : undefined} placeholder="https://" />
+                </label>
+                {error && <p id={link + "-error"} className="admin-settings-error">{hasLink ? "Enter a valid http:// or https:// link." : "Add a link before showing this platform."}</p>}
+                <label className="admin-visibility-switch">
+                  <input type="checkbox" role="switch" checked={draft[enabled]} onChange={event => edit(enabled, event.target.checked)} />
+                  <span>Show {label} in the website footer</span>
+                </label>
+              </div>
+            </details>;
           })}
         </section>
       </fieldset>
-      <footer className="admin-sticky-save admin-surface admin-contact-save">
-        {dirty && <p role="status" className="text-sm font-semibold">{saving ? "Saving changes..." : "Unsaved changes"}</p>}
+      <footer className="admin-sticky-save admin-surface admin-contact-save" data-dirty={dirty}>
+        <div className="admin-contact-save-copy">
+          <p role="status" className="text-sm font-semibold">
+            {saving ? "Saving changes…" : dirty ? "Unsaved changes in " + changedSummary : "All changes saved"}
+          </p>
+          {dirty && invalid && <p className="admin-settings-error">Check the highlighted links before saving.</p>}
+        </div>
         <div className="admin-header-actions">
-          <button type="button" className="admin-button admin-button-outline" aria-haspopup="dialog" onClick={() => setShowPreview(true)}>
-            <Eye size={16} aria-hidden="true" /> Preview contact page
-          </button>
+          {dirty && <button type="button" className="admin-button admin-button-outline" disabled={saving} aria-haspopup="dialog" onClick={() => setShowDiscard(true)}>
+            Cancel
+          </button>}
           <button type="submit" className="admin-button admin-button-primary" disabled={!dirty || saving || invalid}>
             <Save size={16} aria-hidden="true" /> Save changes
           </button>
@@ -223,5 +259,17 @@ export function ContactSettings() {
       </footer>
     </form>
     {showPreview && <ContactPreview values={draft} dirty={dirty} close={() => setShowPreview(false)} />}
+    {showDiscard && <AdminDialog title="Discard contact settings changes?" onClose={() => setShowDiscard(false)}>
+      <div className="grid gap-4 p-5 pr-14">
+        <h2 className="text-lg font-bold">Discard contact settings changes?</h2>
+        <p className="text-sm text-[var(--admin-muted)]">This will restore the last saved contact details, map, and social links.</p>
+        <div className="admin-header-actions">
+          <button type="button" className="admin-button admin-button-outline" onClick={() => setShowDiscard(false)}>Keep editing</button>
+          <button type="button" className="admin-button admin-button-danger" onClick={() => { setValues(saved); setShowDiscard(false); }}>
+            Discard changes
+          </button>
+        </div>
+      </div>
+    </AdminDialog>}
   </div>;
 }

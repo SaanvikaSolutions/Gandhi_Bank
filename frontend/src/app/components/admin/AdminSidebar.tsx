@@ -41,8 +41,8 @@ export const adminNavigation = [
   ] },
 ];
 
-export function AdminSidebar({ onNavigate, onToggle, collapsed = false, counts = {} }: {
-  onNavigate?: () => void; onToggle?: () => void; collapsed?: boolean; counts?: Record<string, number>;
+export function AdminSidebar({ onNavigate, onToggle, collapsed = false }: {
+  onNavigate?: () => void; onToggle?: () => void; collapsed?: boolean;
 }) {
   return (
     <>
@@ -61,10 +61,9 @@ export function AdminSidebar({ onNavigate, onToggle, collapsed = false, counts =
               {group.links.map(({ title, slug, icon: Icon }) => (
                 <li key={slug}>
                   <NavLink to={`/admin/${slug}`} end onClick={onNavigate} className="admin-nav-link"
-                    title={collapsed ? title : undefined} aria-label={counts[slug] > 0 ? `${title}, ${counts[slug]} pending` : title}>
+                    title={collapsed ? title : undefined} aria-label={title}>
                     <Icon size={17} aria-hidden="true" />
                     <span className="admin-nav-name">{title}</span>
-                    {counts[slug] > 0 && <span className="admin-nav-count" aria-hidden="true">{counts[slug] > 99 ? "99+" : counts[slug]}</span>}
                   </NavLink>
                 </li>
               ))}

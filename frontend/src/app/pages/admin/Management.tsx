@@ -1,6 +1,6 @@
-import { AdminDialog, AdminEmptyState, AdminLoading, AdminPageHeader, AdminRecordMenu, useAdminConfirm } from "../../components/admin/AdminPrimitives";
+import { AdminDialog, AdminEmptyState, AdminLoading, AdminPageHeader, AdminRecordMenu, useAdminConfirm, AdminTableScroll, AdminFieldLabel } from "../../components/admin/AdminPrimitives";
 import { Link } from "react-router-dom";
-import { useAdminRecords } from "../../components/admin/AdminRecords";
+import { useAdminRecords, AdminRowLabel } from "../../components/admin/AdminRecords";
 import { toast } from "sonner";
 import { useEffect, useState } from "react";
 import {
@@ -41,6 +41,9 @@ export function AdminManagement() {
     position: "",
     experience: "",
   });
+  const original = isEditing ? members.find(item => item._id === selectedId) : undefined;
+  const dirty = Boolean(selectedFile) || formData.name !== (original?.name ?? "")
+    || formData.position !== (original?.position ?? "") || formData.experience !== (original?.experience ?? "");
 
   const fetchMembers = async () => {
     setFetching(true);
@@ -151,41 +154,37 @@ export function AdminManagement() {
         {fetching ? <AdminLoading label="Loading team members" /> : loadFailed ?
           <div className="admin-dashboard-unavailable" role="alert"><span>Team members could not load.</span>
             <button type="button" className="admin-button admin-button-outline" onClick={() => void fetchMembers()}>Retry</button>
-          </div> : list.rows.length ? <table role="table" className="admin-table-cards admin-data-table admin-management-table w-full">
+          </div> : list.rows.length ? <AdminTableScroll label="Management team table"><table role="table" className="admin-scroll-table admin-data-table admin-management-table w-full">
             <thead role="rowgroup"><tr role="row"><th scope="col">Member</th><th scope="col">Role</th><th scope="col">Experience</th><th scope="col">Actions</th></tr></thead>
-            <tbody role="rowgroup">{list.rows.map(member => <tr role="row" key={member._id}>
-              <td role="cell">
+            <tbody role="rowgroup">{list.rows.map((member, rowIndex) => <tr role="row" key={member._id}>
+              <td role="cell"><AdminRowLabel number={list.start + rowIndex + 1}>
                 <div className="flex items-center gap-3">
-                  <MemberPortrait src={member.img} />
-                  <div className="min-w-0"><strong>{member.name}</strong><p className="admin-management-mobile text-sm text-[var(--admin-muted)]">{member.position}</p></div>
+                  <MemberPortrait src={member.img} name={member.name} memberId={member._id} />
+                  <div className="min-w-0"><strong>{member.name}</strong></div>
                 </div>
-              </td>
-              <td role="cell" className="admin-management-desktop">{member.position}</td>
-              <td role="cell" className="admin-management-desktop">{member.experience}</td>
+              </AdminRowLabel></td>
+              <td role="cell">{member.position}</td>
+              <td role="cell">{member.experience}</td>
               <td role="cell">
                 <div className="admin-management-actions">
-                  {member.experience && <details className="admin-management-mobile admin-archive-details">
-                    <summary>Details<span className="sr-only"> for {member.name}</span></summary>
-                    <p>{member.experience}</p>
-                  </details>}
                   <AdminRecordMenu name={member.name} onEdit={() => handleEditClick(member)} onDelete={() => handleDelete(member._id)} />
                 </div>
               </td>
             </tr>)}</tbody>
-          </table> : <AdminEmptyState>{members.length ? "No team members match your filters." : "No team members yet."}</AdminEmptyState>}
+          </table></AdminTableScroll> : <AdminEmptyState>{members.length ? "No team members match your filters." : "No team members yet."}</AdminEmptyState>}
         {list.pagination}
       </section>
       {/* Modal */}
       {showModal && (
-        <AdminDialog title="Management editor" busy={loading} onClose={() => setShowModal(false)} closeButton={false} className="admin-editor-compact">
-          <div className="bg-white w-full max-w-lg rounded-2xl p-6 shadow-xl mx-4 max-h-[90vh] overflow-y-auto">
+        <AdminDialog title="Management editor" dirty={dirty} busy={loading} onClose={() => setShowModal(false)} closeButton={false} className="admin-editor-compact">
+          {closeEditor => <div className="bg-white w-full max-w-lg rounded-2xl p-6 shadow-xl mx-4 max-h-[90vh] overflow-y-auto">
             <div className="flex items-center justify-between mb-6">
               <h2 className="text-2xl font-bold text-slate-800">
                 {isEditing ? "Edit Team Member" : "Add Team Member"}
               </h2>
 
               <button
-                onClick={() => setShowModal(false)}
+                aria-label="Close" onClick={closeEditor}
                 className="p-2 rounded-lg hover:bg-gray-100 transition"
                 disabled={loading}
               >
@@ -196,9 +195,10 @@ export function AdminManagement() {
             <div className="space-y-4">
               <div>
                 <label className="block text-sm font-semibold text-slate-600 mb-1">
-                  Full Name
+                  <AdminFieldLabel>Full Name</AdminFieldLabel>
                 </label>
                 <input
+                  aria-required="true"
                   type="text"
                   placeholder="e.g. Mrs. Sunita Sharma"
                   value={formData.name}
@@ -215,9 +215,10 @@ export function AdminManagement() {
 
               <div>
                 <label className="block text-sm font-semibold text-slate-600 mb-1">
-                  Position / Role
+                  <AdminFieldLabel>Position / Role</AdminFieldLabel>
                 </label>
                 <input
+                  aria-required="true"
                   type="text"
                   placeholder="e.g. Managing Director"
                   value={formData.position}
@@ -234,9 +235,10 @@ export function AdminManagement() {
 
               <div>
                 <label className="block text-sm font-semibold text-slate-600 mb-1">
-                  Experience Detail
+                  <AdminFieldLabel>Experience Detail</AdminFieldLabel>
                 </label>
                 <input
+                  aria-required="true"
                   type="text"
                   placeholder="e.g. 20+ years in cooperative banking"
                   value={formData.experience}
@@ -254,7 +256,7 @@ export function AdminManagement() {
               <div className="grid gap-2">
                 <p className="text-sm font-semibold">Portrait crop preview</p>
                 <div className="flex flex-wrap items-center gap-4">
-                  <MemberPortrait src={previewUrl} preview />
+                  <MemberPortrait src={previewUrl} name={formData.name} memberId={selectedId} preview />
                   <label className="admin-field min-w-0">
                     {previewUrl ? "Replace portrait" : "Choose portrait"}
                     <input className="admin-control" type="file" accept="image/*" onChange={handleFileChange} disabled={loading} />
@@ -264,13 +266,13 @@ export function AdminManagement() {
             </div>
 
             <div className="flex justify-end gap-3 mt-6">
-              <button
-                onClick={() => setShowModal(false)}
+              {dirty && <button
+                onClick={closeEditor}
                 className="px-5 py-2 border rounded-lg hover:bg-slate-50 transition"
                 disabled={loading}
               >
                 Cancel
-              </button>
+              </button>}
 
               <button
                 onClick={handleSave}
@@ -280,17 +282,31 @@ export function AdminManagement() {
                 {loading ? "Saving..." : isEditing ? "Update" : "Save"}
               </button>
             </div>
-          </div>
+          </div>}
         </AdminDialog>
       )}
     </div>
   );
 }
 
-function MemberPortrait({ src, preview = false }: { src?: string; preview?: boolean }) {
+function MemberPortrait({ src, name, memberId, preview = false }: {
+  src?: string; name: string; memberId?: string; preview?: boolean;
+}) {
   const [failed, setFailed] = useState<string>();
-  return <span className="admin-member-portrait" data-preview={preview}>
-    {src && src !== failed ? <img src={src} alt={preview ? "Portrait crop" : ""} onError={() => setFailed(src)} />
-      : <User size={preview ? 32 : 22} aria-label={preview ? "No portrait available" : undefined} aria-hidden={!preview} />}
+  const words = name?.normalize().match(/\S+/g) ?? [];
+  const names = words.length > 1 ? [...words.slice(0, 1), ...words.slice(-1)] : words;
+  const initials = names.map(word => Array.from(word)[0] ?? "").join("").toUpperCase();
+  const showPhoto = Boolean(src && src !== failed);
+  const showInitials = !showPhoto && Boolean(initials);
+  const hash = Array.from(memberId || words.join(" ").toLowerCase())
+    .reduce((value, character) => Math.imul(value ^ (character.codePointAt(0) ?? 0), 16777619), 2166136261);
+  const colorHash = Math.imul(hash ^ (hash >>> 16), 0x85ebca6b);
+  const hue = ((colorHash ^ (colorHash >>> 16)) >>> 0) / 2 ** 32 * 360;
+
+  return <span className="admin-member-portrait" data-preview={preview} data-initials={showInitials}
+    style={showInitials ? { backgroundColor: `hsl(${hue}, 62%, 88%)`, color: `hsl(${hue}, 58%, 24%)` } : undefined}>
+    {showPhoto ? <img src={src} alt={preview ? "Portrait crop" : ""} onError={() => setFailed(src)} />
+      : showInitials ? <span aria-hidden="true">{initials}</span>
+        : <User size={preview ? 32 : 22} aria-label={preview ? "No portrait available" : undefined} aria-hidden={!preview} />}
   </span>;
 }

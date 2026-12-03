@@ -151,9 +151,22 @@ gandhi-urban-bank/
 
 ## Blockchain document verification
 
-Annual Reports, Auditor’s Reports, Download Forms, Auctions, Chairman’s Reports, Loan Documents, Financial Statements, and Interest Rates share the **Document Verification** screen in the admin dashboard. Auction notices and public loan forms are linked to the corresponding listing or product. For Interest Rates, include the effective dates in the approved PDF and register a new version when the schedule is revised. The public verification check applies to that PDF.
+The website creates a **fingerprint** for each PDF. A fingerprint is a short code calculated from the file. The bank admin approves a blockchain transaction that records this code and the document’s details. Later, visitors can use **Verify document** to check whether their copy matches the registered PDF. The website stores the PDF in Cloudinary and keeps its verification record in MongoDB.
 
-For a test deployment, set these values in `backend/.env` and restart Express:
+This works for Annual Reports, Auditor’s Reports, Download Forms, Auctions, Chairman’s Reports, Loan Documents, Financial Statements, and Interest Rates.
+
+### 1. Set up the bank admin’s wallet
+
+1. Give the bank admin an account that can open **Document Verification** in the admin portal.
+2. On the computer they will use, install a browser wallet such as [Rabby](https://rabby.io/). Use a publishing wallet controlled by the bank so the admin can approve transactions after the developer hands over the site.
+3. Select the publishing account in the wallet and copy its **public address**. It starts with `0x`. Give this address to the person configuring the backend. Keep the recovery phrase and private key in the bank’s approved storage and out of GitHub, Render, and Netlify.
+4. For testing, select **Ethereum Sepolia** in the wallet. Request **Sepolia test ETH** from a faucet using the same public address. The wallet uses a small amount of test ETH to pay the network fee each time it registers a proof. [Ethereum networks and Sepolia faucets](https://ethereum.org/developers/docs/networks/)
+
+### 2. Configure the developer’s local app or the live app
+
+Get a **Sepolia HTTPS RPC URL** from a provider such as Alchemy. The RPC URL lets the backend read transactions from the blockchain. In the provider’s dashboard, create or select an app that supports Ethereum Sepolia and copy its HTTPS endpoint. Use an endpoint that supports querying the `finalized` block. [Create an Alchemy app and find its endpoint](https://www.alchemy.com/docs/create-an-api-key)
+
+Use the following settings for a **Sepolia test**. Replace the example RPC URL and wallet address with your own values.
 
 ```env
 DOCUMENT_CHAIN_ID=11155111
@@ -162,15 +175,38 @@ DOCUMENT_PUBLISHER_ADDRESS=0xYOUR_PUBLIC_WALLET_ADDRESS
 DOCUMENT_EXPLORER_URL=https://sepolia.etherscan.io
 ```
 
-Use an EVM RPC that supports the `finalized` block tag. Configure the public address of the authorized publishing wallet and fund that wallet with test ETH for Sepolia gas. The admin browser wallet holds the private key and requests confirmation for each zero-value proof transaction. Keep the key out of `.env` and browser build settings. The explorer setting is optional.
+- **Local test.** Put the values in `backend/.env` and restart the local backend. Use the local frontend URL to sign in.
+- **Live-site test.** Open the backend service in **Render → Environment**, add the values, and save and deploy. Deploy the frontend to Netlify and make sure its API requests reach the Render backend. If your frontend uses `/api`, the production site needs to forward that path to Render. Keep the RPC URL and any API key it contains in the backend settings. [Set environment variables in Render](https://render.com/docs/configure-environment-variables)
 
-1. Open **Admin → Document Verification**, select a section, upload an approved public PDF, and save the draft. Choose a previous confirmed version when publishing a correction.
-2. Choose **Register proof with wallet** and approve the transaction. After the network finalizes it, choose **Check confirmation**. If the transaction was sent but the app could not link it, use **Link existing transaction** with the wallet’s transaction hash.
-3. Open the public section and choose **Verify document**. The original PDF should match and an edited copy should fail. The browser calculates the fingerprint locally and the backend checks the finalized transaction from the authorized publisher.
+The live admin can then use the portal from their own computer with the developer’s computer offline. The wallet account must match `DOCUMENT_PUBLISHER_ADDRESS`, and the wallet and the backend must use the same network. This app accepts one configured publishing address for new proofs. The explorer URL is optional and gives admins a link to the transaction.
 
-Use official approved files for existing publications. Registration records the date of the blockchain transaction separately from the document’s issue date. Publish only public PDFs, including blank loan forms. Each upload is stored as a separate Cloudinary file. Cloudinary must allow public delivery of PDFs for the **Open PDF** links to work. Keep the RPC network available for public verification of confirmed proofs.
+If local testing used a separate database, those test records will stay in that database. Upload the PDF and register its proof through the live portal to test the live setup. Use sample PDFs on a staging deployment or in an approved live-site test, since a confirmed proof makes its document public. Sepolia is a test network.
 
-Run the ledger verification tests with `node --test backend/test/documentLedger.test.js` from the repository root.
+### 3. Register a PDF from the admin portal
+
+1. Open the admin portal, select **Document Verification**, and choose a section such as **Interest Rates**.
+2. Click **Upload PDF**, enter the title and issue date, select an approved public PDF, and save the draft. For auctions and loan forms, select the relevant listing or loan product. For interest rates, include the effective dates in the PDF. When issuing a correction, select the previous confirmed version to link the new version to it.
+3. Click **Register proof with wallet**. Approve the connection if the wallet asks, select the bank’s configured account and network, and approve the transaction. The transaction sends zero ETH and uses gas for the network fee.
+4. Wait for the network to finalize the transaction, then click **Check confirmation**. When you see **“Proof confirmed. This version is now public,”** the document is ready to check on the public website.
+
+### 4. Check that it works
+
+1. Open the matching section of the public website and choose **Verify document**.
+2. Select the original PDF. Its fingerprint should match the registered proof.
+3. Edit a copy of the PDF and verify that copy. Its fingerprint should differ. Keep the original PDF as the published version.
+
+Only upload documents approved for public access, such as blank loan forms. Cloudinary must allow public PDF delivery for **Open PDF** to work. The issue date is the date on the document. The blockchain registration date records when the proof was published.
+
+### Common problems
+
+| What you see | What to check |
+| --- | --- |
+| Blockchain settings are incomplete or the network could not be reached | Check the backend settings, redeploy after changing them, and confirm the RPC URL supports the configured network and finalized blocks. |
+| The wallet cannot submit the proof | Confirm the wallet is unlocked and using the authorized account, the correct network, and enough gas. For Sepolia, check the Sepolia test ETH balance. |
+| The proof is still pending | Wait for finalization and select **Check confirmation** again. If the transaction was sent and the portal could not link it, use **Link existing transaction** with the transaction hash from the wallet history. |
+| An older proof becomes unavailable after changing networks | Keep the backend connected to the network that holds the proof. The current backend verifies proofs on its configured network. |
+
+Developers can run the verification tests from the repository root with `node --test backend/test/documentLedger.test.js`.
 
 ## 📝 Seed Credentials
 After running `node seedAdmin.js`, you can log into the Admin Dashboard (`/login` route on the portal) with:

@@ -1,6 +1,7 @@
 import { useAdminFilterParams, useAdminFilterValue } from "../../components/admin/AdminFilterState";
+import { AdminRowLabel, useAdminPagination } from "../../components/admin/AdminRecords";
 import * as Dropdown from "@radix-ui/react-dropdown-menu";
-import { AdminDialog, AdminEmptyState, AdminLoading, useAdminConfirm } from "../../components/admin/AdminPrimitives";
+import { AdminDialog, AdminEmptyState, AdminLoading, useAdminConfirm, AdminTableScroll, AdminFieldLabel } from "../../components/admin/AdminPrimitives";
 import { AdminSearchPreview } from "../../components/admin/AdminEditorTools";
 import { GripVertical } from "lucide-react";
 import { Link } from "react-router-dom";
@@ -391,6 +392,7 @@ export function Loans() {
   const dragItem = useRef<{ list: "eligibility" | "documents" | "features" | "terms"; index: number } | null>(null);
   const [dropTarget, setDropTarget] = useState("");
   const editorSnapshot = JSON.stringify([formData, newEl, newDoc, newFeat, newTerm]);
+  const editorDirty = editorBaseline !== editorSnapshot || Boolean(selectedFile);
   useLayoutEffect(() => {
     if (showModal) setEditorBaseline(editorSnapshot);
   }, [showModal]);
@@ -412,6 +414,7 @@ export function Loans() {
       && (!statusFilter || loan.isActive === (statusFilter === "published"))
       && [loan.title, loan.slug, category?.name].some(value => value?.toLowerCase().includes(term));
   });
+  const loanList = useAdminPagination(filteredLoans, "Loan pages", JSON.stringify([term, categoryFilter, statusFilter]));
 
   return (
     <div className="admin-page space-y-5">
@@ -463,13 +466,13 @@ export function Loans() {
       <section className="admin-surface" aria-label="Loan pages">
         <div className="admin-product-filters">
           <label>Search loans<input className="admin-control" type="search" value={searchQuery} onChange={event => setSearchQuery(event.target.value)} /></label>
-          <label>Category<select className="admin-control" value={categoryFilter} onChange={event => setCategoryFilter(event.target.value)}>
-            <option value="">All categories</option>
+          {(categories.length > 0 || categoryFilter) && <label>Category<select className="admin-control" value={categoryFilter} onChange={event => setCategoryFilter(event.target.value)}>
+            <option value="">All</option>
             {categoryFilter && !categoryById.has(categoryFilter) && <option value={categoryFilter}>Selected category</option>}
             {categories.map(category => <option key={category._id} value={category._id}>{category.name}</option>)}
-          </select></label>
+          </select></label>}
           <label>Status<select className="admin-control" value={statusFilter} onChange={event => setStatusFilter(event.target.value)}>
-            <option value="">All statuses</option><option value="published">Published</option><option value="draft">Draft</option>
+            <option value="">All</option><option value="published">Published</option><option value="draft">Draft</option>
           </select></label>
           {hasFilters && <button type="button" className="admin-button admin-button-outline" onClick={clearFilters}>Clear filters</button>}
         </div>
@@ -478,13 +481,13 @@ export function Loans() {
         </div> : <>
           <p role="status" className="px-4 py-2 text-sm text-[var(--admin-muted)]">{filteredLoans.length} of {loans.length} loan pages</p>
           {filteredLoans.length === 0 ? <AdminEmptyState>{hasFilters ? "No loan pages match your filters." : "No loan pages yet."}</AdminEmptyState> :
-            <table role="table" className="admin-table-cards admin-data-table admin-products-table w-full text-left">
+            <AdminTableScroll label="Loan pages table"><table role="table" className="admin-scroll-table admin-data-table admin-products-table w-full text-left">
               <thead role="rowgroup"><tr role="row">
                 <th role="columnheader">Loan page</th><th role="columnheader">Category</th>
                 <th role="columnheader">Rate</th><th role="columnheader">Tenure</th>
                 <th role="columnheader">Status</th><th role="columnheader">Actions</th>
               </tr></thead>
-              <tbody role="rowgroup">{filteredLoans.map(loan => {
+              <tbody role="rowgroup">{loanList.rows.map((loan, index) => {
                 const category = categoryFor(loan);
                 const publicUrl = loan.isActive && category?.isActive ? "/loans/" + encodeURIComponent(category.slug) + "/" + encodeURIComponent(loan.slug) : "";
                 const proofUrl = "/admin/document-verification?" + new URLSearchParams({ section: "loan-documents", subject: loan._id });
@@ -494,13 +497,13 @@ export function Loans() {
                   {loan.isActive ? "Published" : "Draft"}
                 </span>;
                 return <tr key={loan._id} role="row">
-                  <td role="cell" className="admin-product-name"><strong>{loan.title}</strong><span className="admin-product-mobile">{status}</span></td>
-                  <td role="cell" className="admin-product-desktop">{category?.name || "Uncategorized"}</td>
-                  <td role="cell" className="admin-product-desktop">{rate}</td>
-                  <td role="cell" className="admin-product-desktop">{tenure}</td>
-                  <td role="cell" className="admin-product-desktop">{status}{loan.isActive && category?.isActive === false && <small className="block text-[var(--admin-muted)]">Category inactive</small>}</td>
+                  <td role="cell" className="admin-product-name"><AdminRowLabel number={loanList.start + index + 1}><strong>{loan.title}</strong></AdminRowLabel></td>
+                  <td role="cell">{category?.name || "Uncategorized"}</td>
+                  <td role="cell">{rate}</td>
+                  <td role="cell">{tenure}</td>
+                  <td role="cell">{status}{loan.isActive && category?.isActive === false && <small className="block text-[var(--admin-muted)]">Category inactive</small>}</td>
                   <td role="cell">
-                    <div className="flex flex-wrap items-center gap-2">
+                    <div className="flex items-center gap-2">
                       <button type="button" className="admin-button admin-button-outline" aria-label={"Edit " + loan.title} onClick={() => handleEditClick(loan)}><Edit size={15} aria-hidden="true" /> Edit</button>
                       <Dropdown.Root modal={false}>
                         <Dropdown.Trigger className="admin-button admin-button-outline" aria-label={"More actions for " + loan.title}><MoreHorizontal size={18} aria-hidden="true" /></Dropdown.Trigger>
@@ -514,26 +517,17 @@ export function Loans() {
                         </Dropdown.Portal>
                       </Dropdown.Root>
                     </div>
-                    <details className="admin-product-mobile admin-product-details">
-                      <summary>Details</summary>
-                      <dl>
-                        <div><dt>Category</dt><dd>{category?.name || "Uncategorized"}{category?.isActive === false && " (inactive)"}</dd></div>
-                        <div><dt>Rate</dt><dd>{rate}</dd></div>
-                        <div><dt>Tenure</dt><dd>{tenure}</dd></div>
-                      </dl>
-                      {publicUrl && <Link to={publicUrl}>View public page</Link>}
-                      <Link to={proofUrl}>Manage verified PDFs</Link>
-                    </details>
                   </td>
                 </tr>;
               })}</tbody>
-            </table>}
+            </table></AdminTableScroll>}
+          {loanList.pagination}
         </>}
       </section>
 
       {/* Save Modal Dialog */}
       {showModal && (
-        <AdminDialog title="Loan page editor" onClose={() => setShowModal(false)} dirty={editorBaseline !== editorSnapshot || Boolean(selectedFile)} busy={submitting} closeButton={false} variant="sheet" className="admin-editor-dialog">
+        <AdminDialog title="Loan page editor" onClose={() => setShowModal(false)} dirty={editorDirty} busy={submitting} closeButton={false} variant="sheet" className="admin-editor-dialog">
           {closeEditor => (
           <div className="bg-white rounded-2xl shadow-xl w-full max-w-4xl border h-[90vh] flex flex-col justify-between overflow-hidden animate-in fade-in zoom-in-95 duration-200">
             {/* Modal Header */}
@@ -589,7 +583,7 @@ export function Loans() {
                   <div className="grid grid-cols-1 md:grid-cols-2 gap-5">
                     <div>
                       <label className="block text-xs font-bold text-slate-700 uppercase tracking-wide mb-1.5">
-                        Category Reference <span className="text-red-500">*</span>
+                        <AdminFieldLabel>Category Reference</AdminFieldLabel>
                       </label>
                       <select
                         required
@@ -608,7 +602,7 @@ export function Loans() {
 
                     <div>
                       <label className="block text-xs font-bold text-slate-700 uppercase tracking-wide mb-1.5">
-                        Loan Title / Link Text <span className="text-red-500">*</span>
+                        <AdminFieldLabel>Loan Title / Link Text</AdminFieldLabel>
                       </label>
                       <input
                         type="text"
@@ -643,9 +637,9 @@ export function Loans() {
                         </div>
                         <div>
                           <label className="block text-xs font-semibold text-slate-600 mb-1.5">
-                            Hero Sub-Description
+                            <AdminFieldLabel>Hero Sub-Description</AdminFieldLabel>
                           </label>
-                          <textarea
+                          <textarea aria-required="true"
                             rows={3}
                             placeholder="Brief catchy statement summarizing the loan offer..."
                             className="w-full p-2.5 border border-slate-300 rounded-xl focus:ring-2 focus:ring-blue-500/20 focus:outline-none transition"
@@ -657,7 +651,7 @@ export function Loans() {
 
                       <div>
                         <label className="block text-xs font-semibold text-slate-600 mb-1.5">
-                          Hero Banner Image (Cloudinary) <span className="text-red-500">*</span>
+                          <AdminFieldLabel required={!isEditing}>Hero Banner Image (Cloudinary)</AdminFieldLabel>
                         </label>
                         <div className="border-2 border-dashed border-slate-200 rounded-2xl p-4 text-center hover:bg-slate-50 transition relative group h-44 flex flex-col justify-center items-center">
                           {previewUrl ? (
@@ -728,7 +722,7 @@ export function Loans() {
                     <div className="grid grid-cols-1 md:grid-cols-3 gap-5">
                       <div>
                         <label className="block text-xs font-semibold text-slate-600 mb-1.5">
-                          Loan Amount Text <span className="text-red-500">*</span>
+                          <AdminFieldLabel>Loan Amount Text</AdminFieldLabel>
                         </label>
                         <input
                           type="text"
@@ -742,7 +736,7 @@ export function Loans() {
 
                       <div>
                         <label className="block text-xs font-semibold text-slate-600 mb-1.5">
-                          Interest Rate Text <span className="text-red-500">*</span>
+                          <AdminFieldLabel>Interest Rate Text</AdminFieldLabel>
                         </label>
                         <input
                           type="text"
@@ -756,7 +750,7 @@ export function Loans() {
 
                       <div>
                         <label className="block text-xs font-semibold text-slate-600 mb-1.5">
-                          Repayment Period / Tenure <span className="text-red-500">*</span>
+                          <AdminFieldLabel>Repayment Period / Tenure</AdminFieldLabel>
                         </label>
                         <input
                           type="text"
@@ -772,9 +766,9 @@ export function Loans() {
 
                   <div className="border-t border-slate-100 pt-5">
                     <label className="block text-xs font-bold text-slate-700 uppercase tracking-wide mb-2">
-                      Loan Description / Content (Rich Text) <span className="text-red-500">*</span>
+                      <AdminFieldLabel>Loan Description / Content (Rich Text)</AdminFieldLabel>
                     </label>
-                    <DynamicEditor
+                    <DynamicEditor required
                       value={formData.description}
                       onChange={(val) => setFormData({ ...formData, description: val })}
                       placeholder="Write features, benefits, introductions, and notes inside this editor layout..."
@@ -946,9 +940,9 @@ export function Loans() {
                             
                             <div className="pr-8">
                               <label className="block text-[10px] font-bold text-slate-400 uppercase tracking-wide mb-1">
-                                Question #{index + 1}
+                                <AdminFieldLabel>Question #{index + 1}</AdminFieldLabel>
                               </label>
-                              <input
+                              <input aria-required="true"
                                 type="text"
                                 placeholder="Enter Question text..."
                                 className="w-full p-2 bg-white border rounded-xl focus:outline-none focus:ring-1 focus:ring-blue-500 text-sm"
@@ -959,9 +953,9 @@ export function Loans() {
                             
                             <div>
                               <label className="block text-[10px] font-bold text-slate-400 uppercase tracking-wide mb-1">
-                                Answer #{index + 1}
+                                <AdminFieldLabel>Answer #{index + 1}</AdminFieldLabel>
                               </label>
-                              <textarea
+                              <textarea aria-required="true"
                                 rows={2}
                                 placeholder="Enter Answer text..."
                                 className="w-full p-2 bg-white border rounded-xl focus:outline-none focus:ring-1 focus:ring-blue-500 text-sm"
@@ -1129,14 +1123,14 @@ export function Loans() {
                 * Required Fields
               </span>
               <div className="flex gap-3">
-                <button
+                {editorDirty && <button
                   type="button"
                   onClick={closeEditor}
                   className="px-4 py-2.5 bg-slate-100 hover:bg-slate-200 text-slate-700 rounded-xl transition text-sm font-semibold"
                   disabled={submitting}
                 >
                   Cancel
-                </button>
+                </button>}
                 <button
                   type="submit"
                   form="loan-page-form"

@@ -1,8 +1,9 @@
 import { useEffect, useId, useRef, useState } from "react";
 import { Upload } from "lucide-react";
+import { AdminFieldLabel } from "./AdminPrimitives";
 
-export function AdminFileDrop({ label, value, onChange, kind = "pdf", disabled = false }: {
-  label: string; value: File | null; onChange: (value: File | null) => void; kind?: "pdf" | "image"; disabled?: boolean;
+export function AdminFileDrop({ label, value, onChange, kind = "pdf", disabled = false, required = false }: {
+  label: string; value: File | null; onChange: (value: File | null) => void; kind?: "pdf" | "image"; disabled?: boolean; required?: boolean;
 }) {
   const id = useId();
   const [failure, setFailure] = useState("");
@@ -51,10 +52,10 @@ export function AdminFileDrop({ label, value, onChange, kind = "pdf", disabled =
       if (!disabled) void choose(event.dataTransfer.files[0]);
     }}>
     <Upload size={20} aria-hidden="true" />
-    <label className="admin-field" htmlFor={id}>{label}</label>
+    <label className="admin-field" htmlFor={id}><AdminFieldLabel required={required}>{label}</AdminFieldLabel></label>
     <p className="text-sm text-[var(--admin-muted)]" id={id + "-help"}>Drop a {kind === "pdf" ? "PDF" : "file"} here or choose one. Up to 10 MB.</p>
     <input ref={input} type="file" id={id} className="admin-control" disabled={disabled}
-      aria-describedby={id + "-help"} aria-invalid={Boolean(failure)} accept={kind === "pdf" ? ".pdf,application/pdf" : "image/jpeg,image/png,image/gif,image/webp,image/avif"}
+      aria-describedby={id + "-help"} aria-required={required || undefined} aria-invalid={Boolean(failure)} accept={kind === "pdf" ? ".pdf,application/pdf" : "image/jpeg,image/png,image/gif,image/webp,image/avif"}
       onChange={event => void choose(event.target.files?.[0])} />
     {validating && <p role="status" className="text-sm">Checking PDF…</p>}
     {failure && <p role="alert" className="text-sm text-red-800">{failure}</p>}

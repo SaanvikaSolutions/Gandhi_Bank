@@ -1,5 +1,6 @@
+import { AdminListFilter } from "../../components/admin/AdminRecords";
 import { useAdminFilterValue } from "../../components/admin/AdminFilterState";
-import { AdminDialog, AdminEmptyState, AdminLoading, AdminPageHeader, AdminRecordMenu, useAdminConfirm } from "../../components/admin/AdminPrimitives";
+import { AdminDialog, AdminEmptyState, AdminLoading, AdminPageHeader, AdminRecordMenu, useAdminConfirm, AdminFieldLabel } from "../../components/admin/AdminPrimitives";
 import { toast } from "sonner";
 import { useEffect, useState } from "react";
 import {
@@ -10,8 +11,6 @@ import {
 } from "../../../services/mediaService";
 import {
   Image as ImageIcon,
-  Video as VideoIcon,
-  ShieldCheck,
   Plus,
   Eye,
   X,
@@ -31,10 +30,11 @@ interface MediaItem {
 type TabType = "photo" | "video" | "security";
 
 const sections = [
-  { type: "photo", label: "Photos", singular: "photo", Icon: ImageIcon },
-  { type: "video", label: "Videos", singular: "video", Icon: VideoIcon },
-  { type: "security", label: "Ombudsman Banners", singular: "banner", Icon: ShieldCheck },
+  { type: "photo", label: "Photos", singular: "photo" },
+  { type: "video", label: "Videos", singular: "video" },
+  { type: "security", label: "Ombudsman Banners", singular: "banner" },
 ] as const;
+const mediaTypes = [{ value: "" as const, label: "All" }, ...sections.map(({ type, label }) => ({ value: type, label }))];
 
 function mediaTitle(item: MediaItem) {
   return item.title || "Untitled " + (sections.find(section => section.type === item.type)?.singular ?? "media item");
@@ -78,7 +78,7 @@ function MediaPreview({ item, close }: { item: MediaItem; close: () => void }) {
 
 export function AdminMedia() {
   const confirmAction = useAdminConfirm();
-  const [activeTab, setActiveTab] = useAdminFilterValue<TabType>("media-type", "photo", ["photo", "video", "security"]);
+  const [mediaType, setMediaType] = useAdminFilterValue<TabType | "">("media-type", "", mediaTypes.map(choice => choice.value));
   const [items, setItems] = useState<MediaItem[]>([]);
   const [search, setSearch] = useAdminFilterValue<string>("media-search", "");
   const [fetching, setFetching] = useState(true);
@@ -86,6 +86,7 @@ export function AdminMedia() {
   const [lightbox, setLightbox] = useState<MediaItem>();
   const [showModal, setShowModal] = useState(false);
   const [isEditing, setIsEditing] = useState(false);
+  const [editorType, setEditorType] = useState<TabType>("photo");
   const [selectedId, setSelectedId] = useState("");
   const [selectedFile, setSelectedFile] = useState<File | null>(null);
   const [previewUrl, setPreviewUrl] = useState<string>("");
@@ -97,6 +98,10 @@ export function AdminMedia() {
     description: "",
     videoUrl: "",
   });
+  const original = isEditing ? items.find(item => item._id === selectedId) : undefined;
+  const dirty = Boolean(selectedFile) || editorType !== (original?.type ?? (mediaType || "photo"))
+    || formData.title !== (original?.title ?? "") || formData.description !== (original?.description ?? "")
+    || formData.videoUrl !== (original?.videoUrl ?? "");
 
   const fetchMediaItems = async () => {
     setFetching(true);
@@ -125,6 +130,7 @@ export function AdminMedia() {
 
   const handleEditClick = (item: MediaItem) => {
     setIsEditing(true);
+    setEditorType(item.type);
     setSelectedId(item._id);
     setFormData({
       title: item.title || "",
@@ -145,7 +151,7 @@ export function AdminMedia() {
   };
 
   const handleSave = async () => {
-    if (activeTab === "video") {
+    if (editorType === "video") {
       if (!formData.title || !formData.description || !formData.videoUrl) {
         toast.error("Please fill in Title, Description, and Video URL.");
         return;
@@ -161,10 +167,10 @@ export function AdminMedia() {
 
     try {
       const uploadData = new FormData();
-      uploadData.append("type", activeTab);
+      uploadData.append("type", editorType);
       
       uploadData.append("title", formData.title.trim());
-      if (activeTab === "video") {
+      if (editorType === "video") {
         uploadData.append("description", formData.description);
         uploadData.append("videoUrl", formData.videoUrl);
       }
@@ -192,41 +198,36 @@ export function AdminMedia() {
     }
   };
 
-  const section = sections.find(item => item.type === activeTab)!;
+  const section = sections.find(item => item.type === mediaType);
   const term = search.trim().toLowerCase();
-  const current = items.filter(item => item.type === activeTab);
-  const visible = current.filter(item => mediaTitle(item).toLowerCase().includes(term));
+  const visible = items.filter(item => (!mediaType || item.type === mediaType) &&
+    mediaTitle(item).toLowerCase().includes(term));
 
   return (
     <div className="admin-page">
       <AdminPageHeader title="Media Management" description={<p>Manage gallery photos, videos, and Ombudsman banners.</p>} actions={
         <button type="button" className="admin-button admin-button-primary" onClick={() => {
           setIsEditing(false);
+          setEditorType(mediaType || "photo");
           setSelectedId("");
           setSelectedFile(null);
           setPreviewUrl("");
           setFormData({ title: "", description: "", videoUrl: "" });
           setShowModal(true);
-        }}><Plus size={17} aria-hidden="true" /> Add {section.singular}</button>
+        }}><Plus size={17} aria-hidden="true" /> Add {section?.singular ?? "media"}</button>
       } />
       <div className="admin-surface admin-list-controls">
-        <div className="admin-header-actions" role="group" aria-label="Media type">
-          {sections.map(({ type, label, Icon }) => <button key={type} type="button" aria-pressed={activeTab === type}
-            className="admin-button admin-button-outline admin-media-filter" onClick={() => setActiveTab(type)}>
-            <Icon size={16} aria-hidden="true" /> {label}
-            {!fetching && !loadFailed && <span className="text-xs">{items.filter(item => item.type === type).length}</span>}
-          </button>)}
-        </div>
         <label className="admin-field admin-media-search">Search by title
           <input type="search" className="admin-control" value={search} onChange={event => setSearch(event.target.value)} />
         </label>
+        <AdminListFilter label="Media type" selected={mediaType} onChange={setMediaType} choices={mediaTypes} />
       </div>
       {fetching ? <AdminLoading label="Loading media" /> : loadFailed ?
         <div className="admin-surface admin-dashboard-unavailable" role="alert">
           <span>Media could not load.</span><button type="button" className="admin-button admin-button-outline" onClick={() => void fetchMediaItems()}>Retry</button>
         </div> : visible.length === 0 ? <div className="admin-surface">
           <AdminEmptyState>{term ? "No items match your search." : "No items in this section yet."}</AdminEmptyState>
-        </div> : <div className="admin-media-grid" data-type={activeTab}>
+        </div> : <div className="admin-media-grid" data-type={mediaType}>
           {visible.map(item => {
             const title = mediaTitle(item);
             return <article key={item._id} className="admin-surface admin-media-card">
@@ -245,15 +246,15 @@ export function AdminMedia() {
         </div>}
       {lightbox && <MediaPreview item={lightbox} close={() => setLightbox(undefined)} />}
       {showModal && (
-        <AdminDialog title="Media editor" busy={loading} onClose={() => setShowModal(false)} closeButton={false} className="admin-editor-compact">
-          <div className="bg-white w-full max-w-lg rounded-2xl p-6 shadow-xl mx-4 max-h-[90vh] overflow-y-auto">
+        <AdminDialog title="Media editor" dirty={dirty} busy={loading} onClose={() => setShowModal(false)} closeButton={false} className="admin-editor-compact">
+          {closeEditor => <div className="bg-white w-full max-w-lg rounded-2xl p-6 shadow-xl mx-4 max-h-[90vh] overflow-y-auto">
             <div className="flex items-center justify-between mb-6">
               <h2 className="text-2xl font-bold text-slate-800">
                 {isEditing ? "Edit Media" : "Add Media"}
               </h2>
 
               <button
-                onClick={() => setShowModal(false)}
+                aria-label="Close" onClick={closeEditor}
                 className="p-2 rounded-lg hover:bg-gray-100 transition"
                 disabled={loading}
               >
@@ -262,16 +263,23 @@ export function AdminMedia() {
             </div>
 
             <div className="space-y-4">
-              {activeTab !== "video" && <label className="admin-field">Title (optional)
+              {!isEditing && !mediaType && <label className="admin-field">Media type
+                <select className="admin-control" value={editorType} disabled={loading}
+                  onChange={event => setEditorType(event.target.value as TabType)}>
+                  {sections.map(({ type, label }) => <option key={type} value={type}>{label}</option>)}
+                </select>
+              </label>}
+              {editorType !== "video" && <label className="admin-field">Title (optional)
                 <input className="admin-control" value={formData.title} onChange={event => setFormData({ ...formData, title: event.target.value })} disabled={loading} />
               </label>}
-              {activeTab === "video" && (
+              {editorType === "video" && (
                 <>
                   <div>
                     <label className="block text-sm font-semibold text-slate-600 mb-1">
-                      Video Title
+                      <AdminFieldLabel>Video Title</AdminFieldLabel>
                     </label>
                     <input
+                      aria-required="true"
                       type="text"
                       placeholder="e.g. Annual General Meeting"
                       value={formData.title}
@@ -288,9 +296,10 @@ export function AdminMedia() {
 
                   <div>
                     <label className="block text-sm font-semibold text-slate-600 mb-1">
-                      Video Description
+                      <AdminFieldLabel>Video Description</AdminFieldLabel>
                     </label>
                     <textarea
+                      aria-required="true"
                       placeholder="Describe the video..."
                       value={formData.description}
                       rows={3}
@@ -307,9 +316,10 @@ export function AdminMedia() {
 
                   <div>
                     <label className="block text-sm font-semibold text-slate-600 mb-1">
-                      Video URL / Link
+                      <AdminFieldLabel>Video URL / Link</AdminFieldLabel>
                     </label>
                     <input
+                      aria-required="true"
                       type="text"
                       placeholder="e.g. https://www.youtube.com/watch?v=..."
                       value={formData.videoUrl}
@@ -329,7 +339,7 @@ export function AdminMedia() {
               {/* Image File Selector */}
               <div>
                 <label className="block text-sm font-semibold text-slate-600 mb-1">
-                  {activeTab === "video" ? "Video Thumbnail" : "Upload Image"} (Cloudinary)
+                  <AdminFieldLabel required={!isEditing}>{editorType === "video" ? "Video Thumbnail" : "Upload Image"} (Cloudinary)</AdminFieldLabel>
                 </label>
                 <div className="mt-1 flex items-center gap-4">
                   <div className="w-24 h-16 rounded-lg bg-slate-100 border border-slate-200 flex items-center justify-center overflow-hidden">
@@ -346,7 +356,7 @@ export function AdminMedia() {
                   <label className="cursor-pointer bg-slate-100 hover:bg-slate-200 text-slate-700 px-4 py-2 rounded-lg border border-slate-300 text-sm font-medium transition">
                     Select File
                     <input
-                      type="file"
+                      type="file" aria-required={!isEditing || undefined}
                       accept="image/*"
                       onChange={handleFileChange}
                       className="hidden"
@@ -358,13 +368,13 @@ export function AdminMedia() {
             </div>
 
             <div className="flex justify-end gap-3 mt-6">
-              <button
-                onClick={() => setShowModal(false)}
+              {dirty && <button
+                onClick={closeEditor}
                 className="px-5 py-2 border rounded-lg hover:bg-slate-50 transition"
                 disabled={loading}
               >
                 Cancel
-              </button>
+              </button>}
 
               <button
                 onClick={handleSave}
@@ -374,7 +384,7 @@ export function AdminMedia() {
                 {loading ? "Uploading..." : isEditing ? "Update" : "Save"}
               </button>
             </div>
-          </div>
+          </div>}
         </AdminDialog>
       )}
     </div>

@@ -4,9 +4,9 @@ import * as Dropdown from "@radix-ui/react-dropdown-menu";
 import { ExternalLink, MoreHorizontal, Plus, ShieldCheck, Trash2 } from "lucide-react";
 import { Link } from "react-router-dom";
 import { toast } from "sonner";
-import { AdminDialog, AdminEmptyState, AdminLoading, AdminPageHeader, useAdminConfirm } from "./AdminPrimitives";
+import { AdminDialog, AdminEmptyState, AdminLoading, AdminPageHeader, useAdminConfirm, AdminTableScroll, AdminFieldLabel } from "./AdminPrimitives";
 import { AdminFileDrop } from "./AdminFileDrop";
-import { useAdminRecords } from "./AdminRecords";
+import { useAdminRecords, AdminRowLabel } from "./AdminRecords";
 import { documentError, getAdminDocuments, type DocumentCategory, type DocumentVersion } from "../../../services/documentProofService";
 
 interface ArchiveReport {
@@ -57,7 +57,8 @@ function ArchiveUpload({ config, onClose, onUploaded }: { config: ArchiveConfig;
   const downloads = config.category === "download-forms";
   const auditor = config.category === "auditors-reports";
   const [file, setFile] = useState<File | null>(null);
-  const [dirty, setDirty] = useState(false);
+  const [fieldsDirty, setFieldsDirty] = useState(false);
+  const dirty = fieldsDirty || Boolean(file);
   const [busy, setBusy] = useState(false);
   const [failure, setFailure] = useState("");
 
@@ -93,31 +94,37 @@ function ArchiveUpload({ config, onClose, onUploaded }: { config: ArchiveConfig;
   }
 
   return <AdminDialog title="Upload to public archive" className="admin-upload-dialog" busy={busy} dirty={dirty} onClose={onClose}>
+    {closeEditor => <>
     <header className="admin-upload-dialog-heading">
       <h2 className="admin-page-title">Upload to public archive</h2>
       <p className="mt-1 text-sm text-[var(--admin-muted)]">The PDF will appear on the public {config.title} page after upload.</p>
     </header>
-    <form className="admin-upload-dialog-form" onSubmit={save} onChange={() => setDirty(true)}>
+    <form className="admin-upload-dialog-form" onSubmit={save} onChange={event => {
+      const form = new FormData(event.currentTarget);
+      setFieldsDirty(["title", "year", "published", "description"].some(field => Boolean(form.get(field)))
+        || (downloads && form.get("category") !== downloadCategories[0]));
+    }}>
       <div className="admin-upload-dialog-fields">
         <fieldset className="grid min-w-0 gap-3" disabled={busy}>
-          {!downloads && <label className="admin-field">Financial year<input className="admin-control" name="year" placeholder="e.g. 2025–26" required /></label>}
-          <label className="admin-field">{downloads ? "File title" : "Report title"}<input className="admin-control" name="title" required /></label>
-          {downloads ? <label className="admin-field">Category<select className="admin-control" name="category" required>
+          {!downloads && <label className="admin-field"><AdminFieldLabel>Financial year</AdminFieldLabel><input className="admin-control" name="year" placeholder="e.g. 2025–26" required /></label>}
+          <label className="admin-field"><AdminFieldLabel>{downloads ? "File title" : "Report title"}</AdminFieldLabel><input className="admin-control" name="title" required /></label>
+          {downloads ? <label className="admin-field"><AdminFieldLabel>Category</AdminFieldLabel><select className="admin-control" name="category" required>
             {downloadCategories.map(category => <option key={category}>{category}</option>)}
           </select></label> : auditor
-            ? <label className="admin-field">Publication date<input className="admin-control" name="published" placeholder="e.g. 31 May 2025" required /></label>
-            : <label className="admin-field">Description<textarea className="admin-control" name="description" rows={3} required /></label>}
-          <AdminFileDrop label="Select PDF file" value={file} disabled={busy} onChange={next => {
-            setFile(next);
-            if (next) setDirty(true);
-          }} />
+            ? <label className="admin-field"><AdminFieldLabel>Publication date</AdminFieldLabel><input className="admin-control" name="published" placeholder="e.g. 31 May 2025" required /></label>
+            : <label className="admin-field"><AdminFieldLabel>Description</AdminFieldLabel><textarea className="admin-control" name="description" rows={3} required /></label>}
+          <AdminFileDrop label="Select PDF file" required value={file} disabled={busy} onChange={setFile} />
         </fieldset>
       </div>
       <footer className="admin-upload-dialog-footer">
         {failure && <p role="alert" className="w-full text-sm text-red-900">{failure}</p>}
-        <button type="submit" className="admin-button admin-button-primary" disabled={busy}>{busy ? "Uploading…" : downloads ? "Upload PDF" : "Upload report"}</button>
+        <div className="admin-header-actions">
+          {dirty && <button type="button" className="admin-button admin-button-outline" disabled={busy} onClick={closeEditor}>Cancel</button>}
+          <button type="submit" className="admin-button admin-button-primary" disabled={busy}>{busy ? "Uploading…" : downloads ? "Upload PDF" : "Upload report"}</button>
+        </div>
       </footer>
     </form>
+    </>}
   </AdminDialog>;
 }
 
@@ -214,10 +221,10 @@ export function AdminDocumentArchive({ config }: { config: ArchiveConfig }) {
       <section className="admin-surface" aria-label={proofsSelected ? "Blockchain proofs" : "Public archive"}>
         {list.rows.length === 0 ? <AdminEmptyState>
           {loaded.length ? "No PDFs match the current filters." : proofsSelected ? "No proofs have been registered yet." : "No PDFs have been uploaded to the public archive."}
-        </AdminEmptyState> : proofsSelected ? <table role="table" className="admin-table-cards admin-data-table admin-archive-table w-full">
+        </AdminEmptyState> : proofsSelected ? <AdminTableScroll label="Blockchain proof records"><table role="table" className="admin-scroll-table admin-data-table admin-archive-table w-full">
           <thead role="rowgroup"><tr role="row"><th scope="col">Issue date</th><th scope="col">Title</th><th scope="col">Proof status</th><th scope="col">Actions</th></tr></thead>
-          <tbody role="rowgroup">{proofList.rows.map(report => <tr role="row" key={report._id} data-latest={report._id === latestVerified}>
-            <td role="cell" data-label="Issue date"><time dateTime={report.issueDate}>{report.issueDate}</time></td>
+          <tbody role="rowgroup">{proofList.rows.map((report, rowIndex) => <tr role="row" key={report._id} data-latest={report._id === latestVerified}>
+            <td role="cell" data-label="Issue date"><AdminRowLabel number={proofList.start + rowIndex + 1}><time dateTime={report.issueDate}>{report.issueDate}</time></AdminRowLabel></td>
             <td role="cell" data-label="Report"><strong>{report.title}</strong><p className="text-sm text-[var(--admin-muted)]">Version {report.version}</p></td>
             <td role="cell" data-label="Proof status"><div className="admin-header-actions">
               <span className="admin-status" data-status={report.status}>{proofLabels[report.status]}</span>
@@ -228,18 +235,18 @@ export function AdminDocumentArchive({ config }: { config: ArchiveConfig }) {
               <Link className="admin-button admin-button-outline" to={section + "&version=" + encodeURIComponent(report._id)}>View proof</Link>
             </div></td>
           </tr>)}</tbody>
-        </table> : <table role="table" className="admin-table-cards admin-data-table admin-archive-table w-full">
+        </table></AdminTableScroll> : <AdminTableScroll label="Public archive records"><table role="table" className="admin-scroll-table admin-data-table admin-archive-table w-full">
           <thead role="rowgroup"><tr role="row"><th scope="col">{groupColumn.label}</th><th scope="col">Title</th><th scope="col">Status</th>
-            {(downloads || auditor) && <th scope="col" className="admin-archive-desktop">{downloads ? "File size" : "Publication date"}</th>}
+            {(downloads || auditor) && <th scope="col">{downloads ? "File size" : "Publication date"}</th>}
             <th scope="col">Actions</th></tr></thead>
-          <tbody role="rowgroup">{archiveList.rows.map(report => <tr role="row" key={report._id} data-latest={report._id === latestPublic}>
-            <td role="cell" data-label={groupColumn.label}><strong>{groupColumn.read(report) || "Unspecified"}</strong></td>
+          <tbody role="rowgroup">{archiveList.rows.map((report, rowIndex) => <tr role="row" key={report._id} data-latest={report._id === latestPublic}>
+            <td role="cell" data-label={groupColumn.label}><AdminRowLabel number={archiveList.start + rowIndex + 1}><strong>{groupColumn.read(report) || "Unspecified"}</strong></AdminRowLabel></td>
             <td role="cell" data-label={downloads ? "File" : "Report"}><strong className="break-words">{report.title}</strong>
               {downloads && report.fileName && report.fileName !== report.title && <p className="break-all text-sm text-[var(--admin-muted)]">{report.fileName}</p>}</td>
             <td role="cell" data-label="Status"><span className="admin-status" data-status="confirmed">
               {report._id === latestPublic ? (downloads ? "Latest archive upload" : "Latest public archive report") : "Public archive"}
             </span></td>
-            {(downloads || auditor) && <td role="cell" className="admin-archive-desktop">{(downloads ? report.fileSize || report.size : report.published) || "Unavailable"}</td>}
+            {(downloads || auditor) && <td role="cell">{(downloads ? report.fileSize || report.size : report.published) || "Unavailable"}</td>}
             <td role="cell" data-label="Actions">
               <div className="admin-header-actions">
                 <PdfLink href={report.fileUrl || report.pdf} title={report.title} />
@@ -254,15 +261,14 @@ export function AdminDocumentArchive({ config }: { config: ArchiveConfig }) {
                   </Dropdown.Content></Dropdown.Portal>
                 </Dropdown.Root>
               </div>
-              {(report.description || report.fileSize || report.size || report.published) && <details className={`admin-archive-details mt-1 ${downloads && !report.description ? "admin-archive-mobile" : ""}`}>
+              {(report.description || (!downloads && (report.fileSize || report.size))) && <details className="admin-archive-details mt-1">
                 <summary>Details<span className="sr-only"> for {report.title}</span></summary>
-                {auditor && report.published && <p className="admin-archive-mobile mt-1">Published {report.published}</p>}
                 {report.description && <p className="mt-1 break-words">{report.description}</p>}
-                {(report.fileSize || report.size) && <p className="mt-1">File size {report.fileSize || report.size}</p>}
+                {!downloads && (report.fileSize || report.size) && <p className="mt-1">File size {report.fileSize || report.size}</p>}
               </details>}
             </td>
           </tr>)}</tbody>
-        </table>}
+        </table></AdminTableScroll>}
       </section>
       {list.pagination}
     </>}

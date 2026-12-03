@@ -73,7 +73,7 @@ export function AdminLayout() {
     <Dialog.Root open={navigationOpen} onOpenChange={setNavigationOpen}>
       <div className="admin-theme admin-shell" data-sidebar-collapsed={collapsed} data-density={density}>
         <a className="admin-skip-link" href="#admin-main" onClick={() => main.current?.focus()}>Skip to content</a>
-        <aside className="admin-sidebar"><AdminSidebar collapsed={collapsed} counts={counts} onToggle={toggleSidebar} /></aside>
+        <aside className="admin-sidebar"><AdminSidebar collapsed={collapsed} onToggle={toggleSidebar} /></aside>
         <div className="admin-workspace">
           <AdminNavbar counts={counts} />
           <main id="admin-main" ref={main} tabIndex={-1} className="admin-main">
@@ -95,13 +95,16 @@ export function AdminLayout() {
               <X size={21} aria-hidden="true" />
             </button>
           </Dialog.Close>
-          <AdminSidebar counts={counts} onNavigate={() => {
+          <AdminSidebar onNavigate={() => {
             drawerNavigation.current = true;
             setNavigationOpen(false);
           }} />
         </Dialog.Content>
       </Dialog.Portal>
-      <Toaster position="bottom-right" closeButton theme="light" />
+      <Toaster position="bottom-center" closeButton richColors duration={6000} theme="light"
+        className="admin-toasts" containerAriaLabel="Admin notifications"
+        offset={{ bottom: "var(--admin-toast-bottom)" }}
+        mobileOffset={{ bottom: "var(--admin-toast-bottom)", left: "1rem", right: "1rem" }} />
     </Dialog.Root>
   );
 }

@@ -1,7 +1,8 @@
 import * as Dropdown from "@radix-ui/react-dropdown-menu";
-import { AdminDialog, AdminEmptyState, AdminLoading, AdminPageHeader, useAdminConfirm } from "../../components/admin/AdminPrimitives";
+import { AdminDialog, AdminEmptyState, AdminLoading, AdminPageHeader, useAdminConfirm, AdminTableScroll, AdminFieldLabel } from "../../components/admin/AdminPrimitives";
 import { AdminFileDrop } from "../../components/admin/AdminFileDrop";
-import { useEffect, useLayoutEffect, useState } from "react";
+import { AdminRowLabel, useAdminPagination } from "../../components/admin/AdminRecords";
+import { useEffect, useLayoutEffect, useRef, useState, type PointerEvent } from "react";
 import {
   getHeroBanners,
   createHeroBanner,
@@ -17,9 +18,7 @@ import {
   FileText,
   Image as ImageIcon,
   Check,
-  ArrowUp,
-  ArrowDown,
-  ArrowUpDown,
+  GripVertical,
   Eye,
   MoreHorizontal,
   Monitor,
@@ -112,12 +111,14 @@ function BannerPreviewDialog({ banner, desktop, mobile, draft, onClose }: {
 export function HeroBanners() {
   const confirmAction = useAdminConfirm();
   const [banners, setBanners] = useState<HeroBanner[]>([]);
+  const bannerList = useAdminPagination(banners, "Hero banners");
   const [loading, setLoading] = useState(true);
   const [loadFailed, setLoadFailed] = useState(false);
   const [preview, setPreview] = useState<HeroBanner | "editor">();
-  const [orderDraft, setOrderDraft] = useState<HeroBanner[]>();
-  const [orderError, setOrderError] = useState("");
   const [savingOrder, setSavingOrder] = useState(false);
+  const [changingVisibility, setChangingVisibility] = useState(false);
+  const drag = useRef<{ source: string; pointer: number; startY: number; moved: boolean } | null>(null);
+  const [dropTarget, setDropTarget] = useState<string>();
   const [submitting, setSubmitting] = useState(false);
   const [showModal, setShowModal] = useState(false);
   const [isEditing, setIsEditing] = useState(false);
@@ -222,33 +223,59 @@ export function HeroBanners() {
     });
   };
 
-  function moveBanner(index: number, step: number) {
-    setOrderDraft(current => {
-      if (!current || !current[index + step]) return current;
-      const next = [...current];
-      [next[index], next[index + step]] = [next[index + step], next[index]];
-      return next;
-    });
-  }
-
-  async function saveBannerOrder() {
-    if (!orderDraft || savingOrder) return;
+  async function moveBanner(from: number, to: number) {
+    if (savingOrder || changingVisibility || !banners[from] || !banners[to] || from === to) return;
+    const previous = banners;
+    const next = [...previous];
+    const [banner] = next.splice(from, 1);
+    next.splice(to, 0, banner);
+    setBanners(next);
+    bannerList.showIndex(to);
     setSavingOrder(true);
-    setOrderError("");
     try {
-      const { data } = await reorderHeroBanners(orderDraft.map(banner => ({ _id: banner._id, order: banner.displayOrder ?? 0 })));
+      const { data } = await reorderHeroBanners(next.map(banner => ({ _id: banner._id, order: banner.displayOrder ?? 0 })));
+      if (!Array.isArray(data.data)) throw new Error("Invalid banner order response");
       setBanners(data.data);
-      setOrderDraft(undefined);
       toast.success("Homepage banner order saved.");
     } catch (error: any) {
-      setOrderError(error.response?.data?.message || "Could not save the banner order.");
-      if (error.response?.status === 409) {
-        setOrderDraft(undefined);
-        await fetchBanners();
-      }
+      setBanners(previous);
+      bannerList.showIndex(from);
+      toast.error(error.response?.data?.message || "Could not save the banner order.");
+      if (!error.response || error.response.status === 409) await fetchBanners();
     } finally {
       setSavingOrder(false);
     }
+  }
+
+  function targetBanner(event: PointerEvent<HTMLButtonElement>) {
+    return document.elementFromPoint(event.clientX, event.clientY)
+      ?.closest<HTMLElement>(".admin-hero-table [data-banner-id]")?.dataset.bannerId;
+  }
+
+  function startDrag(event: PointerEvent<HTMLButtonElement>, id: string) {
+    if (!event.isPrimary || event.button !== 0 || savingOrder || changingVisibility) return;
+    event.preventDefault();
+    event.currentTarget.setPointerCapture(event.pointerId);
+    drag.current = { source: id, pointer: event.pointerId, startY: event.clientY, moved: false };
+  }
+
+  function trackDrag(event: PointerEvent<HTMLButtonElement>) {
+    const current = drag.current;
+    if (!current || current.pointer !== event.pointerId) return;
+    if (!current.moved && Math.abs(event.clientY - current.startY) < 5) return;
+    current.moved = true;
+    const target = targetBanner(event);
+    setDropTarget(target === current.source ? undefined : target);
+  }
+
+  function finishDrag(event: PointerEvent<HTMLButtonElement>) {
+    const current = drag.current;
+    if (!current || current.pointer !== event.pointerId) return;
+    drag.current = null;
+    setDropTarget(undefined);
+    if (event.type !== "pointerup" || !current.moved) return;
+    const target = targetBanner(event);
+    void moveBanner(banners.findIndex(banner => banner._id === current.source), banners.findIndex(banner => banner._id === target));
   }
 
   const handleEditClick = (banner: HeroBanner) => {
@@ -279,15 +306,21 @@ export function HeroBanners() {
   };
 
   const handleTogglePublish = async (banner: HeroBanner) => {
+    if (savingOrder || changingVisibility) return;
+    setChangingVisibility(true);
     try {
       const payload = new FormData();
       payload.append("isActive", String(!banner.isActive));
-      await updateHeroBanner(banner._id, payload);
-      toast.success(`Hero slide ${!banner.isActive ? "enabled" : "disabled"} successfully`);
-      fetchBanners();
+      const { data } = await updateHeroBanner(banner._id, payload);
+      const isActive = data?.data?.isActive;
+      if (typeof isActive !== "boolean") throw new Error("Invalid banner visibility");
+      setBanners(current => current.map(item => item._id === banner._id ? { ...item, isActive } : item));
+      toast.success(isActive ? "Banner is visible on the homepage." : "Banner is hidden from the homepage.");
     } catch (error) {
       console.error("Error toggling active state:", error);
       toast.error("Failed to update status");
+    } finally {
+      setChangingVisibility(false);
     }
   };
 
@@ -353,20 +386,22 @@ export function HeroBanners() {
 
   const [editorBaseline, setEditorBaseline] = useState("");
   const editorSnapshot = JSON.stringify([formData, btnText, btnLink, btnStyle, btnTarget]);
+  const editorDirty = editorBaseline !== editorSnapshot || Boolean(selectedDesktop || selectedMobile || removeMobileImage);
   useLayoutEffect(() => {
     if (showModal) setEditorBaseline(editorSnapshot);
   }, [showModal]);
 
-  const publicBanners = (orderDraft ?? banners).filter(banner => banner.isActive);
+  const publicBanners = banners.filter(banner => banner.isActive);
   const positions = new Map(publicBanners.map((banner, index) => [banner._id, index + 1]));
-  const orderChanged = orderDraft?.some((banner, index) => banner._id !== banners[index]?._id);
+  const listBusy = savingOrder || changingVisibility;
 
   return (
     <div className="admin-page">
-      <AdminPageHeader title="Hero Banners" description={<p>Manage the slides on the public homepage.</p>} actions={!orderDraft && <>
-        <button type="button" className="admin-button admin-button-outline" disabled={loading || loadFailed || banners.length < 2}
-          onClick={() => { setOrderError(""); setOrderDraft(banners); }}><ArrowUpDown size={16} aria-hidden="true" /> Reorder banners</button>
+      <AdminPageHeader title="Hero Banners" description={<p>{banners.length > 1
+        ? "Drag a banner by its handle to change the homepage slide order."
+        : "Manage the slides on the public homepage."}</p>} actions={
         <button
+          disabled={listBusy}
           onClick={() => {
             resetButtonDraft();
             setSelectedId("");
@@ -396,54 +431,50 @@ export function HeroBanners() {
           <Plus size={18} />
           Add banner
         </button>
-      </>} />
+      } />
 
-      {orderError && <p role="alert" className="rounded-md bg-red-50 p-3 text-sm text-red-900">{orderError}</p>}
-      {orderDraft ? <div className="admin-category-order">
-        <section className="admin-surface" aria-label="Reorder banners">
-          <h2 className="admin-panel-heading">Reorder banners</h2>
-          <ol className="admin-category-order-list">
-            {orderDraft.map((banner, index) => <li key={banner._id}>
-              <span>{banner.title}{!banner.isActive && <small>Hidden</small>}</span>
-              <div className="admin-header-actions">
-                <button type="button" className="admin-button admin-button-outline" aria-label={"Move " + banner.title + " up"}
-                  disabled={savingOrder || index === 0} onClick={() => moveBanner(index, -1)}><ArrowUp size={16} aria-hidden="true" /> Up</button>
-                <button type="button" className="admin-button admin-button-outline" aria-label={"Move " + banner.title + " down"}
-                  disabled={savingOrder || index === orderDraft.length - 1} onClick={() => moveBanner(index, 1)}><ArrowDown size={16} aria-hidden="true" /> Down</button>
-              </div>
-            </li>)}
-          </ol>
-          <footer className="admin-header-actions border-t border-[var(--admin-border)] p-4">
-            <button type="button" className="admin-button admin-button-outline" disabled={savingOrder} onClick={() => { setOrderError(""); setOrderDraft(undefined); }}>Cancel</button>
-            <button type="button" className="admin-button admin-button-primary" disabled={!orderChanged || savingOrder}
-              onClick={() => void saveBannerOrder()}>{savingOrder ? "Saving order" : "Save order"}</button>
-          </footer>
-        </section>
-        <section className="admin-surface" aria-label="Homepage slide order">
-          <h2 className="admin-panel-heading">Homepage slide order</h2>
-          {publicBanners.length ? <ol className="list-decimal space-y-2 py-4 pl-9 pr-4">
-            {publicBanners.map(banner => <li key={banner._id}>
-              <div className="flex items-center gap-2"><BannerThumbnail banner={banner} /> {banner.title}</div>
-            </li>)}
-          </ol> : <AdminEmptyState>No banners are visible on the homepage.</AdminEmptyState>}
-        </section>
-      </div> : loading ? <AdminLoading label="Loading hero banners" /> : loadFailed ?
+      {loading ? <AdminLoading label="Loading hero banners" /> : loadFailed ?
         <div className="admin-surface admin-dashboard-unavailable" role="alert">
           <span>Hero banners could not load.</span><button type="button" className="admin-button admin-button-outline" onClick={() => void fetchBanners()}>Retry</button>
         </div> : <section className="admin-surface" aria-label="Hero banners">
-          {banners.length ? <table role="table" className="admin-table-cards admin-data-table admin-hero-table w-full">
+          {banners.length ? <AdminTableScroll label="Hero banner slides"><table role="table" className="admin-scroll-table admin-data-table admin-hero-table w-full">
             <thead role="rowgroup"><tr role="row">
-              <th scope="col">Banner</th><th scope="col">Homepage position</th><th scope="col">Visibility</th><th scope="col">Actions</th>
+              <th scope="col">Banner</th><th scope="col">Slide order</th><th scope="col">Visibility</th><th scope="col">Actions</th>
             </tr></thead>
-            <tbody role="rowgroup">{banners.map(banner => <tr role="row" key={banner._id}>
-              <td role="cell"><div className="flex items-center gap-3">
+            <tbody role="rowgroup" aria-busy={savingOrder}>{bannerList.rows.map((banner, rowIndex) => {
+              const index = bannerList.start + rowIndex;
+              return <tr role="row" key={banner._id} data-banner-id={banner._id} data-drop-target={banner._id === dropTarget}>
+              <td role="cell"><div className="admin-hero-banner">
+                {banners.length > 1 && <button type="button" className="admin-hero-grip" aria-label={"Reorder " + banner.title}
+                  aria-keyshortcuts="ArrowUp ArrowDown" title="Drag or use the up and down arrow keys" data-busy={listBusy}
+                  onPointerDown={event => startDrag(event, banner._id)} onPointerMove={trackDrag} onPointerUp={finishDrag}
+                  onPointerCancel={finishDrag} onLostPointerCapture={finishDrag}
+                  onKeyDown={event => {
+                    if (event.key !== "ArrowUp" && event.key !== "ArrowDown") return;
+                    event.preventDefault();
+                    void moveBanner(index, index + (event.key === "ArrowUp" ? -1 : 1));
+                    window.requestAnimationFrame(() => {
+                      if (document.activeElement === document.body) {
+                        document.querySelector<HTMLButtonElement>(`[data-banner-id="${CSS.escape(banner._id)}"] .admin-hero-grip`)?.focus({ preventScroll: true });
+                      }
+                    });
+                  }}
+                  onClick={event => {
+                    if (event.detail === 0) toast.info("Use the up and down arrow keys to move this banner.");
+                  }}>
+                  <GripVertical size={20} fill="currentColor" strokeWidth={1.5} aria-hidden="true" />
+                </button>}
                 <BannerThumbnail banner={banner} />
                 <div className="min-w-0">
-                  <strong>{banner.title}</strong>
-                  <p className="text-sm text-[var(--admin-muted)]">{banner.mobileImage ? "Custom mobile image" : "Uses desktop image on mobile"}</p>
+                  <AdminRowLabel number={index + 1}>
+                    <strong>{banner.title}</strong>
+                    <p className="text-sm text-[var(--admin-muted)]">{banner.mobileImage ? "Custom mobile image" : "Uses desktop image on mobile"}</p>
+                  </AdminRowLabel>
                 </div>
               </div></td>
-              <td role="cell" data-label="Homepage position">{positions.get(banner._id) ?? "—"}</td>
+              <td role="cell" data-label="Slide order">
+                {banner.isActive ? <span className="admin-hero-position">{positions.get(banner._id)}</span> : "—"}
+              </td>
               <td role="cell" data-label="Visibility"><span className="admin-status" data-status={banner.isActive ? "live" : "draft"}>
                 {banner.isActive ? "Visible" : "Hidden"}
               </span></td>
@@ -454,13 +485,15 @@ export function HeroBanners() {
                   </Dropdown.Trigger>
                   <Dropdown.Portal>
                     <Dropdown.Content className="admin-theme admin-menu" align="end" sideOffset={6}>
-                      <Dropdown.Item onSelect={() => window.requestAnimationFrame(() => handleEditClick(banner))}>
+                      <Dropdown.Item disabled={listBusy} onSelect={() => window.requestAnimationFrame(() => handleEditClick(banner))}>
                         Edit <Edit size={15} aria-hidden="true" />
                       </Dropdown.Item>
-                      <Dropdown.Item onSelect={() => void handleTogglePublish(banner)}>
-                        {banner.isActive ? "Hide" : "Show"}
-                      </Dropdown.Item>
-                      <Dropdown.Item onSelect={() => window.requestAnimationFrame(() => handleDelete(banner._id))}>
+                      <Dropdown.CheckboxItem checked={banner.isActive} aria-disabled={listBusy}
+                        onSelect={event => { event.preventDefault(); void handleTogglePublish(banner); }}>
+                        Show on homepage
+                        <span className="admin-menu-switch" aria-hidden="true" />
+                      </Dropdown.CheckboxItem>
+                      <Dropdown.Item disabled={listBusy} onSelect={() => window.requestAnimationFrame(() => handleDelete(banner._id))}>
                         Delete <Trash2 size={15} aria-hidden="true" />
                       </Dropdown.Item>
                     </Dropdown.Content>
@@ -469,13 +502,15 @@ export function HeroBanners() {
                 <button type="button" className="admin-icon-button" aria-label={"Preview " + banner.title} title="Preview banner" aria-haspopup="dialog"
                   onClick={() => setPreview(banner)}><Eye size={19} aria-hidden="true" /></button>
               </div></td>
-            </tr>)}</tbody>
-          </table> : <AdminEmptyState>No hero banners yet.</AdminEmptyState>}
+            </tr>;
+            })}</tbody>
+          </table></AdminTableScroll> : <AdminEmptyState>No hero banners yet.</AdminEmptyState>}
+          {bannerList.pagination}
         </section>}
 
       {/* Edit/Save Modal */}
       {showModal && (
-        <AdminDialog title="Hero banner editor" onClose={() => setShowModal(false)} dirty={editorBaseline !== editorSnapshot || Boolean(selectedDesktop || selectedMobile || removeMobileImage)} busy={submitting} closeButton={false} className="admin-editor-dialog">
+        <AdminDialog title="Hero banner editor" onClose={() => setShowModal(false)} dirty={editorDirty} busy={submitting} closeButton={false} className="admin-editor-dialog">
           {closeEditor => (
           <div className="bg-white rounded-2xl shadow-xl w-full max-w-4xl border h-[90vh] flex flex-col justify-between overflow-hidden animate-in fade-in zoom-in-95 duration-200">
             {/* Modal Header */}
@@ -513,7 +548,7 @@ export function HeroBanners() {
 
                 <div className="md:col-span-2">
                   <label className="block text-xs font-bold text-slate-700 uppercase tracking-wide mb-1.5">
-                    Hero Heading / Title <span className="text-red-500">*</span>
+                    <AdminFieldLabel>Hero Heading / Title</AdminFieldLabel>
                   </label>
                   <input
                     type="text"
@@ -529,7 +564,7 @@ export function HeroBanners() {
               {/* Subheading / Description */}
               <div>
                 <label className="block text-xs font-bold text-slate-700 uppercase tracking-wide mb-1.5">
-                  Hero Subtitle / Description <span className="text-red-500">*</span>
+                  <AdminFieldLabel>Hero Subtitle / Description</AdminFieldLabel>
                 </label>
                 <textarea
                   rows={2}
@@ -543,7 +578,7 @@ export function HeroBanners() {
 
               <section className="grid gap-3 sm:grid-cols-2" aria-label="Banner images">
                 <div className="space-y-2">
-                  <AdminFileDrop label="Desktop image" kind="image" value={selectedDesktop} onChange={selectDesktop} disabled={submitting} />
+                  <AdminFileDrop label="Desktop image" required={!isEditing} kind="image" value={selectedDesktop} onChange={selectDesktop} disabled={submitting} />
                   <p className="text-sm text-[var(--admin-muted)]">Recommended 1920 ? 680 px. Keep important content near the centre.</p>
                 </div>
                 <div className="space-y-2">
@@ -769,14 +804,14 @@ export function HeroBanners() {
                 * Required Fields
               </span>
               <div className="flex gap-3">
-                <button
+                {editorDirty && <button
                   type="button"
                   onClick={closeEditor}
                   className="px-4 py-2.5 bg-slate-100 hover:bg-slate-200 text-slate-700 rounded-xl transition text-sm font-semibold"
                   disabled={submitting}
                 >
                   Cancel
-                </button>
+                </button>}
                 <button
                   type="submit"
                   form="hero-slide-form"
