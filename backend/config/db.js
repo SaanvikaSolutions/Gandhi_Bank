@@ -1,14 +1,19 @@
-  const mongoose = require("mongoose");
+const mongoose = require("mongoose");
 
-  const connectDB = async () => {
-    try {
-      await mongoose.connect(process.env.MONGO_URI);
+// Fail DB queries immediately when not connected instead of hanging ~10s.
+mongoose.set("bufferCommands", false);
 
-      console.log("✅ MongoDB Connected");
-    } catch (error) {
-      console.error("❌ MongoDB Connection Error:", error.message);
-      process.exit(1);
-    }
-  };
+const connectDB = async () => {
+  try {
+    await mongoose.connect(process.env.MONGO_URI);
 
-  module.exports = connectDB;
+    console.log("✅ MongoDB Connected");
+  } catch (error) {
+    console.error("❌ MongoDB Connection Error:", error.message);
+    console.warn(
+      "⚠️  Continuing without a database — API routes that need MongoDB will return errors."
+    );
+  }
+};
+
+module.exports = connectDB;
