@@ -1,0 +1,28 @@
+# Netlify config for the frontend (set Netlify "Base directory" to: frontend)
+
+[build]
+  command = "npm run build"
+  publish = "dist"
+
+# Replace BACKEND_URL below with your deployed backend URL
+# (e.g. https://gandhi-bank-api.onrender.com) — in BOTH rules.
+
+# Forward API calls to the backend
+[[redirects]]
+  from = "/api/*"
+  to = "https://BACKEND_URL/api/:splat"
+  status = 200
+  force = true
+
+# Forward uploaded files (resumes, documents) to the backend
+[[redirects]]
+  from = "/uploads/*"
+  to = "https://BACKEND_URL/uploads/:splat"
+  status = 200
+  force = true
+
+# Single-page app: serve index.html for all other routes (e.g. /admin)
+[[redirects]]
+  from = "/*"
+  to = "/index.html"
+  status = 200
