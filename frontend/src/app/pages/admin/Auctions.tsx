@@ -100,9 +100,9 @@ function AuctionEditor({ auction, close, onSaved }: { auction: Auction | null; c
               step={field.name === "reservePrice" ? "0.01" : undefined}
               defaultValue={fieldValue(field.name)} />
           </label>)}
-          <label className="admin-field">Status<select defaultValue={auction?.status ?? "Upcoming"} name="status" className="admin-control">
+          <label className="admin-field">Status<select defaultValue={auction?.status ?? "Upcoming"} name="status" className="admin-control" aria-describedby="auction-status-help">
             {statuses.map(status => <option key={status}>{status}</option>)}
-          </select></label>
+          </select><span id="auction-status-help" className="text-xs text-slate-600">Upcoming and Live auctions show as Completed after the auction date ends in India.</span></label>
           <label className="admin-field sm:col-span-2">Description<textarea className="admin-control" name="description" defaultValue={auction?.description} rows={3} /></label>
         </fieldset>
       </div>

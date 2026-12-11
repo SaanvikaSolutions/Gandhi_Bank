@@ -1,5 +1,30 @@
 const Auction = require("../models/Auction");
 
+const auctionDateFormat = new Intl.DateTimeFormat("en-IN", {
+  timeZone: "Asia/Kolkata",
+  year: "numeric",
+  month: "2-digit",
+  day: "2-digit",
+});
+
+function auctionDay(date) {
+  const parts = auctionDateFormat.formatToParts(date);
+  const value = (type) => Number(parts.find((part) => part.type === type).value);
+  return value("year") * 10000 + value("month") * 100 + value("day");
+}
+
+function auctionResponse(auction, today = auctionDay(new Date())) {
+  const data = auction.toJSON();
+  if (
+    (data.status === "Upcoming" || data.status === "Live") &&
+    data.auctionDate &&
+    auctionDay(data.auctionDate) < today
+  ) {
+    data.status = "Completed";
+  }
+  return data;
+}
+
 // Create Auction
 exports.createAuction = async (req, res) => {
   try {
@@ -14,7 +39,7 @@ exports.createAuction = async (req, res) => {
     res.status(201).json({
       success: true,
       message: "Auction created successfully",
-      data: auction,
+      data: auctionResponse(auction),
     });
   } catch (error) {
     res.status(500).json({
@@ -30,11 +55,12 @@ exports.getAllAuctions = async (req, res) => {
     const auctions = await Auction.find().sort({
       createdAt: -1,
     });
+    const today = auctionDay(new Date());
 
     res.status(200).json({
       success: true,
       count: auctions.length,
-      data: auctions,
+      data: auctions.map((auction) => auctionResponse(auction, today)),
     });
   } catch (error) {
     res.status(500).json({
@@ -58,7 +84,7 @@ exports.getAuctionById = async (req, res) => {
 
     res.status(200).json({
       success: true,
-      data: auction,
+      data: auctionResponse(auction),
     });
   } catch (error) {
     res.status(500).json({
@@ -96,7 +122,7 @@ exports.updateAuction = async (req, res) => {
     res.status(200).json({
       success: true,
       message: "Auction updated successfully",
-      data: updatedAuction,
+      data: updatedAuction && auctionResponse(updatedAuction),
     });
   } catch (error) {
     res.status(500).json({
