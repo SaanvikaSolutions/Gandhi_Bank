@@ -133,11 +133,15 @@ exports.getApplication = async (
 exports.updateApplicationStatus =
   async (req, res) => {
     try {
+      const { status } = req.body;
+      const filter = { _id: req.params.id };
+      if (status !== "Rejected") filter.status = { $ne: "Rejected" };
+
       const application =
-        await Application.findByIdAndUpdate(
-          req.params.id,
+        await Application.findOneAndUpdate(
+          filter,
           {
-            status: req.body.status,
+            status,
           },
           {
             new: true, runValidators: true,
@@ -145,6 +149,12 @@ exports.updateApplicationStatus =
         );
 
       if (!application) {
+        if (await Application.exists({ _id: req.params.id })) {
+          return res.status(409).json({
+            success: false,
+            message: "Rejected applications cannot change hiring stage.",
+          });
+        }
         return res.status(404).json({
           success: false,
           message:

@@ -2,7 +2,7 @@ import { AdminFieldLabel } from "../components/admin/AdminPrimitives";
 import { useState, type FormEvent } from "react";
 import { isAxiosError } from "axios";
 import { Link, Navigate, useNavigate } from "react-router-dom";
-import { ArrowLeft, ArrowRight, Eye, EyeOff, LoaderCircle } from "lucide-react";
+import { ArrowLeft, ArrowRight, CircleAlert, Eye, EyeOff, Info, LoaderCircle, LockKeyhole, Mail } from "lucide-react";
 import { BankBrand } from "../components/common/BankBrand";
 import { loginUser } from "../../services/authService";
 
@@ -65,19 +65,24 @@ export default function AdminLogin() {
           <BankBrand />
         </header>
 
-        <div className="admin-login-form">
+        <section className="admin-login-form" aria-label="Admin sign-in form">
           <h1 className="admin-page-title">Admin sign-in</h1>
-          {notice && <p className="mt-3 text-sm text-[var(--admin-muted)]" role="status">{notice}</p>}
-          <form className="mt-5 space-y-4" noValidate aria-busy={loading} onSubmit={handleSubmit}>
-            <div className="grid min-w-0 gap-1.5 text-sm font-semibold">
+          {notice && <p className="admin-login-message" role="status"><Info size={17} aria-hidden="true" />{notice}</p>}
+          <form className="admin-login-fields" noValidate aria-busy={loading} onSubmit={handleSubmit}>
+            <div className="admin-login-field">
               <label htmlFor="admin-email"><AdminFieldLabel>Work email</AdminFieldLabel></label>
-              <input id="admin-email" name="email" type="email" autoComplete="username" className="admin-control" required readOnly={loading}
-                aria-invalid={Boolean(errors.email)} aria-describedby={errors.email ? "admin-email-error" : undefined} onChange={() => clearError("email")} />
+              <div className="admin-login-input">
+                <Mail size={18} aria-hidden="true" />
+                <input id="admin-email" name="email" type="email" autoComplete="username" autoCapitalize="none" spellCheck={false}
+                  className="admin-control" required readOnly={loading} aria-invalid={Boolean(errors.email)}
+                  aria-describedby={errors.email ? "admin-email-error" : undefined} onChange={() => clearError("email")} />
+              </div>
               {errors.email && <p id="admin-email-error" role="alert" className="admin-login-field-error">{errors.email}</p>}
             </div>
-            <div className="grid min-w-0 gap-1.5 text-sm font-semibold">
+            <div className="admin-login-field">
               <label htmlFor="admin-password"><AdminFieldLabel>Password</AdminFieldLabel></label>
-              <div className="relative admin-password">
+              <div className="admin-login-input admin-password">
+                <LockKeyhole size={18} aria-hidden="true" />
                 <input id="admin-password" name="password" type={showPassword ? "text" : "password"} autoComplete="current-password" className="admin-control" required readOnly={loading}
                   aria-invalid={Boolean(errors.password)} aria-describedby={errors.password ? "admin-password-error" : undefined} onChange={() => clearError("password")} />
                 <button type="button" className="admin-icon-button admin-login-password-toggle" onClick={() => setShowPassword(value => !value)}
@@ -87,16 +92,16 @@ export default function AdminLogin() {
               </div>
               {errors.password && <p id="admin-password-error" role="alert" className="admin-login-field-error">{errors.password}</p>}
             </div>
-            {failure && <p role="alert" className="rounded bg-rose-50 px-3 py-2 text-sm text-rose-900">{failure}</p>}
-            <button type="submit" disabled={loading} className="admin-button admin-button-primary w-full">
+            {failure && <p role="alert" className="admin-login-message admin-login-failure"><CircleAlert size={17} aria-hidden="true" />{failure}</p>}
+            <button type="submit" disabled={loading} className="admin-button admin-button-primary admin-login-submit">
               {loading ? "Signing in…" : "Sign in"}
               {loading ? <LoaderCircle size={17} className="motion-safe:animate-spin" aria-hidden="true" /> : <ArrowRight size={17} aria-hidden="true" />}
             </button>
           </form>
-          <Link to="/" className="mt-3 inline-flex min-h-11 items-center gap-2 text-sm font-semibold text-[var(--admin-navy)] hover:underline">
-            <ArrowLeft size={16} aria-hidden="true" /> Back to the public site
-          </Link>
-        </div>
+          <footer className="admin-login-footer">
+            <Link to="/"><ArrowLeft size={16} aria-hidden="true" /> Back to the public site</Link>
+          </footer>
+        </section>
       </div>
     </main>
   );

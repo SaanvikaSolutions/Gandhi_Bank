@@ -4,6 +4,7 @@ import { Link, useLocation, useNavigate } from "react-router-dom";
 import * as Dialog from "@radix-ui/react-dialog";
 import * as Dropdown from "@radix-ui/react-dropdown-menu";
 import { adminNavigation } from "./AdminSidebar";
+import { AdminPageSearch } from "./AdminPageSearch";
 
 const bankTimeZone = "Asia/Kolkata";
 const dashboardDate = new Intl.DateTimeFormat("en-IN", {
@@ -238,6 +239,7 @@ export function AdminNavbar({ counts }: { counts: Record<string, number> }) {
         )}
       </div>
 
+      <AdminPageSearch key={currentPath} />
       <div className="admin-topbar-actions">
         <NotificationMenu key={id} accountId={id} counts={counts} />
         <Dropdown.Root>

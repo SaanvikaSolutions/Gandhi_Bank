@@ -4,6 +4,7 @@ import { useEffect, useState } from "react";
 import { Mail, Phone } from "lucide-react";
 import { toast } from "sonner";
 import { AdminListFilter, useAdminRecords, AdminRowLabel } from "../../components/admin/AdminRecords";
+import { useAdminBulkStatus } from "../../components/admin/AdminBulkStatus";
 import { getContacts, updateContactStatus } from "../../../services/contactService";
 
 export interface Contact {
@@ -138,17 +139,23 @@ export function Contacts() {
       <label className="admin-field">Received date<input type="date" className="admin-control" value={selectedDate} onChange={event => { setSelectedDate(event.target.value); resetPage(); }} /></label>
     </>,
   });
+  const bulk = useAdminBulkStatus({
+    rows: list.rows, rowName: "enquiries", statuses, update: updateContactStatus,
+    onUpdated: (ids, next) => setContacts(current => current?.map(row => ids.has(row._id) ? { ...row, status: next } : row)),
+  });
   return <div className="admin-page">
     <AdminPageHeader title="Contact Enquiries" description={<p>Read and respond to incoming messages.</p>} />
     {failure ? <div className="admin-surface p-4 space-y-2"><p role="alert">Enquiries could not load.</p><button type="button" className="admin-button admin-button-outline" onClick={() => { setFailure(false); setAttempt(value => value + 1); }}>Retry</button></div>
       : !contacts ? <AdminLoading label="Loading enquiries" /> : <section className="admin-surface admin-directory" aria-label="Enquiry inbox">
         {list.toolbar}
+        {bulk.toolbar}
         {!list.rows.length ? <AdminEmptyState>{contacts.length ? "No enquiries match the current filters." : "No enquiries yet."}</AdminEmptyState> :
           <AdminTableScroll label="Enquiries table"><table role="table" className="admin-scroll-table w-full admin-data-table admin-enquiry-table">
-            <thead role="rowgroup"><tr role="row"><th scope="col">Subject</th><th scope="col">Sender</th><th scope="col">Received</th><th scope="col">Status</th></tr></thead>
+            <thead role="rowgroup"><tr role="row"><th scope="col" className="admin-selection-cell">{bulk.selectAll}</th><th scope="col">Subject</th><th scope="col">Sender</th><th scope="col">Received</th><th scope="col">Status</th></tr></thead>
             <tbody role="rowgroup">{list.rows.map((contact, rowIndex) => <tr role="row" key={contact._id}>
+              <td role="cell" className="admin-selection-cell">{bulk.checkbox(contact._id, contact.subject || contact.name)}</td>
               <td role="cell"><AdminRowLabel number={list.start + rowIndex + 1}>
-                <button type="button" className="admin-queue-open" onClick={() => setParam("id", contact._id)}>
+                <button type="button" className="admin-queue-open" disabled={bulk.busy} onClick={() => setParam("id", contact._id)}>
                   <span className="sr-only">Open enquiry </span>{contact.subject || "Contact enquiry"}
                 </button>
                 {contact.requestType && <p className="text-xs text-[var(--admin-muted)]">{contact.requestType}</p>}

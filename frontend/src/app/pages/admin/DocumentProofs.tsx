@@ -15,9 +15,16 @@ const control = "admin-control";
 const primary = "admin-button admin-button-primary";
 const secondary = "admin-button admin-button-outline";
 const proofStatuses = { draft: "Draft", pending: "In progress", confirmed: "Published", failed: "Failed" };
+const issueDateFormat = new Intl.DateTimeFormat("en-IN", { dateStyle: "medium", timeZone: "Asia/Kolkata" });
+const transactionPhases = {
+  wallet: { label: "Waiting for wallet approval", next: "Approve or cancel the transaction in your wallet." },
+  linking: { label: "Linking transaction", next: "The transaction hash is being linked to this document." },
+  checking: { label: "Checking confirmation", next: "Checking the blockchain for the latest status." },
+};
+type TransactionPhase = keyof typeof transactionPhases;
 const proofStages: Record<ProofStage, { label: string; next?: string }> = {
   draft: { label: "Draft", next: "Register the proof with your wallet to begin verification." },
-  pending: { label: "Pending", next: "Check confirmation to see whether the network has finalized the proof." },
+  pending: { label: "Checking network status", next: "Transaction status updates automatically here." },
   confirmed: { label: "Published" },
   failed: { label: "Failed", next: "Register the proof again or link a valid replacement transaction." },
   submitted: { label: "Transaction submitted", next: "Waiting for the network to include the transaction in a block." },
@@ -26,7 +33,9 @@ const proofStages: Record<ProofStage, { label: string; next?: string }> = {
   review: { label: "Action required", next: "Check confirmation for details or link a valid replacement transaction." },
 };
 
-function ProofProgress({ version, networkAvailable }: { version: DocumentVersion; networkAvailable: boolean }) {
+function ProofProgress({ version, networkAvailable, phase }: {
+  version: DocumentVersion; networkAvailable: boolean; phase?: TransactionPhase;
+}) {
   const container = useRef<HTMLDivElement>(null);
   const [stage, setStage] = useState<ProofStage>("pending");
   const [unavailable, setUnavailable] = useState(false);
@@ -54,27 +63,28 @@ function ProofProgress({ version, networkAvailable }: { version: DocumentVersion
       }
     }
 
-    const observer = new IntersectionObserver(([entry]) => {
+    const observer = typeof IntersectionObserver === "undefined" ? undefined : new IntersectionObserver(([entry]) => {
       visible = entry.isIntersecting;
       if (visible) void check();
     });
-    observer.observe(container.current);
-    const timer = window.setInterval(check, 60000);
+    if (observer) observer.observe(container.current);
+    else { visible = true; void check(); }
+    const timer = window.setInterval(check, 15000);
     document.addEventListener("visibilitychange", check);
     return () => {
       controller.abort();
-      observer.disconnect();
+      observer?.disconnect();
       window.clearInterval(timer);
       document.removeEventListener("visibilitychange", check);
     };
   }, [version._id, live]);
 
-  const current = live && !unavailable ? stage : version.status;
-  const { label, next } = proofStages[current];
-  const hint = unavailable ? "Live status is unavailable. Try checking confirmation again." :
+  const current = live ? stage : version.status;
+  const { label, next } = phase ? transactionPhases[phase] : proofStages[current];
+  const hint = phase ? next : unavailable ? "Live status is temporarily unavailable. The page will retry." :
     version.status === "pending" && !networkAvailable ? "Blockchain settings are incomplete. Check again after setup." : next;
   return <div ref={container} className="admin-proof-status" aria-live="polite">
-    <span className="admin-status" data-status={current}>{label}</span>
+    <span className="admin-status" data-status={phase ? "pending" : current}>{label}</span>
     {hint && <p className="mt-1 text-xs text-[var(--admin-muted)]">{hint}</p>}
   </div>;
 }
@@ -216,6 +226,7 @@ function DocumentProofAdminSection({ category, subject, status, query, version, 
   const uploadDirty = uploadFieldsDirty || Boolean(file || previousId) || subjectId !== subject;
   const [uploadFailure, setUploadFailure] = useState("");
   const [working, setWorking] = useState("");
+  const [transactionPhase, setTransactionPhase] = useState<TransactionPhase>();
   const [failure, setFailure] = useState("");
   const [showRecovery, setShowRecovery] = useState("");
   const [recoveryHash, setRecoveryHash] = useState("");
@@ -285,14 +296,17 @@ function DocumentProofAdminSection({ category, subject, status, query, version, 
   async function updateDocument(document: DocumentVersion, action: "publish" | "refresh" | "recover") {
     let attemptedHash = "";
     setWorking(document._id);
+    const storedHash = action === "publish" ? savedTransaction(document._id) : "";
+    setTransactionPhase(action === "refresh" ? "checking" : action === "recover" || storedHash ? "linking" : "wallet");
     try {
       let updated: DocumentVersion;
       if (action === "refresh") {
         updated = await refreshTransaction(document._id);
       } else {
         attemptedHash = action === "recover" ? recoveryHash.trim() :
-          savedTransaction(document._id) || await publishWithWallet(document._id);
+          storedHash || await publishWithWallet(document._id);
         if (action === "publish") rememberTransaction(document._id, attemptedHash);
+        setTransactionPhase("linking");
         updated = await attachTransaction(document._id, attemptedHash);
         setShowRecovery("");
       }
@@ -306,7 +320,7 @@ function DocumentProofAdminSection({ category, subject, status, query, version, 
       } else if (action === "refresh") {
         toast.info("The proof is still awaiting finality. Check again later.");
       } else {
-        toast.info("Transaction linked. Check confirmation after the network finalizes it.");
+        toast.info("Transaction linked. Follow its progress in the document list.");
       }
     } catch (error) {
       const fallback = error instanceof Error ? error.message : "The proof could not be updated.";
@@ -317,6 +331,7 @@ function DocumentProofAdminSection({ category, subject, status, query, version, 
         setRecoveryHash(saved);
       }
     } finally {
+      setTransactionPhase(undefined);
       setWorking("");
     }
   }
@@ -402,8 +417,11 @@ function DocumentProofAdminSection({ category, subject, status, query, version, 
                       </a>
                     </AdminRowLabel>
                     <span className="admin-proof-list-meta"><span className="sr-only">Version </span>{document.version}</span>
-                    <time className="admin-proof-list-meta" dateTime={document.issueDate}><span className="sr-only">Issued </span>{document.issueDate}</time>
-                    <ProofProgress key={document.transactionHash ?? ""} version={document} networkAvailable={Boolean(data.network)} />
+                    <time className="admin-proof-list-meta" dateTime={document.issueDate}><span className="sr-only">Issued </span>
+                      {Number.isFinite(Date.parse(document.issueDate)) ? issueDateFormat.format(new Date(document.issueDate)) : "Date unavailable"}
+                    </time>
+                    <ProofProgress key={document.transactionHash ?? ""} version={document} networkAvailable={Boolean(data.network)}
+                      phase={working === document._id ? transactionPhase : undefined} />
                     <div className="admin-proof-row-actions">
                       {document.status === "pending" && <button className={primary} disabled={!data.network || Boolean(working)} type="button"
                         onClick={() => void updateDocument(document, "refresh")}>{working === document._id ? "Working…" : "Check confirmation"}</button>}
