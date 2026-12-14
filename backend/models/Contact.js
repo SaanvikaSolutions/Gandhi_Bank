@@ -37,6 +37,9 @@ const contactSchema = new mongoose.Schema(
             enum: ["Pending", "Completed"],
             default: "Pending"
         },
+        internalNote: { type: String, default: "", maxlength: 1000 },
+        lastHandledAt: Date,
+        lastHandledBy: String,
     },
     {
         timestamps: true,

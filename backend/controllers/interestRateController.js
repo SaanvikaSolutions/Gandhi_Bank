@@ -1,4 +1,5 @@
 const InterestRate = require("../models/InterestRate");
+const { recordAdminActivity } = require("../utils/adminActivity");
 
 // GET Interest Rates
 exports.getInterestRates = async (req, res) => {
@@ -61,6 +62,7 @@ exports.updateInterestRates = async (req, res) => {
       await rates.save();
     }
 
+    await recordAdminActivity(req, "Interest Rates", "Updated public interest rates", "/admin/interest-rates");
     res.status(200).json({
       success: true,
       message: "Interest rates updated successfully.",
@@ -86,6 +88,7 @@ exports.createInterestRates = async (req, res) => {
     }
 
     const rates = await InterestRate.create(req.body);
+    await recordAdminActivity(req, "Interest Rates", "Created public interest rates", "/admin/interest-rates");
     res.status(201).json({
       success: true,
       message: "Interest rates created successfully.",

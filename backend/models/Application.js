@@ -1,5 +1,13 @@
 const mongoose = require("mongoose");
 
+const statuses = ["Applied", "Shortlisted", "Interview", "Selected", "Rejected"];
+const stageChange = new mongoose.Schema({
+  from: { type: String, enum: statuses, required: true },
+  to: { type: String, enum: statuses, required: true },
+  actor: { type: String, required: true },
+  at: { type: Date, required: true },
+}, { _id: false });
+
 const applicationSchema = new mongoose.Schema(
   {
     careerId: {
@@ -32,15 +40,10 @@ const applicationSchema = new mongoose.Schema(
 
     status: {
       type: String,
-      enum: [
-        "Applied",
-        "Shortlisted",
-        "Interview",
-        "Selected",
-        "Rejected",
-      ],
+      enum: statuses,
       default: "Applied",
     },
+    stageHistory: { type: [stageChange], default: [] },
   },
   {
     timestamps: true,
@@ -51,3 +54,4 @@ module.exports = mongoose.model(
   "Application",
   applicationSchema
 );
+module.exports.statuses = statuses;

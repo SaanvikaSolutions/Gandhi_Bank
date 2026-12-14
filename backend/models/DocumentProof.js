@@ -20,6 +20,7 @@ const schema = new mongoose.Schema({
   chainId: Number,
   publisher: String,
   blockNumber: Number,
+  submittedAt: Date,
   registeredAt: Date,
 }, { timestamps: true });
 

@@ -1,4 +1,6 @@
 const Contact = require("../models/Contact");
+const { isObjectIdOrHexString } = require("mongoose");
+const { adminName, recordAdminActivity } = require("../utils/adminActivity");
 
 exports.createContact = async (req, res) => {
   try {
@@ -73,11 +75,15 @@ exports.deleteContact = async (req, res) => {
 
 exports.updateStatus = async (req, res) => {
   try {
+    const { status } = req.body ?? {};
+    if (!["Pending", "Completed"].includes(status)) return res.status(400).json({ message: "Choose a valid enquiry status." });
     const contact = await Contact.findByIdAndUpdate(
       req.params.id,
-      { status: req.body.status },
-      { new: true }
+      { $set: { status, lastHandledAt: new Date(), lastHandledBy: adminName(req) } },
+      { new: true, runValidators: true }
     );
+    if (!contact) return res.status(404).json({ message: "Contact not found" });
+    await recordAdminActivity(req, "Contact Enquiries", status === "Completed" ? "Completed enquiry" : "Reopened enquiry", `/admin/contacts?id=${contact._id}`);
 
     res.status(200).json({
       success: true,
@@ -89,4 +95,17 @@ exports.updateStatus = async (req, res) => {
       message: "Server Error",
     });
   }
+};
+
+exports.updateNote = async (req, res) => {
+  if (!isObjectIdOrHexString(req.params.id)) return res.status(404).json({ message: "Contact not found" });
+  const note = typeof req.body?.note === "string" ? req.body.note.trim() : null;
+  if (note === null || note.length > 1000) return res.status(400).json({ message: "Enter an internal note of up to 1,000 characters." });
+
+  const contact = await Contact.findByIdAndUpdate(req.params.id, {
+    $set: { internalNote: note, lastHandledAt: new Date(), lastHandledBy: adminName(req) },
+  }, { new: true, runValidators: true });
+  if (!contact) return res.status(404).json({ message: "Contact not found" });
+  await recordAdminActivity(req, "Contact Enquiries", note ? "Updated internal note" : "Removed internal note", `/admin/contacts?id=${contact._id}`);
+  res.json({ data: contact });
 };

@@ -71,10 +71,22 @@ export async function getConfirmedProof(id: string) {
   return response.data.data;
 }
 
-export async function getAdminDocuments(category: DocumentCategory, signal: AbortSignal) {
-  const response = await API.get<DocumentAdminData>(`${path}/admin`, { params: { category }, signal });
-  if (!Array.isArray(response.data?.data) || !Array.isArray(response.data?.listings)) throw new Error("Invalid document response");
-  return response.data;
+export async function getAdminDocuments(category: DocumentCategory | undefined, signal: AbortSignal): Promise<DocumentAdminData> {
+  try {
+    const response = await API.get<DocumentAdminData>(`${path}/admin`, { params: { category }, signal });
+    if (!Array.isArray(response.data?.data) || !Array.isArray(response.data?.listings)) throw new Error("Invalid document response");
+    return response.data;
+  } catch (error) {
+    if (category || !axios.isAxiosError(error) || error.response?.status !== 400 ||
+      error.response.data?.message !== "Choose a valid document section.") throw error;
+
+    // Older backends only accept a specific section on this endpoint.
+    const categories = Object.keys(documentCategories) as DocumentCategory[];
+    const sections = await Promise.all(categories.map(section => getAdminDocuments(section, signal)));
+    const data = sections.flatMap(section => section.data)
+      .sort((a, b) => b.issueDate.localeCompare(a.issueDate) || b.version - a.version);
+    return { data, listings: [], network: sections.find(section => section.network)?.network ?? null };
+  }
 }
 
 export async function createDocument(form: FormData) {

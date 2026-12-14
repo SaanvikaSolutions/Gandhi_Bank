@@ -80,6 +80,7 @@ app.get("/", (req, res) => {
 // API Routes
 // ================================
 app.use("/api/document-proofs", require("./routes/documentProofRoutes"));
+app.use("/api/admin", require("./routes/adminWorkflowRoutes"));
 app.get("/api/admin/queue-counts", adminAuth, async (_req, res) => {
   const [proofs, contacts, applicants] = await Promise.allSettled([
     DocumentProof.countDocuments({ status: "pending" }),

@@ -2,7 +2,7 @@ import { createContext, useContext, useRef, useState, type ReactNode, type RefOb
 import * as Dialog from "@radix-ui/react-dialog";
 import * as AlertDialog from "@radix-ui/react-alert-dialog";
 import * as Dropdown from "@radix-ui/react-dropdown-menu";
-import { Edit, Inbox, LoaderCircle, MoreHorizontal, Trash2, X } from "lucide-react";
+import { Edit, Eye, Inbox, LoaderCircle, MoreHorizontal, Trash2, X } from "lucide-react";
 import { isAxiosError } from "axios";
 import { Skeleton } from "../ui/skeleton";
 
@@ -31,18 +31,27 @@ export function AdminFieldLabel({ children, required = true }: { children: React
   return <span>{children}{required && <span className="admin-required-mark" aria-hidden="true"> *</span>}</span>;
 }
 
-export function AdminRecordMenu({ name, onEdit, onDelete }: { name: string; onEdit: () => void; onDelete: () => void }) {
+export function AdminRowActions({ name, children, disabled = false }: { name: string; children: ReactNode; disabled?: boolean }) {
   return <Dropdown.Root modal={false}>
-    <Dropdown.Trigger type="button" className="admin-icon-button admin-record-icon" aria-label={"More actions for " + name} title="More actions">
+    <Dropdown.Trigger type="button" className="admin-icon-button admin-record-icon" aria-label={"More actions for " + name} title="More actions" disabled={disabled}>
       <MoreHorizontal size={20} aria-hidden="true" />
     </Dropdown.Trigger>
     <Dropdown.Portal>
       <Dropdown.Content className="admin-theme admin-menu" align="end" sideOffset={6}>
-        <Dropdown.Item onSelect={() => window.requestAnimationFrame(onEdit)}>Edit <Edit size={15} aria-hidden="true" /></Dropdown.Item>
-        <Dropdown.Item onSelect={() => window.requestAnimationFrame(onDelete)}>Delete <Trash2 size={15} aria-hidden="true" /></Dropdown.Item>
+        {children}
       </Dropdown.Content>
     </Dropdown.Portal>
   </Dropdown.Root>;
+}
+
+export function AdminRecordMenu({ name, onView, onEdit, onDelete, deleteLabel = "Delete", disabled = false }: {
+  name: string; onView?: () => void; onEdit?: () => void; onDelete?: () => void; deleteLabel?: string; disabled?: boolean;
+}) {
+  return <AdminRowActions name={name} disabled={disabled}>
+    {onView && <Dropdown.Item onSelect={() => window.requestAnimationFrame(onView)}>View <Eye size={15} aria-hidden="true" /></Dropdown.Item>}
+    {onEdit && <Dropdown.Item onSelect={() => window.requestAnimationFrame(onEdit)}>Edit <Edit size={15} aria-hidden="true" /></Dropdown.Item>}
+    {onDelete && <Dropdown.Item onSelect={() => window.requestAnimationFrame(onDelete)}>{deleteLabel} <Trash2 size={15} aria-hidden="true" /></Dropdown.Item>}
+  </AdminRowActions>;
 }
 
 type Confirmation = { name: string; action: () => void | Promise<void> };

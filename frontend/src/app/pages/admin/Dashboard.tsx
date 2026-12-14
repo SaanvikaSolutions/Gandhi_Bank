@@ -11,7 +11,9 @@ import { getDownloads } from "../../../services/downloadService";
 import { getHeroBanners } from "../../../services/heroBannerService";
 import { getLoans } from "../../../services/loanService";
 import { getServicePages } from "../../../services/servicePageService";
-import { documentCategories, getPendingProofSummary } from "../../../services/documentProofService";
+import { documentCategories } from "../../../services/documentProofService";
+import { getAdminWorkItems } from "../../../services/adminWorkflowService";
+import { workItemAge } from "../../components/admin/AdminWorkflow";
 import { EnquiryDetails, type Contact } from "./Contacts";
 
 type ApplicantSummary = { status: string; createdAt?: string };
@@ -36,7 +38,7 @@ const requests = {
   applications: () => getApplications().then(rows<ApplicantSummary>),
   auctions: () => getAuctions().then(rows<AuctionSummary>),
   downloads: () => getDownloads().then(rows<unknown>),
-  proofs: getPendingProofSummary,
+  work: getAdminWorkItems,
   content: () => Promise.allSettled(content.map(item => item.load().then(rows<ContentSummary>))),
 };
 type Results = { [key in Request]?: Awaited<ReturnType<(typeof requests)[key]>> | null };
@@ -161,7 +163,12 @@ export function Dashboard() {
   useEffect(() => {
     let active = true;
     for (const key of Object.keys(requests) as Request[]) void load(key, () => active);
-    return () => { active = false; };
+    const refreshQueue = () => void load("work", () => active);
+    window.addEventListener("admin-queues-updated", refreshQueue);
+    return () => {
+      active = false;
+      window.removeEventListener("admin-queues-updated", refreshQueue);
+    };
   }, []);
 
   function unavailable(key: Request, label: string) {
@@ -169,13 +176,7 @@ export function Dashboard() {
       <button type="button" className="admin-button admin-button-outline" onClick={() => void load(key)}>Retry<span className="sr-only"> {label.toLowerCase()}</span></button></div>;
   }
 
-  const pending = data.enquiries?.filter(item => item.status === "Pending").length ?? 0;
-  const applied = data.applications?.filter(item => item.status === "Applied").length ?? 0;
-  const tasks = [
-    ...(data.proofs ?? []).map(({ category, count }) => ({ label: `Check ${documentCategories[category].toLowerCase()} proofs`, count, path: `/admin/document-verification?section=${category}&status=pending` })),
-    ...(pending ? [{ label: "Review pending enquiries", count: pending, path: "/admin/contacts?status=Pending" }] : []),
-    ...(applied ? [{ label: "Review new applications", count: applied, path: "/admin/applicants?status=Applied" }] : []),
-  ];
+  const tasks = data.work ?? [];
   const metrics = [
     { key: "auctions" as const, label: "Auctions", path: "/admin/auctions", icon: Gavel },
     { key: "enquiries" as const, label: "Contact enquiries", path: "/admin/contacts", icon: Mail },
@@ -186,7 +187,6 @@ export function Dashboard() {
   const activityFailed = data.enquiries === null || data.applications === null;
   const stageCounts = stages.map(stage => ({ stage, count: data.applications?.filter(item => item.status === stage).length ?? 0 }));
   const maxStage = Math.max(1, ...stageCounts.map(item => item.count));
-  const queueLoading = data.proofs === undefined || data.enquiries === undefined || data.applications === undefined;
 
   return <div className="admin-page admin-operations">
     <AdminPageHeader title="Dashboard" description={<p>Website operations and incoming requests</p>} />
@@ -205,27 +205,20 @@ export function Dashboard() {
     </section>
 
     <div className="admin-dashboard-grid">
-      <section className="admin-surface" aria-labelledby="dashboard-attention">
-        <h2 className="admin-panel-heading" id="dashboard-attention">Needs attention</h2>
-        {tasks.length > 0 && <ul className="divide-y divide-[var(--admin-border)]">{tasks.map(task => <li key={task.path}>
-          <Link to={task.path} className="admin-dashboard-row"><span>{task.label}</span><strong className="admin-status" data-status="pending">{task.count}</strong><ArrowRight size={16} aria-hidden="true" /></Link>
-        </li>)}</ul>}
-        {data.proofs === null && unavailable("proofs", "Document proof counts")}
-        {data.enquiries === null && unavailable("enquiries", "Pending enquiry count")}
-        {data.applications === null && unavailable("applications", "Application count")}
-        {queueLoading && tasks.length === 0 && <AdminLoading label="Loading work queue" />}
-        {!queueLoading && data.proofs && data.enquiries && data.applications && !tasks.length && <AdminEmptyState>You’re all caught up.</AdminEmptyState>}
-      </section>
-      <section className="admin-surface self-start" aria-labelledby="dashboard-actions">
-        <h2 className="admin-panel-heading" id="dashboard-actions">Quick actions</h2>
-        <ul className="divide-y divide-[var(--admin-border)]">{shortcuts.map(({ label, path, icon: Icon }) => <li key={path}>
-          <Link className="admin-dashboard-row" to={path}><Icon size={18} aria-hidden="true" /><span>{label}</span><ArrowRight size={16} aria-hidden="true" /></Link>
-        </li>)}</ul>
-      </section>
-    </div>
-
-    <div className="admin-dashboard-grid admin-dashboard-panels">
       <div className="admin-dashboard-stack">
+        <section className="admin-surface" aria-labelledby="dashboard-attention">
+          <h2 className="admin-panel-heading" id="dashboard-attention">Needs attention</h2>
+          {tasks.length > 0 && <ul className="divide-y divide-[var(--admin-border)]">{tasks.map(task => <li key={task.path}>
+            <Link to={task.path} className="admin-dashboard-row admin-work-task">
+              <span>{task.title}<small>{task.kind === "proof" ? (task.category && documentCategories[task.category]) || "Document proof"
+                : task.kind === "application" ? "New application" : task.detail ? "Enquiry · " + task.detail : "Enquiry"}</small></span>
+              <time className="admin-work-meta" dateTime={task.date}>{workItemAge(task.date)}</time><ArrowRight size={16} aria-hidden="true" />
+            </Link>
+          </li>)}</ul>}
+          {data.work === null && unavailable("work", "Work queue")}
+          {data.work === undefined && <AdminLoading label="Loading work queue" />}
+          {data.work && !tasks.length && <AdminEmptyState>You’re all caught up.</AdminEmptyState>}
+        </section>
         <IncomingActivity days={chartData} retry={activityFailed ? () => {
           if (data.enquiries === null) void load("enquiries");
           if (data.applications === null) void load("applications");
@@ -243,6 +236,12 @@ export function Dashboard() {
         </section>
       </div>
       <div className="admin-dashboard-stack">
+        <section className="admin-surface" aria-labelledby="dashboard-actions">
+          <h2 className="admin-panel-heading" id="dashboard-actions">Quick actions</h2>
+          <ul className="divide-y divide-[var(--admin-border)]">{shortcuts.map(({ label, path, icon: Icon }) => <li key={path}>
+            <Link className="admin-dashboard-row" to={path}><Icon size={18} aria-hidden="true" /><span>{label}</span><ArrowRight size={16} aria-hidden="true" /></Link>
+          </li>)}</ul>
+        </section>
         <section className="admin-surface" aria-labelledby="dashboard-hiring">
           <h2 className="admin-panel-heading" id="dashboard-hiring">Hiring stages</h2>
           {data.applications === null ? unavailable("applications", "Hiring stages")

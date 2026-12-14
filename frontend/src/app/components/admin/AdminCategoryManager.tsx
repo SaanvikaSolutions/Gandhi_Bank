@@ -183,7 +183,7 @@ export function AdminCategoryManager({ kind, pagesPath, api }: {
       {list.toolbar}
       {list.rows.length ? <AdminTableScroll label="Category records"><table role="table" className="admin-scroll-table admin-data-table admin-categories-table w-full">
         <thead role="rowgroup"><tr role="row">
-          <th scope="col">Category</th><th scope="col">{columns[4].label}</th><th scope="col">Display order</th><th scope="col">Status</th><th scope="col">Actions</th>
+          <th scope="col">Category</th><th scope="col">{columns[4].label}</th><th scope="col">Display order</th><th scope="col">Status</th><th scope="col" className="admin-table-actions">Actions</th>
         </tr></thead>
         <tbody role="rowgroup">{list.rows.map((category, rowIndex) => {
           const pages = pagesFor(category._id);

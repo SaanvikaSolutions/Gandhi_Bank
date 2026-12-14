@@ -485,7 +485,7 @@ export function Loans() {
               <thead role="rowgroup"><tr role="row">
                 <th role="columnheader">Loan page</th><th role="columnheader">Category</th>
                 <th role="columnheader">Rate</th><th role="columnheader">Tenure</th>
-                <th role="columnheader">Status</th><th role="columnheader">Actions</th>
+                <th role="columnheader">Status</th><th role="columnheader" className="admin-table-actions">Actions</th>
               </tr></thead>
               <tbody role="rowgroup">{loanList.rows.map((loan, index) => {
                 const category = categoryFor(loan);
@@ -501,14 +501,14 @@ export function Loans() {
                   <td role="cell">{category?.name || "Uncategorized"}</td>
                   <td role="cell">{rate}</td>
                   <td role="cell">{tenure}</td>
-                  <td role="cell">{status}{loan.isActive && category?.isActive === false && <small className="block text-[var(--admin-muted)]">Category inactive</small>}</td>
+                  <td role="cell">{status}{loan.isActive && category?.isActive === false && <small className="admin-table-secondary">Category inactive</small>}</td>
                   <td role="cell">
                     <div className="flex items-center gap-2">
-                      <button type="button" className="admin-button admin-button-outline" aria-label={"Edit " + loan.title} onClick={() => handleEditClick(loan)}><Edit size={15} aria-hidden="true" /> Edit</button>
                       <Dropdown.Root modal={false}>
-                        <Dropdown.Trigger className="admin-button admin-button-outline" aria-label={"More actions for " + loan.title}><MoreHorizontal size={18} aria-hidden="true" /></Dropdown.Trigger>
+                        <Dropdown.Trigger className="admin-icon-button admin-record-icon" aria-label={"More actions for " + loan.title}><MoreHorizontal size={18} aria-hidden="true" /></Dropdown.Trigger>
                         <Dropdown.Portal>
                           <Dropdown.Content className="admin-theme admin-menu" align="end" sideOffset={6}>
+                            <Dropdown.Item onSelect={() => window.requestAnimationFrame(() => handleEditClick(loan))}>Edit <Edit size={15} aria-hidden="true" /></Dropdown.Item>
                             {publicUrl && <Dropdown.Item asChild><Link to={publicUrl}>View public page</Link></Dropdown.Item>}
                             <Dropdown.Item asChild><Link to={proofUrl}>Manage verified PDFs</Link></Dropdown.Item>
                             <Dropdown.Item onSelect={() => void handleTogglePublish(loan)}>{loan.isActive ? "Unpublish" : "Publish"}</Dropdown.Item>

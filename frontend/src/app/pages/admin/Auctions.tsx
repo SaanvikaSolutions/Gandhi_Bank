@@ -6,6 +6,7 @@ import { Link, useSearchParams } from "react-router-dom";
 import { toast } from "sonner";
 import { AdminDialog, AdminEmptyState, AdminLoading, AdminPageHeader, useAdminConfirm, AdminTableScroll, AdminFieldLabel } from "../../components/admin/AdminPrimitives";
 import { AdminListFilter, useAdminRecords, AdminRowLabel } from "../../components/admin/AdminRecords";
+import { AdminValueComparison, type AdminValueChange } from "../../components/admin/AdminWorkflow";
 import { createAuction, deleteAuction, getAuctions, updateAuction } from "../../../services/auctionService";
 import { documentError, getPublicDocuments, type DocumentVersion } from "../../../services/documentProofService";
 
@@ -55,6 +56,7 @@ function formatDate(date: string) {
 
 function AuctionEditor({ auction, close, onSaved }: { auction: Auction | null; close: () => void; onSaved: () => void }) {
   const [dirty, setDirty] = useState(false);
+  const [changes, setChanges] = useState<AdminValueChange[]>([]);
   const [busy, setBusy] = useState(false);
   const [failure, setFailure] = useState("");
 
@@ -67,6 +69,21 @@ function AuctionEditor({ auction, close, onSaved }: { auction: Auction | null; c
     setDirty(editorFields.some(({ name }) => values.get(name) !== String(fieldValue(name) ?? ""))
       || values.get("status") !== (auction?.status ?? "Upcoming")
       || values.get("description") !== (auction?.description ?? ""));
+    if (!auction) return;
+    const updated = [];
+    for (const { name, label } of editorFields) {
+      const before = String(fieldValue(name) ?? "");
+      const after = String(values.get(name) ?? "");
+      if (before === after) continue;
+      const format = name === "reservePrice" ? (value: string) => value ? money.format(Number(value)) : ""
+        : name === "auctionDate" ? (value: string) => value ? formatDate(value) : "" : (value: string) => value;
+      updated.push({ label, before: format(before), after: format(after) });
+    }
+    const status = String(values.get("status") ?? "");
+    if (status !== auction.status) updated.push({ label: "Status", before: auction.status, after: status });
+    const description = String(values.get("description") ?? "");
+    if (description !== (auction.description ?? "")) updated.push({ label: "Description", before: auction.description ?? "", after: description });
+    setChanges(updated);
   }
 
   async function save(event: FormEvent<HTMLFormElement>) {
@@ -105,8 +122,9 @@ function AuctionEditor({ auction, close, onSaved }: { auction: Auction | null; c
           </select><span id="auction-status-help" className="text-xs text-slate-600">Upcoming and Live auctions show as Completed after the auction date ends in India.</span></label>
           <label className="admin-field sm:col-span-2">Description<textarea className="admin-control" name="description" defaultValue={auction?.description} rows={3} /></label>
         </fieldset>
+        <AdminValueComparison changes={changes} />
       </div>
-      <footer className="admin-upload-dialog-footer">
+      <footer className={"admin-upload-dialog-footer" + (dirty ? " admin-mobile-save" : "")}>
         {failure && <p role="alert" className="w-full text-sm text-red-900">{failure}</p>}
         <div className="admin-header-actions">
           {dirty && <button type="button" className="admin-button admin-button-outline" disabled={busy} onClick={closeEditor}>Cancel</button>}
@@ -218,7 +236,7 @@ export function AdminAuctions() {
                 <th scope="col">District</th>
                 <th scope="col">State</th>
                 <th scope="col">Description</th>
-                <th scope="col">Actions</th>
+                <th scope="col" className="admin-table-actions">Actions</th>
               </tr></thead>
               <tbody>{list.rows.map((auction, rowIndex) => {
                 const notice = currentNotices.get(auction._id);
@@ -230,11 +248,11 @@ export function AdminAuctions() {
                   </time></td>
                   <td className="admin-auction-price"><strong>{auction.reservePrice !== "" && Number.isFinite(Number(auction.reservePrice)) ? money.format(Number(auction.reservePrice)) : "Unavailable"}</strong></td>
                   <td>{auction.propertyType || "—"}</td>
-                  <td>{auction.area || "—"}</td>
+                  <td className="admin-auction-size">{auction.area || "—"}</td>
                   <td className="admin-auction-address">{auction.location || "—"}</td>
                   <td>{auction.district || "—"}</td>
                   <td>{auction.state || "—"}</td>
-                  <td className="admin-auction-description">{auction.description || "—"}</td>
+                  <td className="admin-auction-description"><span className="admin-table-truncate" title={auction.description}>{auction.description || "—"}</span></td>
                   <td>
                       <Dropdown.Root modal={false}>
                         <Dropdown.Trigger type="button" className="admin-icon-button admin-record-icon" aria-label={"More actions for " + auction.property}>

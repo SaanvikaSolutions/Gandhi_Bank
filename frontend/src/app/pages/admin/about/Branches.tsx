@@ -142,7 +142,7 @@ export function AdminBranches() {
                   <th scope="col">Address</th>
                   <th scope="col">Working days</th>
                   <th scope="col">Timings</th>
-                  <th scope="col">Actions</th>
+                  <th scope="col" className="admin-table-actions">Actions</th>
                 </tr>
               </thead>
               <tbody>{list.rows.map((branch, rowIndex) => <tr key={branch._id ?? branch.ifsc}>

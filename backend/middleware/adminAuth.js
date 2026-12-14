@@ -34,10 +34,11 @@ module.exports = async (req, res, next) => {
   }
 
   try {
-    const admin = await Admin.findById(req.user.id).select("role sessionVersion").lean();
+    const admin = await Admin.findById(req.user.id).select("name role sessionVersion").lean();
     if (!admin || admin.role !== "admin" || (admin.sessionVersion ?? 0) !== (req.user.sessionVersion ?? 0)) {
       return res.status(401).json({ message: "Session expired" });
     }
+    req.admin = admin;
     next();
   } catch (error) {
     next(error);

@@ -439,7 +439,7 @@ export function HeroBanners() {
         </div> : <section className="admin-surface" aria-label="Hero banners">
           {banners.length ? <AdminTableScroll label="Hero banner slides"><table role="table" className="admin-scroll-table admin-data-table admin-hero-table w-full">
             <thead role="rowgroup"><tr role="row">
-              <th scope="col">Banner</th><th scope="col">Slide order</th><th scope="col">Visibility</th><th scope="col">Actions</th>
+              <th scope="col">Banner</th><th scope="col">Slide order</th><th scope="col">Visibility</th><th scope="col" className="admin-table-actions">Actions</th>
             </tr></thead>
             <tbody role="rowgroup" aria-busy={savingOrder}>{bannerList.rows.map((banner, rowIndex) => {
               const index = bannerList.start + rowIndex;
@@ -468,7 +468,7 @@ export function HeroBanners() {
                 <div className="min-w-0">
                   <AdminRowLabel number={index + 1}>
                     <strong>{banner.title}</strong>
-                    <p className="text-sm text-[var(--admin-muted)]">{banner.mobileImage ? "Custom mobile image" : "Uses desktop image on mobile"}</p>
+                    <small className="admin-table-secondary">{banner.mobileImage ? "Custom mobile image" : "Uses desktop image on mobile"}</small>
                   </AdminRowLabel>
                 </div>
               </div></td>
@@ -488,6 +488,9 @@ export function HeroBanners() {
                       <Dropdown.Item disabled={listBusy} onSelect={() => window.requestAnimationFrame(() => handleEditClick(banner))}>
                         Edit <Edit size={15} aria-hidden="true" />
                       </Dropdown.Item>
+                      <Dropdown.Item onSelect={() => window.requestAnimationFrame(() => setPreview(banner))}>
+                        Preview <Eye size={15} aria-hidden="true" />
+                      </Dropdown.Item>
                       <Dropdown.CheckboxItem checked={banner.isActive} aria-disabled={listBusy}
                         onSelect={event => { event.preventDefault(); void handleTogglePublish(banner); }}>
                         Show on homepage
@@ -499,8 +502,6 @@ export function HeroBanners() {
                     </Dropdown.Content>
                   </Dropdown.Portal>
                 </Dropdown.Root>
-                <button type="button" className="admin-icon-button" aria-label={"Preview " + banner.title} title="Preview banner" aria-haspopup="dialog"
-                  onClick={() => setPreview(banner)}><Eye size={19} aria-hidden="true" /></button>
               </div></td>
             </tr>;
             })}</tbody>

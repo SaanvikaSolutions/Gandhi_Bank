@@ -1,6 +1,7 @@
 const Application = require("../models/Application");
 const path = require("node:path");
 const { isObjectIdOrHexString } = require("mongoose");
+const { adminName, recordAdminActivity } = require("../utils/adminActivity");
 
 exports.getCareerApplicationCounts = async (req, res, next) => {
   try {
@@ -133,34 +134,21 @@ exports.getApplication = async (
 exports.updateApplicationStatus =
   async (req, res) => {
     try {
-      const { status } = req.body;
-      const filter = { _id: req.params.id };
-      if (status !== "Rejected") filter.status = { $ne: "Rejected" };
+      const { status } = req.body ?? {};
+      if (!Application.statuses.includes(status)) return res.status(400).json({ message: "Choose a valid hiring stage." });
+      if (!isObjectIdOrHexString(req.params.id)) return res.status(404).json({ message: "Application not found" });
+      const current = await Application.findById(req.params.id);
+      if (!current) return res.status(404).json({ message: "Application not found" });
+      const from = current.status;
+      if (from === status) return res.json({ success: true, data: current });
+      if (from === "Rejected") return res.status(409).json({ message: "Rejected applications cannot change hiring stage." });
 
-      const application =
-        await Application.findOneAndUpdate(
-          filter,
-          {
-            status,
-          },
-          {
-            new: true, runValidators: true,
-          }
-        );
-
-      if (!application) {
-        if (await Application.exists({ _id: req.params.id })) {
-          return res.status(409).json({
-            success: false,
-            message: "Rejected applications cannot change hiring stage.",
-          });
-        }
-        return res.status(404).json({
-          success: false,
-          message:
-            "Application not found",
-        });
-      }
+      const application = await Application.findOneAndUpdate({ _id: current._id, status: from }, {
+        $set: { status },
+        $push: { stageHistory: { from, to: status, actor: adminName(req), at: new Date() } },
+      }, { new: true, runValidators: true });
+      if (!application) return res.status(409).json({ message: "This application changed while you were editing it. Refresh and try again." });
+      await recordAdminActivity(req, "Applicants", `Changed hiring stage from ${from} to ${status}`, `/admin/applicants?id=${application._id}`);
 
       res.status(200).json({
         success: true,

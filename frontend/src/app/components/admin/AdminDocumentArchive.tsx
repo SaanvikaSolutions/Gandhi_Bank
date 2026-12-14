@@ -4,7 +4,7 @@ import * as Dropdown from "@radix-ui/react-dropdown-menu";
 import { ExternalLink, MoreHorizontal, Plus, ShieldCheck, Trash2 } from "lucide-react";
 import { Link } from "react-router-dom";
 import { toast } from "sonner";
-import { AdminDialog, AdminEmptyState, AdminLoading, AdminPageHeader, useAdminConfirm, AdminTableScroll, AdminFieldLabel } from "./AdminPrimitives";
+import { AdminDialog, AdminEmptyState, AdminLoading, AdminPageHeader, AdminRowActions, useAdminConfirm, AdminTableScroll, AdminFieldLabel } from "./AdminPrimitives";
 import { AdminFileDrop } from "./AdminFileDrop";
 import { useAdminRecords, AdminRowLabel } from "./AdminRecords";
 import { documentError, getAdminDocuments, type DocumentCategory, type DocumentVersion } from "../../../services/documentProofService";
@@ -48,9 +48,9 @@ const uploaded = (report: ArchiveReport) => Date.parse(report.createdAt ?? "") |
 
 function PdfLink({ href, title }: { href?: string; title: string }) {
   if (!href) return null;
-  return <a href={href} target="_blank" rel="noopener noreferrer" className="admin-button admin-button-outline">
+  return <Dropdown.Item asChild><a href={href} target="_blank" rel="noopener noreferrer">
     View PDF <ExternalLink size={14} aria-hidden="true" /><span className="sr-only"> for {title} (opens in a new tab)</span>
-  </a>;
+  </a></Dropdown.Item>;
 }
 
 function ArchiveUpload({ config, onClose, onUploaded }: { config: ArchiveConfig; onClose: () => void; onUploaded: () => void }) {
@@ -143,6 +143,7 @@ export function AdminDocumentArchive({ config }: { config: ArchiveConfig }) {
   const confirm = useAdminConfirm();
   const [view, setView] = useAdminFilterValue("archive-view", "archive", ["archive", "proofs"] as const);
   const [uploadOpen, setUploadOpen] = useState(false);
+  const [details, setDetails] = useState<ArchiveReport>();
   const [archive, setArchive] = useState<ArchiveReport[]>();
   const [proofs, setProofs] = useState<DocumentVersion[]>();
   const [archiveError, setArchiveError] = useState(false);
@@ -222,50 +223,40 @@ export function AdminDocumentArchive({ config }: { config: ArchiveConfig }) {
         {list.rows.length === 0 ? <AdminEmptyState>
           {loaded.length ? "No PDFs match the current filters." : proofsSelected ? "No proofs have been registered yet." : "No PDFs have been uploaded to the public archive."}
         </AdminEmptyState> : proofsSelected ? <AdminTableScroll label="Blockchain proof records"><table role="table" className="admin-scroll-table admin-data-table admin-archive-table w-full">
-          <thead role="rowgroup"><tr role="row"><th scope="col">Issue date</th><th scope="col">Title</th><th scope="col">Proof status</th><th scope="col">Actions</th></tr></thead>
+          <thead role="rowgroup"><tr role="row"><th scope="col">Issue date</th><th scope="col">Title</th><th scope="col">Proof status</th><th scope="col" className="admin-table-actions">Actions</th></tr></thead>
           <tbody role="rowgroup">{proofList.rows.map((report, rowIndex) => <tr role="row" key={report._id} data-latest={report._id === latestVerified}>
             <td role="cell" data-label="Issue date"><AdminRowLabel number={proofList.start + rowIndex + 1}><time dateTime={report.issueDate}>{report.issueDate}</time></AdminRowLabel></td>
-            <td role="cell" data-label="Report"><strong>{report.title}</strong><p className="text-sm text-[var(--admin-muted)]">Version {report.version}</p></td>
+            <td role="cell" data-label="Report"><strong>{report.title}</strong><small className="admin-table-secondary">Version {report.version}</small></td>
             <td role="cell" data-label="Proof status"><div className="admin-header-actions">
               <span className="admin-status" data-status={report.status}>{proofLabels[report.status]}</span>
               {report._id === latestVerified && <span className="admin-status" data-status="confirmed">Latest published proof</span>}
             </div></td>
-            <td role="cell" data-label="Actions"><div className="admin-header-actions">
+            <td role="cell" data-label="Actions"><AdminRowActions name={report.title}>
               <PdfLink href={report.fileUrl} title={report.title} />
-              <Link className="admin-button admin-button-outline" to={section + "&version=" + encodeURIComponent(report._id)}>View proof</Link>
-            </div></td>
+              <Dropdown.Item asChild><Link to={section + "&version=" + encodeURIComponent(report._id)}>View proof</Link></Dropdown.Item>
+            </AdminRowActions></td>
           </tr>)}</tbody>
         </table></AdminTableScroll> : <AdminTableScroll label="Public archive records"><table role="table" className="admin-scroll-table admin-data-table admin-archive-table w-full">
           <thead role="rowgroup"><tr role="row"><th scope="col">{groupColumn.label}</th><th scope="col">Title</th><th scope="col">Status</th>
             {(downloads || auditor) && <th scope="col">{downloads ? "File size" : "Publication date"}</th>}
-            <th scope="col">Actions</th></tr></thead>
+            <th scope="col" className="admin-table-actions">Actions</th></tr></thead>
           <tbody role="rowgroup">{archiveList.rows.map((report, rowIndex) => <tr role="row" key={report._id} data-latest={report._id === latestPublic}>
             <td role="cell" data-label={groupColumn.label}><AdminRowLabel number={archiveList.start + rowIndex + 1}><strong>{groupColumn.read(report) || "Unspecified"}</strong></AdminRowLabel></td>
-            <td role="cell" data-label={downloads ? "File" : "Report"}><strong className="break-words">{report.title}</strong>
-              {downloads && report.fileName && report.fileName !== report.title && <p className="break-all text-sm text-[var(--admin-muted)]">{report.fileName}</p>}</td>
+            <td role="cell" data-label={downloads ? "File" : "Report"}><strong>{report.title}</strong>
+              {downloads && report.fileName && report.fileName !== report.title && <small className="admin-table-secondary">{report.fileName}</small>}</td>
             <td role="cell" data-label="Status"><span className="admin-status" data-status="confirmed">
               {report._id === latestPublic ? (downloads ? "Latest archive upload" : "Latest public archive report") : "Public archive"}
             </span></td>
             {(downloads || auditor) && <td role="cell">{(downloads ? report.fileSize || report.size : report.published) || "Unavailable"}</td>}
             <td role="cell" data-label="Actions">
-              <div className="admin-header-actions">
+              <AdminRowActions name={report.title}>
                 <PdfLink href={report.fileUrl || report.pdf} title={report.title} />
-                <Dropdown.Root modal={false}>
-                  <Dropdown.Trigger asChild><button type="button" className="admin-button admin-button-outline" aria-label={"More actions for " + report.title}>
-                    <MoreHorizontal size={17} aria-hidden="true" />
-                  </button></Dropdown.Trigger>
-                  <Dropdown.Portal><Dropdown.Content className="admin-theme admin-menu" align="end" sideOffset={5}>
-                    <Dropdown.Item onSelect={() => window.requestAnimationFrame(() => remove(report))}>
-                      {downloads ? "Delete file" : "Delete report"} <Trash2 size={15} aria-hidden="true" />
-                    </Dropdown.Item>
-                  </Dropdown.Content></Dropdown.Portal>
-                </Dropdown.Root>
-              </div>
-              {(report.description || (!downloads && (report.fileSize || report.size))) && <details className="admin-archive-details mt-1">
-                <summary>Details<span className="sr-only"> for {report.title}</span></summary>
-                {report.description && <p className="mt-1 break-words">{report.description}</p>}
-                {!downloads && (report.fileSize || report.size) && <p className="mt-1">File size {report.fileSize || report.size}</p>}
-              </details>}
+                {(report.description || (!downloads && (report.fileSize || report.size))) && <Dropdown.Item
+                  onSelect={() => window.requestAnimationFrame(() => setDetails(report))}>View details</Dropdown.Item>}
+                <Dropdown.Item onSelect={() => window.requestAnimationFrame(() => remove(report))}>
+                  {downloads ? "Delete file" : "Delete report"} <Trash2 size={15} aria-hidden="true" />
+                </Dropdown.Item>
+              </AdminRowActions>
             </td>
           </tr>)}</tbody>
         </table></AdminTableScroll>}
@@ -273,6 +264,13 @@ export function AdminDocumentArchive({ config }: { config: ArchiveConfig }) {
       {list.pagination}
     </>}
 
+    {details && <AdminDialog title={details.title} onClose={() => setDetails(undefined)}>
+      <div className="grid gap-3 p-5 pr-14">
+        <h2 className="text-lg font-bold">{details.title}</h2>
+        {details.description && <p className="whitespace-pre-wrap wrap-anywhere">{details.description}</p>}
+        {(details.fileSize || details.size) && <p>File size {details.fileSize || details.size}</p>}
+      </div>
+    </AdminDialog>}
     {uploadOpen && <ArchiveUpload config={config} onClose={() => setUploadOpen(false)} onUploaded={() => {
       setUploadOpen(false);
       setView("archive");

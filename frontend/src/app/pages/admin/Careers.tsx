@@ -127,7 +127,7 @@ export function AdminCareers() {
       {!list.rows.length ? <AdminEmptyState>{careers.length ? "No job postings match your filters." : "No job postings yet."}</AdminEmptyState> :
         <AdminTableScroll label="Job postings table"><table role="table" className="admin-scroll-table admin-data-table admin-career-table w-full">
           <thead role="rowgroup"><tr role="row">
-            <th scope="col">Job title</th><th scope="col">Location</th><th scope="col">Experience</th><th scope="col">Status</th><th scope="col">Applicants</th><th scope="col">Actions</th>
+            <th scope="col">Job title</th><th scope="col">Location</th><th scope="col">Experience</th><th scope="col">Status</th><th scope="col">Applicants</th><th scope="col" className="admin-table-actions">Actions</th>
           </tr></thead>
           <tbody role="rowgroup">{list.rows.map((career, rowIndex) => {
             const count = counts?.get(career._id) ?? 0;

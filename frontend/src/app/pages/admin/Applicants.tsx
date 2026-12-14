@@ -1,14 +1,15 @@
 import { useAdminFilterParams } from "../../components/admin/AdminFilterState";
-import { AdminDialog, AdminEmptyState, AdminLoading, AdminPageHeader, useAdminConfirm, AdminTableScroll } from "../../components/admin/AdminPrimitives";
+import { AdminDialog, AdminEmptyState, AdminLoading, AdminPageHeader, useAdminConfirm, AdminRecordMenu, AdminTableScroll } from "../../components/admin/AdminPrimitives";
 import { getCareers } from "../../../services/careerService";
 import { useEffect, useRef, useState } from "react";
-import { Download, FileText, Mail, Phone } from "lucide-react";
+import { Check, Download, FileText, Mail, Phone, X } from "lucide-react";
 import { toast } from "sonner";
 import {
   deleteApplication, getApplicationAttachment, getApplications, updateApplicationStatus,
 } from "../../../services/applicationService";
 import { AdminListFilter, useAdminRecords, AdminRowLabel } from "../../components/admin/AdminRecords";
 import { useAdminBulkStatus } from "../../components/admin/AdminBulkStatus";
+import { activityDateFormat } from "../../components/admin/AdminWorkflow";
 
 const stages = ["Applied", "Shortlisted", "Interview", "Selected"] as const;
 const statuses = [...stages, "Rejected"] as const;
@@ -16,6 +17,7 @@ type Status = typeof statuses[number];
 type Applicant = {
   _id: string; fullName: string; email: string; phone: string; careerId?: { _id?: string; position?: string } | string | null;
   status: Status; createdAt: string; resume?: string; documents?: string[];
+  stageHistory?: { from: Status; to: Status; actor: string; at: string }[];
 };
 type Posting = { _id: string; position: string };
 
@@ -36,6 +38,24 @@ const columns = [
   { label: "Applied on", read: (row: Applicant) => row.createdAt },
   { label: "Status", read: (row: Applicant) => row.status },
 ];
+
+function HiringStageTrack({ status }: { status: Status }) {
+  const currentIndex = status === "Rejected" ? -1 : stages.indexOf(status);
+  const steps = status === "Rejected" ? [...stages.slice(0, -1), "Rejected"] : stages;
+
+  return <ol className="admin-stage-list" aria-label="Hiring progression">
+    {steps.map((step, index) => {
+      const current = step === status;
+      const earlier = index < currentIndex;
+      return <li key={step} data-earlier={earlier} data-rejected={step === "Rejected"} aria-current={current ? "step" : undefined}>
+        <span className="admin-stage-node" aria-hidden="true">
+          {step === "Rejected" ? <X size={16} /> : earlier ? <Check size={16} /> : current ? <span /> : undefined}
+        </span>
+        <span>{step}</span>
+      </li>;
+    })}
+  </ol>;
+}
 
 function ApplicantDetails({ applicant, position, close, update, busy }: {
   applicant: Applicant; position?: string; close: () => void; update: (status: Status) => void; busy: boolean;
@@ -105,12 +125,9 @@ function ApplicantDetails({ applicant, position, close, update, busy }: {
     <div className="admin-applicant-layout">
       <section className="admin-applicant-section" aria-labelledby="applicant-stage-title">
         <h3 id="applicant-stage-title">Hiring stage</h3>
-        {applicant.status === "Rejected" ? (
-          <p className="text-sm text-[var(--admin-muted)]">This hiring decision is final.</p>
-        ) : <>
-          <ol className="admin-stage-list">
-            {stages.map(step => <li key={step} aria-current={applicant.status === step ? "step" : undefined}>{step}</li>)}
-          </ol>
+        <HiringStageTrack status={applicant.status} />
+        {applicant.status === "Rejected" && <p className="admin-applicant-stage-note">This hiring decision is final.</p>}
+        {applicant.status !== "Rejected" && (
           <form className="admin-applicant-stage-control" onSubmit={event => {
             event.preventDefault();
             if (stageChanged && !busy) update(stage);
@@ -125,7 +142,20 @@ function ApplicantDetails({ applicant, position, close, update, busy }: {
             </button>
             {stageChanged && stage === "Rejected" && <p className="admin-applicant-stage-note">Saving this stage makes the rejection final.</p>}
           </form>
-        </>}
+        )}
+      </section>
+      <section className="admin-applicant-section admin-work-history" aria-labelledby="applicant-history-title">
+        <h3 id="applicant-history-title">Hiring history</h3>
+        <ol className="admin-recent-list">
+          {(applicant.stageHistory ?? []).slice().reverse().map((entry, index) => <li key={entry.at + index}>
+            <span><strong>{entry.from} → {entry.to}</strong><small>{entry.actor}</small></span>
+            <time dateTime={entry.at}>{activityDateFormat.format(new Date(entry.at))}</time>
+          </li>)}
+          {Number.isFinite(Date.parse(applicant.createdAt)) && <li>
+            <strong>Application received</strong>
+            <time dateTime={applicant.createdAt}>{activityDateFormat.format(new Date(applicant.createdAt))}</time>
+          </li>}
+        </ol>
       </section>
       <section className="admin-applicant-section" aria-labelledby="applicant-attachments-title">
         <h3 id="applicant-attachments-title">Attachments</h3>
@@ -190,8 +220,10 @@ export function Applicants() {
     if (busy) return;
     setBusy(true);
     try {
-      await updateApplicationStatus(id, next);
-      setApplicants(current => current?.map(applicant => applicant._id === id ? { ...applicant, status: next } : applicant));
+      const { data } = await updateApplicationStatus(id, next);
+      const updated = data.data as Applicant;
+      setApplicants(current => current?.map(applicant => applicant._id === id
+        ? { ...applicant, status: updated.status, stageHistory: updated.stageHistory } : applicant));
       toast.success("Application moved to " + next + ".");
       window.dispatchEvent(new Event("admin-queues-updated"));
     } catch {
@@ -234,10 +266,14 @@ export function Applicants() {
     </>,
   });
   const bulk = useAdminBulkStatus({
-    rows: list.rows.filter(row => row.status !== "Rejected"), rowName: "eligible applicants", statuses, update: updateApplicationStatus,
-    onUpdated: (ids, next) => setApplicants(current => current?.map(row => ids.has(row._id) ? { ...row, status: next } : row)),
+    rows: list.rows.filter(row => row.status !== "Rejected"), rowName: "eligible applicants", statuses,
+    update: (id, next) => updateApplicationStatus(id, next).then(({ data }) => data.data as Applicant),
+    onUpdated: updates => setApplicants(current => current?.map(row => {
+      const updated = updates.get(row._id);
+      return updated ? { ...row, status: updated.status, stageHistory: updated.stageHistory } : row;
+    })),
   });
-  return <div className="admin-page">
+  return <div className="admin-page admin-queue-page">
     <AdminPageHeader title="Applicants" description={<p>Review job applications and update hiring stages.</p>} />
     {failure ? <div className="admin-surface p-4 space-y-2"><p role="alert">Applicants could not load.</p><button type="button" className="admin-button admin-button-outline" onClick={() => { setFailure(false); setAttempt(value => value + 1); }}>Retry</button></div>
       : !applicants ? <AdminLoading label="Loading applicants" /> : <section className="admin-surface admin-directory admin-applicants-directory" aria-label="Applicant list">
@@ -245,7 +281,7 @@ export function Applicants() {
         {bulk.toolbar}
         {!list.rows.length ? <AdminEmptyState>{career || status || applicants.length ? "No applicants match the current filters." : "No applications yet."}</AdminEmptyState> :
           <AdminTableScroll label="Applicants table"><table role="table" className="admin-scroll-table w-full admin-data-table admin-applicants-table">
-            <thead role="rowgroup"><tr role="row"><th scope="col" className="admin-selection-cell">{bulk.selectAll}</th><th scope="col">Name</th><th scope="col">Position</th><th scope="col">Applied on</th><th scope="col">Stage</th><th scope="col">Actions</th></tr></thead>
+            <thead role="rowgroup"><tr role="row"><th scope="col" className="admin-selection-cell">{bulk.selectAll}</th><th scope="col">Name</th><th scope="col">Position</th><th scope="col">Applied on</th><th scope="col">Stage</th><th scope="col" className="admin-queue-actions">Actions</th></tr></thead>
             <tbody role="rowgroup">{list.rows.map((row, rowIndex) => {
               const position = jobs.get(postingId(row) ?? "") ?? postingTitle(row) ?? "Position unavailable";
               return <tr role="row" key={row._id}>
@@ -254,10 +290,10 @@ export function Applicants() {
                 <td role="cell">{position}</td>
                 <td role="cell" data-label="Applied on">{row.createdAt && Number.isFinite(Date.parse(row.createdAt)) ? dateFormat.format(new Date(row.createdAt)) : "Unavailable"}</td>
                 <td role="cell" data-label="Stage"><span className="admin-status" data-status={applicantStageTone(row.status)}>{row.status}</span></td>
-                <td role="cell"><div className="admin-header-actions">
-                  <button type="button" className="admin-button admin-button-outline" disabled={bulk.busy} onClick={() => setParam("id", row._id)}>View application<span className="sr-only"> for {row.fullName}</span></button>
-                  <button type="button" className="admin-button admin-button-outline" disabled={bulk.busy} onClick={() => remove(row)}>Delete<span className="sr-only"> application for {row.fullName}</span></button>
-                </div></td>
+                <td role="cell" className="admin-queue-actions">
+                  <AdminRecordMenu name={row.fullName} onView={() => setParam("id", row._id)} onDelete={() => remove(row)}
+                    deleteLabel="Delete application" disabled={bulk.busy} />
+                </td>
               </tr>;
             })}</tbody>
           </table></AdminTableScroll>}

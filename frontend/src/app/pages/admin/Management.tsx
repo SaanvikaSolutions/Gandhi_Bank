@@ -155,7 +155,7 @@ export function AdminManagement() {
           <div className="admin-dashboard-unavailable" role="alert"><span>Team members could not load.</span>
             <button type="button" className="admin-button admin-button-outline" onClick={() => void fetchMembers()}>Retry</button>
           </div> : list.rows.length ? <AdminTableScroll label="Management team table"><table role="table" className="admin-scroll-table admin-data-table admin-management-table w-full">
-            <thead role="rowgroup"><tr role="row"><th scope="col">Member</th><th scope="col">Role</th><th scope="col">Experience</th><th scope="col">Actions</th></tr></thead>
+            <thead role="rowgroup"><tr role="row"><th scope="col">Member</th><th scope="col">Role</th><th scope="col">Experience</th><th scope="col" className="admin-table-actions">Actions</th></tr></thead>
             <tbody role="rowgroup">{list.rows.map((member, rowIndex) => <tr role="row" key={member._id}>
               <td role="cell"><AdminRowLabel number={list.start + rowIndex + 1}>
                 <div className="flex items-center gap-3">

@@ -8,6 +8,7 @@ const { ledgerConfig, proofData, inspectProof, explorerLink, hashPattern, checkN
 const DocumentProof = require("../models/DocumentProof");
 const Auction = require("../models/Auction");
 const Loan = require("../models/Loan");
+const { recordAdminActivity } = require("../utils/adminActivity");
 
 const router = Router();
 const { categories } = DocumentProof;
@@ -66,11 +67,11 @@ router.get("/", async (req, res) => {
 
 router.get("/admin", adminAuth, async (req, res) => {
   const { category } = req.query;
-  if (!categories.includes(category)) return error(res, 400, "Choose a valid document section.");
+  if (category !== undefined && !categories.includes(category)) return error(res, 400, "Choose a valid document section.");
   const config = ledgerConfig();
   const subject = subjects[category];
   const [documents, listings] = await Promise.all([
-    DocumentProof.find({ category }).sort({ createdAt: -1 }).lean(),
+    DocumentProof.find({ category: category ?? { $in: categories } }).sort({ createdAt: -1 }).lean(),
     subject ? subject.model.find().select(subject.label).sort(subject.label).lean() : [],
   ]);
   res.json({
@@ -136,6 +137,7 @@ router.post("/admin", adminAuth, pdfUpload, async (req, res) => {
     if (err.code === 11000) return error(res, 409, "Another admin already created this version. Refresh the list.");
     return error(res, 502, "The PDF could not be saved. Try again.");
   }
+  await recordAdminActivity(req, "Document Verification", `Uploaded draft: ${document.title}`, `/admin/document-verification?section=${category}&version=${document._id}`);
   res.status(201).json({ data: present(document) });
 });
 
@@ -209,9 +211,12 @@ async function updateProof(req, res, attach) {
     _id: document._id, status: document.status, transactionHash: document.transactionHash || null,
   }, { $set: {
     transactionHash: hash, publisher, chainId, status: proof.status === "missing" ? "pending" : proof.status,
+    submittedAt: replacing ? new Date() : document.submittedAt ?? document.updatedAt,
     blockNumber: proof.blockNumber, registeredAt: proof.registeredAt,
   } }, { new: true });
   if (!updated) return error(res, 409, "The document changed during verification. Refresh and try again.");
+  if (updated.status === "confirmed") await recordAdminActivity(req, "Document Verification", `Published ${updated.title}`,
+    `/admin/document-verification?section=${updated.category}&version=${updated._id}`);
   res.json({ data: present(updated) });
 }
 

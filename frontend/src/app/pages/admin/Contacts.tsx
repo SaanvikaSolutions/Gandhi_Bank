@@ -1,11 +1,13 @@
 import { useAdminFilterParams, useAdminFilterValue } from "../../components/admin/AdminFilterState";
-import { AdminDialog, AdminEmptyState, AdminLoading, AdminPageHeader, AdminTableScroll } from "../../components/admin/AdminPrimitives";
-import { useEffect, useState } from "react";
-import { Mail, Phone } from "lucide-react";
+import { AdminDialog, AdminEmptyState, AdminLoading, AdminPageHeader, AdminRecordMenu, AdminTableScroll } from "../../components/admin/AdminPrimitives";
+import { useEffect, useRef, useState } from "react";
+import { Check, Copy, Mail, Phone, RotateCcw } from "lucide-react";
 import { toast } from "sonner";
 import { AdminListFilter, useAdminRecords, AdminRowLabel } from "../../components/admin/AdminRecords";
 import { useAdminBulkStatus } from "../../components/admin/AdminBulkStatus";
-import { getContacts, updateContactStatus } from "../../../services/contactService";
+import { activityDateFormat } from "../../components/admin/AdminWorkflow";
+import { documentError } from "../../../services/documentProofService";
+import { getContacts, updateContactNote, updateContactStatus } from "../../../services/contactService";
 
 export interface Contact {
   _id: string;
@@ -17,6 +19,9 @@ export interface Contact {
   message: string;
   status: string;
   createdAt: string;
+  internalNote?: string;
+  lastHandledAt?: string;
+  lastHandledBy?: string;
 }
 
 const statuses = ["Pending", "Completed"] as const;
@@ -38,18 +43,35 @@ const columns = [
 ];
 
 export function EnquiryDetails({ contact, onClose, onUpdated }: { contact: Contact; onClose: () => void; onUpdated: (contact: Contact) => void }) {
+  const heading = useRef<HTMLHeadingElement>(null);
   const [saving, setSaving] = useState(false);
+  const [noteDraft, setNoteDraft] = useState(contact.internalNote ?? "");
+  const noteDirty = noteDraft !== (contact.internalNote ?? "");
   async function updateStatus() {
     const status = contact.status === "Completed" ? "Pending" : "Completed";
     if (saving) return;
     setSaving(true);
     try {
-      await updateContactStatus(contact._id, status);
-      onUpdated({ ...contact, status });
+      const { data } = await updateContactStatus(contact._id, status);
+      onUpdated({ ...contact, status, ...data.data });
       toast.success(status === "Completed" ? "Enquiry completed." : "Enquiry reopened.");
       window.dispatchEvent(new Event("admin-queues-updated"));
     } catch {
       toast.error("Couldn’t update the enquiry. Try again.");
+    } finally {
+      setSaving(false);
+    }
+  }
+  async function saveNote() {
+    if (saving || !noteDirty) return;
+    setSaving(true);
+    try {
+      const { data } = await updateContactNote(contact._id, noteDraft);
+      onUpdated({ ...contact, ...data.data });
+      setNoteDraft(data.data.internalNote);
+      toast.success("Internal note saved.");
+    } catch (error) {
+      toast.error(documentError(error, "The internal note could not be saved."));
     } finally {
       setSaving(false);
     }
@@ -60,34 +82,67 @@ export function EnquiryDetails({ contact, onClose, onUpdated }: { contact: Conta
   }
   const subject = contact.subject || "Contact enquiry";
   const phone = contact.phone?.replace(/[^\d+]/g, "");
-  return <AdminDialog title={subject} onClose={onClose} variant="sheet" className="admin-enquiry-sheet" busy={saving}>
-    <div className="admin-enquiry-layout">
-      <div className="admin-enquiry-body">
-        <header className="space-y-1 pr-12">
-          <span className="admin-status" data-status={contact.status.toLowerCase()}>{contact.status}</span>
-          <h2 className="admin-page-title break-words">{subject}</h2>
-          <p>{contact.name} &middot; {dateText(contact.createdAt)}</p>
-          {contact.requestType && <p className="text-sm text-[var(--admin-muted)]">{contact.requestType}</p>}
-        </header>
-        <div className="admin-surface p-4 whitespace-pre-wrap break-words">{contact.message}</div>
-        <dl className="space-y-3 text-sm">
-          {contact.email && <div><dt className="font-semibold">Email</dt><dd className="admin-header-actions">
-            <a className="admin-directory-link" href={"mailto:" + contact.email}>{contact.email}</a>
-            <button type="button" className="admin-button admin-button-outline" onClick={() => void copy(contact.email, "Email address")}>Copy email</button>
-          </dd></div>}
-          {contact.phone && <div><dt className="font-semibold">Phone</dt><dd className="admin-header-actions">
-            <span>{contact.phone}</span><button type="button" className="admin-button admin-button-outline" onClick={() => void copy(contact.phone, "Phone number")}>Copy phone</button>
-          </dd></div>}
-        </dl>
+  const completed = contact.status === "Completed";
+  return <AdminDialog title={subject} onClose={onClose} initialFocus={heading} className="admin-enquiry-dialog" busy={saving} dirty={noteDirty}>
+    <header className="admin-enquiry-heading">
+      <div className="admin-enquiry-title">
+        <h2 ref={heading} tabIndex={-1}>{subject}</h2>
+        <span className="admin-status" data-status={contact.status.toLowerCase()}>{contact.status}</span>
       </div>
-      <footer className="admin-enquiry-actions admin-header-actions">
+      <p className="admin-enquiry-meta">
+        <strong>{contact.name}</strong>
+        <time dateTime={contact.createdAt}>{dateText(contact.createdAt)}</time>
+        {contact.requestType && <span>{contact.requestType}</span>}
+      </p>
+    </header>
+    <div className="admin-enquiry-body">
+      <section aria-labelledby="enquiry-message-title">
+        <h3 id="enquiry-message-title">Message</h3>
+        <p className="admin-enquiry-message">{contact.message || "No message included."}</p>
+      </section>
+      {(contact.email || contact.phone) && <section aria-labelledby="enquiry-contact-title">
+        <h3 id="enquiry-contact-title">Contact details</h3>
+        <dl className="admin-enquiry-contact">
+          {contact.email && <div>
+            <dt><Mail size={16} aria-hidden="true" /> Email</dt>
+            <dd>
+              <a className="admin-directory-link" href={"mailto:" + contact.email}>{contact.email}</a>
+              <button type="button" className="admin-button admin-button-outline" aria-label="Copy email address" onClick={() => void copy(contact.email, "Email address")}><Copy size={15} aria-hidden="true" /> Copy</button>
+            </dd>
+          </div>}
+          {contact.phone && <div>
+            <dt><Phone size={16} aria-hidden="true" /> Phone</dt>
+            <dd>
+              {phone ? <a className="admin-directory-link" href={"tel:" + phone}>{contact.phone}</a> : <span>{contact.phone}</span>}
+              <button type="button" className="admin-button admin-button-outline" aria-label="Copy phone number" onClick={() => void copy(contact.phone, "Phone number")}><Copy size={15} aria-hidden="true" /> Copy</button>
+            </dd>
+          </div>}
+        </dl>
+      </section>}
+      <section aria-labelledby="enquiry-note-title">
+        <h3 id="enquiry-note-title">Internal note</h3>
+        {contact.lastHandledAt && <p className="admin-work-meta">
+          Last handled by {contact.lastHandledBy || "Administrator"} · {activityDateFormat.format(new Date(contact.lastHandledAt))}
+        </p>}
+        <textarea rows={3} maxLength={1000} aria-labelledby="enquiry-note-title" className="admin-control" placeholder="Add a handover note"
+          value={noteDraft} disabled={saving} onChange={event => setNoteDraft(event.target.value)} />
+      </section>
+    </div>
+    <footer className="admin-enquiry-actions">
+      {noteDirty ? <div className="admin-header-actions admin-enquiry-note-actions">
+        <button type="button" className="admin-button admin-button-outline" disabled={saving} onClick={() => setNoteDraft(contact.internalNote ?? "")}>Cancel</button>
+        <button type="button" className="admin-button admin-button-primary" disabled={saving} onClick={() => void saveNote()}>{saving ? "Saving…" : "Save note"}</button>
+      </div> : <>
+      {(contact.email || phone) && <div className="admin-header-actions">
         {contact.email && <a className="admin-button admin-button-outline" href={"mailto:" + contact.email + "?subject=" + encodeURIComponent("Re: " + subject)}><Mail size={16} aria-hidden="true" /> Reply by email</a>}
         {phone && <a className="admin-button admin-button-outline" href={"tel:" + phone}><Phone size={16} aria-hidden="true" /> Call</a>}
-        <button type="button" className="admin-button admin-button-primary" disabled={saving} onClick={() => void updateStatus()}>
-          {saving ? "Updating..." : contact.status === "Completed" ? "Reopen enquiry" : "Mark as completed"}
-        </button>
-      </footer>
-    </div>
+      </div>}
+      <button type="button" className="admin-button admin-button-primary" disabled={saving} onClick={() => void updateStatus()}>
+        {!saving && (completed ? <RotateCcw size={16} aria-hidden="true" /> : <Check size={17} aria-hidden="true" />)}
+        {saving ? "Updating…" : completed ? "Reopen enquiry" : "Mark as completed"}
+      </button>
+      </>}
+    </footer>
   </AdminDialog>;
 }
 
@@ -140,10 +195,11 @@ export function Contacts() {
     </>,
   });
   const bulk = useAdminBulkStatus({
-    rows: list.rows, rowName: "enquiries", statuses, update: updateContactStatus,
-    onUpdated: (ids, next) => setContacts(current => current?.map(row => ids.has(row._id) ? { ...row, status: next } : row)),
+    rows: list.rows, rowName: "enquiries", statuses,
+    update: (id, next) => updateContactStatus(id, next).then(({ data }) => data.data as Contact),
+    onUpdated: (updates, next) => setContacts(current => current?.map(row => updates.has(row._id) ? { ...row, status: next, ...updates.get(row._id) } : row)),
   });
-  return <div className="admin-page">
+  return <div className="admin-page admin-queue-page">
     <AdminPageHeader title="Contact Enquiries" description={<p>Read and respond to incoming messages.</p>} />
     {failure ? <div className="admin-surface p-4 space-y-2"><p role="alert">Enquiries could not load.</p><button type="button" className="admin-button admin-button-outline" onClick={() => { setFailure(false); setAttempt(value => value + 1); }}>Retry</button></div>
       : !contacts ? <AdminLoading label="Loading enquiries" /> : <section className="admin-surface admin-directory" aria-label="Enquiry inbox">
@@ -151,23 +207,33 @@ export function Contacts() {
         {bulk.toolbar}
         {!list.rows.length ? <AdminEmptyState>{contacts.length ? "No enquiries match the current filters." : "No enquiries yet."}</AdminEmptyState> :
           <AdminTableScroll label="Enquiries table"><table role="table" className="admin-scroll-table w-full admin-data-table admin-enquiry-table">
-            <thead role="rowgroup"><tr role="row"><th scope="col" className="admin-selection-cell">{bulk.selectAll}</th><th scope="col">Subject</th><th scope="col">Sender</th><th scope="col">Received</th><th scope="col">Status</th></tr></thead>
+            <thead role="rowgroup"><tr role="row">
+              <th scope="col" className="admin-selection-cell">{bulk.selectAll}</th>
+              <th scope="col" className="admin-enquiry-subject-col">Subject</th>
+              <th scope="col">Sender</th>
+              <th scope="col">Request type</th>
+              <th scope="col" className="admin-enquiry-date-col">Received</th>
+              <th scope="col" className="admin-enquiry-status-col">Status</th>
+              <th scope="col" className="admin-queue-actions">Actions</th>
+            </tr></thead>
             <tbody role="rowgroup">{list.rows.map((contact, rowIndex) => <tr role="row" key={contact._id}>
               <td role="cell" className="admin-selection-cell">{bulk.checkbox(contact._id, contact.subject || contact.name)}</td>
               <td role="cell"><AdminRowLabel number={list.start + rowIndex + 1}>
-                <button type="button" className="admin-queue-open" disabled={bulk.busy} onClick={() => setParam("id", contact._id)}>
-                  <span className="sr-only">Open enquiry </span>{contact.subject || "Contact enquiry"}
-                </button>
-                {contact.requestType && <p className="text-xs text-[var(--admin-muted)]">{contact.requestType}</p>}
-                {contact.message && <p className="admin-enquiry-snippet mt-1 text-sm text-[var(--admin-muted)]" title={contact.subject}>{contact.message}</p>}
+                <strong className="admin-enquiry-text" title={contact.subject || "Contact enquiry"}>{contact.subject || "Contact enquiry"}</strong>
               </AdminRowLabel></td>
-              <td role="cell" data-label="Sender">{contact.name}</td><td role="cell" data-label="Received">{dateText(contact.createdAt)}</td>
+              <td role="cell" data-label="Sender"><span className="admin-enquiry-text" title={contact.name}>{contact.name}</span></td>
+              <td role="cell" data-label="Request type"><span className="admin-enquiry-text" title={contact.requestType || undefined}>{contact.requestType || "—"}</span></td>
+              <td role="cell" data-label="Received">{dateText(contact.createdAt)}</td>
               <td role="cell" data-label="Status"><span className="admin-status" data-status={contact.status.toLowerCase()}>{contact.status}</span></td>
+              <td role="cell" className="admin-queue-actions">
+                <AdminRecordMenu name={contact.subject || contact.name} disabled={bulk.busy}
+                  onView={() => setParam("id", contact._id)} />
+              </td>
             </tr>)}</tbody>
           </table></AdminTableScroll>}
         {list.pagination}
       </section>}
-    {selected && <EnquiryDetails contact={selected} onClose={() => setParam("id", "")}
+    {selected && <EnquiryDetails key={selected._id} contact={selected} onClose={() => setParam("id", "")}
       onUpdated={updated => setContacts(current => current?.map(contact => contact._id === updated._id ? updated : contact))} />}
   </div>;
 }

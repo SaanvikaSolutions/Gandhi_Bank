@@ -1,6 +1,7 @@
+import * as Dropdown from "@radix-ui/react-dropdown-menu";
 import { useAdminFilterValue } from "../../components/admin/AdminFilterState";
 import { AdminRowLabel, useAdminPagination } from "../../components/admin/AdminRecords";
-import { AdminDialog, AdminLoading, AdminTableScroll, AdminFieldLabel } from "../../components/admin/AdminPrimitives";
+import { AdminDialog, AdminEmptyState, AdminLoading, AdminRowActions, AdminTableScroll, AdminFieldLabel } from "../../components/admin/AdminPrimitives";
 import { useEffect, useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import { toast } from "sonner";
@@ -107,14 +108,14 @@ function RatePreview({ rates, dirty, onClose }: { rates: RateFields; dirty: bool
       {Boolean(rates.depositRates.length) && <>
         <AdminTableScroll label="Deposit rate preview"><table className="admin-data-table w-full text-sm">
           <caption className="text-left font-semibold py-2">Fixed deposits</caption><thead><tr><th>Period</th><th>General</th><th>Senior</th></tr></thead>
-          <tbody>{deposits.rows.map((rate, index) => <tr key={rate._id ?? deposits.start + index} data-highlight={Boolean(rate.highlight)}><td><AdminRowLabel number={deposits.start + index + 1}>{rate.period}</AdminRowLabel></td><td>{rate.general}</td><td>{rate.senior}</td></tr>)}</tbody>
+          <tbody>{deposits.rows.map((rate, index) => <tr key={rate._id ?? deposits.start + index} data-highlight={Boolean(rate.highlight)}><td><AdminRowLabel number={deposits.start + index + 1}>{rate.period}</AdminRowLabel></td><td>{rate.general || "—"}</td><td>{rate.senior || "—"}</td></tr>)}</tbody>
         </table></AdminTableScroll>
         {deposits.pagination}
       </>}
       {Boolean(rates.loanRates.length) && <>
         <AdminTableScroll label="Loan rate preview"><table className="admin-data-table w-full text-sm">
           <caption className="text-left font-semibold py-2">Loans and advances</caption><thead><tr><th>Loan</th><th>Rate</th><th>Fee</th></tr></thead>
-          <tbody>{loans.rows.map((rate, index) => <tr key={rate._id ?? loans.start + index}><td><AdminRowLabel number={loans.start + index + 1}>{rate.type}</AdminRowLabel></td><td>{rate.rate}</td><td>{rate.fee}</td></tr>)}</tbody>
+          <tbody>{loans.rows.map((rate, index) => <tr key={rate._id ?? loans.start + index}><td><AdminRowLabel number={loans.start + index + 1}>{rate.type}</AdminRowLabel></td><td>{rate.rate || "—"}</td><td>{rate.fee || "—"}</td></tr>)}</tbody>
         </table></AdminTableScroll>
         {loans.pagination}
       </>}
@@ -128,6 +129,7 @@ export function AdminInterestRates() {
   const [fetching, setFetching] = useState(true);
   const [showPreview, setShowPreview] = useState(false);
   const [showDiscard, setShowDiscard] = useState(false);
+  const [showReview, setShowReview] = useState(false);
   const [activeTab, setActiveTab] = useAdminFilterValue<string>("rate-section", "general", rateSections.map(section => section.id));
   const [loadError, setLoadError] = useState("");
   const navigate = useNavigate();
@@ -202,6 +204,7 @@ export function AdminInterestRates() {
       const { depositRates: storedDeposits, loanRates: storedLoans } = res.data.data ?? {};
       const rates = { ...draft, depositRates: storedDeposits ?? draft.depositRates, loanRates: storedLoans ?? draft.loanRates };
       displayRates(rates);
+      setShowReview(false);
       toast.success("Interest rates saved.", {
         description: `Savings ${rates.savingsRate} · ${rates.depositRates.length} deposit slabs · ${rates.loanRates.length} loan slabs`,
         action: { label: "View public rates", onClick: () => navigate("/deposits/interest-rates") },
@@ -344,7 +347,7 @@ export function AdminInterestRates() {
           </button>
           {dirty && <button type="button" onClick={() => setShowDiscard(true)} disabled={loading}
             className="admin-button admin-button-outline admin-rate-save-desktop" aria-haspopup="dialog">Cancel</button>}
-          <button type="button" onClick={handleSave} disabled={!dirty || loading} className="admin-button admin-button-gold admin-rate-save-desktop">
+          <button type="button" onClick={() => setShowReview(true)} disabled={!dirty || loading} className="admin-button admin-button-gold admin-rate-save-desktop">
             <Save size={16} aria-hidden="true" /> Save changes
           </button>
         </div>
@@ -449,6 +452,9 @@ export function AdminInterestRates() {
               </button>
             </div>
 
+            {depositList.rows.length === 0 ? <div className="admin-surface">
+              <AdminEmptyState>No fixed deposit slabs configured. Click "Add Maturity Slab" to create one.</AdminEmptyState>
+            </div> : <>
             <AdminTableScroll label="Editable deposit rates" className="border border-slate-150 rounded-2xl">
               <table role="table" className="admin-scroll-table admin-rate-edit-table w-full text-left border-collapse">
                 <thead role="rowgroup">
@@ -458,17 +464,14 @@ export function AdminInterestRates() {
                     <th role="columnheader" className="px-4 py-3.5 w-40"><AdminFieldLabel>General Public Rate</AdminFieldLabel></th>
                     <th role="columnheader" className="px-4 py-3.5 w-40"><AdminFieldLabel>Senior Citizens Rate</AdminFieldLabel></th>
                     <th role="columnheader" className="px-4 py-3.5 w-24 text-center">Highlight?</th>
-                    <th role="columnheader" className="px-4 py-3.5 w-32 text-center">Reorder</th>
-                    <th role="columnheader" className="px-4 py-3.5 w-20 text-center">Actions</th>
+                    <th role="columnheader" className="admin-table-actions px-4 py-3.5 text-center">Actions</th>
                   </tr>
                 </thead>
                 <tbody role="rowgroup" className="divide-y divide-slate-100 font-medium text-slate-700">
-                  {depositRates.length > 0 ? (
-                    depositList.rows.map((row, index) => {
+                  {depositList.rows.map((row, index) => {
                       const idx = depositList.start + index;
                       return <tr role="row" key={row._id ?? idx} className={`admin-rate-slab-row hover:bg-slate-50/50 transition-colors ${row.highlight ? 'bg-blue-50/30' : ''}`}>
-                        <td role="cell" data-label="#" className="px-4 py-3 text-center text-slate-400 font-bold text-sm"><span className="admin-rate-slab-index">{idx + 1}</span>
-</td>
+                        <td role="cell" data-label="#" className="px-4 py-3 text-center text-slate-400 font-bold text-sm"><span className="admin-rate-slab-index">{idx + 1}</span></td>
                         <td role="cell" data-label="Maturity Period" className="px-4 py-3">
                           <input aria-label="Maturity Period" aria-required="true"
                             type="text"
@@ -504,51 +507,26 @@ export function AdminInterestRates() {
                             className="w-4 h-4 text-blue-600 border-slate-300 rounded focus:ring-blue-500 cursor-pointer"
                           />
                         </td>
-                        <td role="cell" data-label="Reorder" className="px-4 py-3">
-                          <div className="flex items-center justify-center gap-1">
-                            <button
-                              type="button"
-                              onClick={() => moveDepositSlab(idx, 'up')}
-                              disabled={idx === 0}
-                              className="p-1 hover:bg-slate-100 disabled:opacity-30 rounded text-slate-500 cursor-pointer"
-                              title="Move Up"
-                            >
-                              <ChevronUp className="w-4 h-4" />
-                            </button>
-                            <button
-                              type="button"
-                              onClick={() => moveDepositSlab(idx, 'down')}
-                              disabled={idx === depositRates.length - 1}
-                              className="p-1 hover:bg-slate-100 disabled:opacity-30 rounded text-slate-500 cursor-pointer"
-                              title="Move Down"
-                            >
-                              <ChevronDown className="w-4 h-4" />
-                            </button>
-                          </div>
-                        </td>
                         <td role="cell" data-label="Actions" className="px-4 py-3 text-center">
-                          <button
-                            type="button"
-                            onClick={() => removeDepositSlab(idx)}
-                            className="p-1.5 hover:bg-rose-50 text-rose-500 hover:text-rose-700 rounded-lg transition-colors cursor-pointer"
-                            title="Delete Slab"
-                          >
-                            <Trash2 className="w-4 h-4" />
-                          </button>
+                          <AdminRowActions name={row.period || "Deposit slab " + (idx + 1)}>
+                            <Dropdown.Item disabled={idx === 0} onSelect={() => moveDepositSlab(idx, "up")}>
+                              Move up <ChevronUp size={15} aria-hidden="true" />
+                            </Dropdown.Item>
+                            <Dropdown.Item disabled={idx === depositRates.length - 1} onSelect={() => moveDepositSlab(idx, "down")}>
+                              Move down <ChevronDown size={15} aria-hidden="true" />
+                            </Dropdown.Item>
+                            <Dropdown.Item onSelect={() => removeDepositSlab(idx)}>
+                              Delete slab <Trash2 size={15} aria-hidden="true" />
+                            </Dropdown.Item>
+                          </AdminRowActions>
                         </td>
                       </tr>;
-                    })
-                  ) : (
-                    <tr role="row">
-                      <td role="cell" colSpan={7} className="px-4 py-10 text-center text-slate-400 font-bold">
-                        No fixed deposit slabs configured. Click "Add Maturity Slab" to create one.
-                      </td>
-                    </tr>
-                  )}
+                  })}
                 </tbody>
               </table>
             </AdminTableScroll>
             {depositList.pagination}
+            </>}
           </div>
         )}
 
@@ -566,6 +544,9 @@ export function AdminInterestRates() {
               </button>
             </div>
 
+            {loanList.rows.length === 0 ? <div className="admin-surface">
+              <AdminEmptyState>No loan slabs configured. Click "Add Loan Slab" to create one.</AdminEmptyState>
+            </div> : <>
             <AdminTableScroll label="Editable loan rates" className="border border-slate-150 rounded-2xl">
               <table role="table" className="admin-scroll-table admin-rate-edit-table w-full text-left border-collapse">
                 <thead role="rowgroup">
@@ -574,17 +555,14 @@ export function AdminInterestRates() {
                     <th role="columnheader" className="px-4 py-3.5 min-w-[200px]"><AdminFieldLabel>Loan Type / Category Name</AdminFieldLabel></th>
                     <th role="columnheader" className="px-4 py-3.5 w-60"><AdminFieldLabel>Interest Rate Text</AdminFieldLabel></th>
                     <th role="columnheader" className="px-4 py-3.5 w-60"><AdminFieldLabel>Processing Fee Details</AdminFieldLabel></th>
-                    <th role="columnheader" className="px-4 py-3.5 w-32 text-center">Reorder</th>
-                    <th role="columnheader" className="px-4 py-3.5 w-20 text-center">Actions</th>
+                    <th role="columnheader" className="admin-table-actions px-4 py-3.5 text-center">Actions</th>
                   </tr>
                 </thead>
                 <tbody role="rowgroup" className="divide-y divide-slate-100 font-medium text-slate-700">
-                  {loanRates.length > 0 ? (
-                    loanList.rows.map((row, index) => {
+                  {loanList.rows.map((row, index) => {
                       const idx = loanList.start + index;
                       return <tr role="row" key={row._id ?? idx} className="admin-rate-slab-row hover:bg-slate-50/50 transition-colors">
-                        <td role="cell" data-label="#" className="px-4 py-3 text-center text-slate-400 font-bold text-sm"><span className="admin-rate-slab-index">{idx + 1}</span>
-</td>
+                        <td role="cell" data-label="#" className="px-4 py-3 text-center text-slate-400 font-bold text-sm"><span className="admin-rate-slab-index">{idx + 1}</span></td>
                         <td role="cell" data-label="Loan Type / Category Name" className="px-4 py-3">
                           <input aria-label="Loan Type / Category Name" aria-required="true"
                             type="text"
@@ -612,51 +590,26 @@ export function AdminInterestRates() {
                             className="w-full px-3 py-1.5 border border-slate-200 rounded-lg outline-none text-slate-600 bg-transparent focus:bg-white focus:border-blue-500"
                           />
                         </td>
-                        <td role="cell" data-label="Reorder" className="px-4 py-3">
-                          <div className="flex items-center justify-center gap-1">
-                            <button
-                              type="button"
-                              onClick={() => moveLoanSlab(idx, 'up')}
-                              disabled={idx === 0}
-                              className="p-1 hover:bg-slate-100 disabled:opacity-30 rounded text-slate-500 cursor-pointer"
-                              title="Move Up"
-                            >
-                              <ChevronUp className="w-4 h-4" />
-                            </button>
-                            <button
-                              type="button"
-                              onClick={() => moveLoanSlab(idx, 'down')}
-                              disabled={idx === loanRates.length - 1}
-                              className="p-1 hover:bg-slate-100 disabled:opacity-30 rounded text-slate-500 cursor-pointer"
-                              title="Move Down"
-                            >
-                              <ChevronDown className="w-4 h-4" />
-                            </button>
-                          </div>
-                        </td>
                         <td role="cell" data-label="Actions" className="px-4 py-3 text-center">
-                          <button
-                            type="button"
-                            onClick={() => removeLoanSlab(idx)}
-                            className="p-1.5 hover:bg-rose-50 text-rose-500 hover:text-rose-700 rounded-lg transition-colors cursor-pointer"
-                            title="Delete Slab"
-                          >
-                            <Trash2 className="w-4 h-4" />
-                          </button>
+                          <AdminRowActions name={row.type || "Loan slab " + (idx + 1)}>
+                            <Dropdown.Item disabled={idx === 0} onSelect={() => moveLoanSlab(idx, "up")}>
+                              Move up <ChevronUp size={15} aria-hidden="true" />
+                            </Dropdown.Item>
+                            <Dropdown.Item disabled={idx === loanRates.length - 1} onSelect={() => moveLoanSlab(idx, "down")}>
+                              Move down <ChevronDown size={15} aria-hidden="true" />
+                            </Dropdown.Item>
+                            <Dropdown.Item onSelect={() => removeLoanSlab(idx)}>
+                              Delete slab <Trash2 size={15} aria-hidden="true" />
+                            </Dropdown.Item>
+                          </AdminRowActions>
                         </td>
                       </tr>;
-                    })
-                  ) : (
-                    <tr role="row">
-                      <td role="cell" colSpan={6} className="px-4 py-10 text-center text-slate-400 font-bold">
-                        No loan slabs configured. Click "Add Loan Slab" to create one.
-                      </td>
-                    </tr>
-                  )}
+                  })}
                 </tbody>
               </table>
             </AdminTableScroll>
             {loanList.pagination}
+            </>}
           </div>
         )}
 
@@ -732,7 +685,6 @@ export function AdminInterestRates() {
         )}
 
       </fieldset>
-      {dirty && <ReviewChanges saved={savedRates} draft={draft} />}
       </div>
       {showPreview && <RatePreview rates={draft} dirty={dirty} onClose={() => setShowPreview(false)} />}
       {(dirty || loading) && <div className="admin-rate-save-bar md:hidden">
@@ -740,11 +692,22 @@ export function AdminInterestRates() {
         <div className="admin-rate-save-actions admin-header-actions">
           {dirty && <button type="button" onClick={() => setShowDiscard(true)} disabled={loading}
             className="admin-button admin-button-outline" aria-haspopup="dialog">Cancel</button>}
-          <button type="button" onClick={handleSave} disabled={loading} className="admin-button admin-button-gold">
+          <button type="button" onClick={() => setShowReview(true)} disabled={loading} className="admin-button admin-button-gold">
             <Save size={16} aria-hidden="true" /> {loading ? "Saving…" : "Save changes"}
           </button>
         </div>
       </div>}
+      {showReview && <AdminDialog title="Review interest rate changes" className="admin-review-dialog"
+        busy={loading} onClose={() => setShowReview(false)}>
+        <header className="admin-upload-dialog-heading"><h2 className="admin-page-title">Review interest rate changes</h2></header>
+        <div className="admin-review-body"><ReviewChanges saved={savedRates} draft={draft} /></div>
+        <footer className="admin-upload-dialog-footer"><div className="admin-header-actions">
+          <button type="button" className="admin-button admin-button-outline" disabled={loading} onClick={() => setShowReview(false)}>Keep editing</button>
+          <button type="button" className="admin-button admin-button-primary" disabled={loading} onClick={() => void handleSave()}>
+            {loading ? "Saving…" : "Confirm and save"}
+          </button>
+        </div></footer>
+      </AdminDialog>}
       {showDiscard && <AdminDialog title="Discard interest rate changes?" onClose={() => setShowDiscard(false)}>
         <div className="grid gap-4 p-5 pr-14">
           <h2 className="text-lg font-bold">Discard interest rate changes?</h2>

@@ -1,4 +1,5 @@
 const Auction = require("../models/Auction");
+const { recordAdminActivity } = require("../utils/adminActivity");
 
 const auctionDateFormat = new Intl.DateTimeFormat("en-IN", {
   timeZone: "Asia/Kolkata",
@@ -35,6 +36,7 @@ exports.createAuction = async (req, res) => {
     }
 
     await auction.save();
+    await recordAdminActivity(req, "Auctions", `Created ${auction.property}`, "/admin/auctions");
 
     res.status(201).json({
       success: true,
@@ -118,6 +120,7 @@ exports.updateAuction = async (req, res) => {
         runValidators: true,
       }
     );
+    if (updatedAuction) await recordAdminActivity(req, "Auctions", `Updated ${updatedAuction.property}`, "/admin/auctions");
 
     res.status(200).json({
       success: true,
@@ -145,6 +148,7 @@ exports.deleteAuction = async (req, res) => {
     }
 
     await Auction.findByIdAndDelete(req.params.id);
+    await recordAdminActivity(req, "Auctions", `Deleted ${auction.property}`, "/admin/auctions");
 
     res.status(200).json({
       success: true,

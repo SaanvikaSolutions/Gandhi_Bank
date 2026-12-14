@@ -438,7 +438,7 @@ export function Services() {
           {filteredPages.length === 0 ? <AdminEmptyState>{hasFilters ? "No service pages match your filters." : "No service pages yet."}</AdminEmptyState> :
             <AdminTableScroll label="Service pages table"><table role="table" className="admin-scroll-table admin-data-table admin-products-table w-full text-left">
               <thead role="rowgroup"><tr role="row">
-                <th scope="col">Service page</th><th scope="col">Category</th><th scope="col">Status</th><th scope="col">Actions</th>
+                <th scope="col">Service page</th><th scope="col">Category</th><th scope="col">Status</th><th scope="col" className="admin-table-actions">Actions</th>
               </tr></thead>
               <tbody role="rowgroup">{serviceList.rows.map((page, index) => {
                 const category = categoryFor(page);
@@ -448,7 +448,7 @@ export function Services() {
                 return <tr key={page._id} role="row">
                   <td role="cell" className="admin-product-name"><AdminRowLabel number={serviceList.start + index + 1}><strong>{page.title}</strong></AdminRowLabel></td>
                   <td role="cell">{category?.name || "Uncategorized"}</td>
-                  <td role="cell">{status}{hiddenByCategory && <small className="block text-[var(--admin-muted)]">Category inactive</small>}</td>
+                  <td role="cell">{status}{hiddenByCategory && <small className="admin-table-secondary">Category inactive</small>}</td>
                   <td role="cell">
                     <div className="admin-header-actions">
                       <Dropdown.Root modal={false}>

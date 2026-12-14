@@ -16,3 +16,6 @@ export const updateContactStatus = (
   API.put(`/contact/${id}/status`, {
     status,
   });
+
+export const updateContactNote = (id: string, note: string) =>
+  API.put(`/contact/${encodeURIComponent(id)}/note`, { note });

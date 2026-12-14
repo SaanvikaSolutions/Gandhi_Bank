@@ -2,6 +2,7 @@ const Admin = require("../models/Admin");
 const bcrypt = require("bcryptjs");
 const jwt = require("jsonwebtoken");
 const { ledgerConfig } = require("../config/documentLedger");
+const { recordAdminActivity } = require("../utils/adminActivity");
 
 function publicProfile(admin) {
   return { id: admin._id, name: admin.name, email: admin.email, role: admin.role };
@@ -72,6 +73,7 @@ exports.updateProfile = async (req, res) => {
   if (!name || name.length > 100) return res.status(400).json({ message: "Enter a display name up to 100 characters." });
   const admin = await Admin.findByIdAndUpdate(req.user.id, { $set: { name } }, { new: true }).select("name email role").lean();
   if (!admin) return res.status(401).json({ message: "Session expired" });
+  if (req.admin?.name !== name) await recordAdminActivity(req, "General Settings", "Updated admin display name", "/admin/settings");
   res.json({ user: publicProfile(admin) });
 };
 

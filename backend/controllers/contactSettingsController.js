@@ -1,4 +1,5 @@
 const ContactSettings = require("../models/ContactSettings");
+const { recordAdminActivity } = require("../utils/adminActivity");
 
 
 // GET Contact Settings
@@ -36,6 +37,7 @@ exports.updateContactSettings = async (req, res) => {
       await settings.save();
     }
 
+    await recordAdminActivity(req, "Contact Settings", "Updated public contact details", "/admin/contact-settings");
     res.status(200).json({
       success: true,
       message: "Contact settings updated successfully.",
@@ -63,6 +65,7 @@ exports.createContactSettings = async (req, res) => {
     }
 
     const settings = await ContactSettings.create(req.body);
+    await recordAdminActivity(req, "Contact Settings", "Created public contact details", "/admin/contact-settings");
 
     res.status(201).json({
       success: true,
