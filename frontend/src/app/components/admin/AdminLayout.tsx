@@ -7,8 +7,10 @@ import { AdminNavbar } from "./AdminNavbar";
 import { Toaster } from "../ui/sonner";
 import { AdminConfirmations } from "./AdminPrimitives";
 import API from "../../../api/api";
+import { AdminLanguageProvider, AdminText, useAdminLanguage } from "./AdminLanguage";
 
 export function AdminLayout() {
+  const { t: translateLabel } = useAdminLanguage();
   const [navigationOpen, setNavigationOpen] = useState(false);
   const { pathname } = useLocation();
   const previousPath = useRef(pathname);
@@ -70,9 +72,10 @@ export function AdminLayout() {
   }, []);
 
   return (
+    <AdminLanguageProvider>
     <Dialog.Root open={navigationOpen} onOpenChange={setNavigationOpen}>
       <div className="admin-theme admin-shell" data-sidebar-collapsed={collapsed} data-density={density}>
-        <a className="admin-skip-link" href="#admin-main" onClick={() => main.current?.focus()}>Skip to content</a>
+        <a className="admin-skip-link" href="#admin-main" onClick={() => main.current?.focus()}><AdminText text="Skip to content" /></a>
         <aside className="admin-sidebar"><AdminSidebar collapsed={collapsed} onToggle={toggleSidebar} /></aside>
         <div className="admin-workspace">
           <AdminNavbar counts={counts} />
@@ -89,9 +92,9 @@ export function AdminLayout() {
           drawerNavigation.current = false;
           main.current?.focus({ preventScroll: true });
         }}>
-          <Dialog.Title className="sr-only">Administration navigation</Dialog.Title>
+          <Dialog.Title className="sr-only"><AdminText text="Administration navigation" /></Dialog.Title>
           <Dialog.Close asChild>
-            <button className="admin-icon-button admin-drawer-close" type="button" aria-label="Close navigation">
+            <button className="admin-icon-button admin-drawer-close" type="button" aria-label={translateLabel("Close navigation")}>
               <X size={21} aria-hidden="true" />
             </button>
           </Dialog.Close>
@@ -106,5 +109,6 @@ export function AdminLayout() {
         offset={{ bottom: "var(--admin-toast-bottom)" }}
         mobileOffset={{ bottom: "var(--admin-toast-bottom)", left: "1rem", right: "1rem" }} />
     </Dialog.Root>
+    </AdminLanguageProvider>
   );
 }

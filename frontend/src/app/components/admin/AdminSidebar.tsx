@@ -2,6 +2,7 @@ import {
   Briefcase, Clock, Download, FileText, Film, Gavel, Image, Landmark, LayoutDashboard,
   Mail, MapPin, PanelLeftClose, PanelLeftOpen, Percent, Settings, ShieldCheck, UserCheck, Users,
 } from "lucide-react";
+import { useAdminLanguage } from "./AdminLanguage";
 import { NavLink } from "react-router-dom";
 import { BankBrand } from "../common/BankBrand";
 
@@ -44,26 +45,27 @@ export const adminNavigation = [
 export function AdminSidebar({ onNavigate, onToggle, collapsed = false }: {
   onNavigate?: () => void; onToggle?: () => void; collapsed?: boolean;
 }) {
+  const { t } = useAdminLanguage();
   return (
     <>
       <div className="admin-identity">
         <BankBrand />
         {onToggle && <button type="button" className="admin-icon-button admin-collapse" onClick={onToggle}
-          aria-label={collapsed ? "Expand navigation" : "Collapse navigation"} title={collapsed ? "Expand navigation" : "Collapse navigation"} aria-expanded={!collapsed}>
+          aria-label={t(collapsed ? "Expand navigation" : "Collapse navigation")} title={t(collapsed ? "Expand navigation" : "Collapse navigation")} aria-expanded={!collapsed}>
           {collapsed ? <PanelLeftOpen size={15} aria-hidden="true" /> : <PanelLeftClose size={15} aria-hidden="true" />}
         </button>}
       </div>
-      <nav className="admin-navigation" aria-label="Administration">
+      <nav className="admin-navigation" aria-label={t("Administration")}>
         {adminNavigation.map(group => (
           <div className="admin-nav-group" key={group.label}>
-            <p className="admin-nav-label">{group.label}</p>
+            <p className="admin-nav-label">{t(group.label)}</p>
             <ul>
               {group.links.map(({ title, slug, icon: Icon }) => (
                 <li key={slug}>
                   <NavLink to={`/admin/${slug}`} end onClick={onNavigate} className="admin-nav-link"
-                    title={collapsed ? title : undefined} aria-label={title}>
+                    title={collapsed ? t(title) : undefined} aria-label={t(title)}>
                     <Icon size={17} aria-hidden="true" />
-                    <span className="admin-nav-name">{title}</span>
+                    <span className="admin-nav-name">{t(title)}</span>
                   </NavLink>
                 </li>
               ))}

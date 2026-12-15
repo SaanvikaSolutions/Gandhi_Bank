@@ -1,3 +1,4 @@
+import { AdminText } from "./AdminLanguage";
 import { useEffect, useId, useRef, useState } from "react";
 import { Upload } from "lucide-react";
 import { AdminFieldLabel } from "./AdminPrimitives";
@@ -57,11 +58,11 @@ export function AdminFileDrop({ label, value, onChange, kind = "pdf", disabled =
     <input ref={input} type="file" id={id} className="admin-control" disabled={disabled}
       aria-describedby={id + "-help"} aria-required={required || undefined} aria-invalid={Boolean(failure)} accept={kind === "pdf" ? ".pdf,application/pdf" : "image/jpeg,image/png,image/gif,image/webp,image/avif"}
       onChange={event => void choose(event.target.files?.[0])} />
-    {validating && <p role="status" className="text-sm">Checking PDF…</p>}
+    {validating && <p role="status" className="text-sm"><AdminText text={"Checking PDF…"} /></p>}
     {failure && <p role="alert" className="text-sm text-red-800">{failure}</p>}
     {value && <div className="admin-header-actions text-sm">
       <strong className="min-w-0 break-all">{value.name}</strong><span>{(value.size / 1024).toFixed(1)} KB</span>
-      <button type="button" disabled={disabled} className="admin-button admin-button-outline" onClick={() => void choose()}>Remove selected file</button>
+      <button type="button" disabled={disabled} className="admin-button admin-button-outline" onClick={() => void choose()}><AdminText text={"Remove selected file"} /></button>
     </div>}
   </div>;
 }

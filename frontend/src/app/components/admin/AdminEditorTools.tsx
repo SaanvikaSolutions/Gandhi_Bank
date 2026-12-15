@@ -1,3 +1,4 @@
+import { AdminText, useAdminLanguage } from "./AdminLanguage";
 import { useId, useRef, useState } from "react";
 import {
   Banknote, Bell, Briefcase, Building2, Car, CircleHelp, Coins, CreditCard, FileText, GraduationCap,
@@ -18,7 +19,7 @@ export function AdminCategoryIcon({ name, iconOnly = false }: { name?: string; i
     const Icon = name && Object.prototype.hasOwnProperty.call(icons, name) ? icons[name as IconName] : Briefcase;
     return <Icon size={17} aria-hidden="true" />;
   }
-  if (!name) return <span className="text-sm text-[var(--admin-muted)]">None</span>;
+  if (!name) return <span className="text-sm text-[var(--admin-muted)]"><AdminText text={"None"} /></span>;
   const Icon = Object.prototype.hasOwnProperty.call(icons, name) ? icons[name as IconName] : CircleHelp;
   return <span className="inline-flex items-center gap-2"><Icon size={17} aria-hidden="true" /><span>{iconLabel(name)}</span></span>;
 }
@@ -38,7 +39,7 @@ export function AdminIconPicker({ value, onChange }: { value: string; onChange: 
   }
 
   return <fieldset className="admin-category-picker">
-    <legend className="admin-field">Category icon</legend>
+    <legend className="admin-field"><AdminText text={"Category icon"} /></legend>
     <div className="admin-category-picker-summary">
       <AdminCategoryIcon name={value} />
       <button ref={trigger} type="button" className="admin-button admin-button-outline" aria-expanded={open} aria-controls={panelId}
@@ -48,7 +49,7 @@ export function AdminIconPicker({ value, onChange }: { value: string; onChange: 
     </div>
     <div id={panelId} hidden={!open}>
       {open && <div className="admin-category-picker-options">
-        <label className="admin-field">Find an icon
+        <label className="admin-field"><AdminText text={"Find an icon"} />
           <input type="search" className="admin-control" autoFocus value={query} onChange={event => setQuery(event.target.value)} />
         </label>
         {matches.length ? <div className="admin-icon-options">
@@ -57,16 +58,17 @@ export function AdminIconPicker({ value, onChange }: { value: string; onChange: 
             return <button type="button" className="admin-icon-button" key={name} aria-label={iconLabel(name)} title={iconLabel(name)}
               aria-pressed={name === value} onClick={() => select(name)}><Icon size={19} aria-hidden="true" /></button>;
           })}
-        </div> : <p className="text-sm" role="status">No icons found.</p>}
-        {value && <button type="button" className="admin-button admin-button-outline justify-self-start" onClick={() => select("")}>Remove icon</button>}
+        </div> : <p className="text-sm" role="status"><AdminText text={"No icons found."} /></p>}
+        {value && <button type="button" className="admin-button admin-button-outline justify-self-start" onClick={() => select("")}><AdminText text={"Remove icon"} /></button>}
       </div>}
     </div>
   </fieldset>;
 }
 
 export function AdminSearchPreview({ title, description, url }: { title: string; description: string; url: string }) {
-  return <section className="admin-surface p-4 space-y-1" aria-label="Search result preview">
-    <h3 className="font-semibold">Search result preview</h3>
+  const { t: translateLabel } = useAdminLanguage();
+  return <section className="admin-surface p-4 space-y-1" aria-label={translateLabel("Search result preview")}>
+    <h3 className="font-semibold"><AdminText text={"Search result preview"} /></h3>
     <p className="text-sm text-[var(--admin-muted)] break-all">{url}</p>
     <p className="text-lg font-semibold text-[var(--admin-navy)] line-clamp-2">{title || "Page title"}</p>
     <p className="text-sm line-clamp-3">{description || "Add a meta description to preview it here."}</p>

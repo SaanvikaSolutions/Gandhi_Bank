@@ -1,3 +1,4 @@
+import { AdminText, useAdminLanguage } from "./AdminLanguage";
 import { useAdminFilterValue } from "./AdminFilterState";
 import { useEffect, useState, type FormEvent } from "react";
 import * as Dropdown from "@radix-ui/react-dropdown-menu";
@@ -49,11 +50,12 @@ const uploaded = (report: ArchiveReport) => Date.parse(report.createdAt ?? "") |
 function PdfLink({ href, title }: { href?: string; title: string }) {
   if (!href) return null;
   return <Dropdown.Item asChild><a href={href} target="_blank" rel="noopener noreferrer">
-    View PDF <ExternalLink size={14} aria-hidden="true" /><span className="sr-only"> for {title} (opens in a new tab)</span>
+    <AdminText text={"View PDF"} /> <ExternalLink size={14} aria-hidden="true" /><span className="sr-only"> for {title} <AdminText text={"(opens in a new tab)"} /></span>
   </a></Dropdown.Item>;
 }
 
 function ArchiveUpload({ config, onClose, onUploaded }: { config: ArchiveConfig; onClose: () => void; onUploaded: () => void }) {
+  const { t: translateLabel } = useAdminLanguage();
   const downloads = config.category === "download-forms";
   const auditor = config.category === "auditors-reports";
   const [file, setFile] = useState<File | null>(null);
@@ -93,10 +95,10 @@ function ArchiveUpload({ config, onClose, onUploaded }: { config: ArchiveConfig;
     }
   }
 
-  return <AdminDialog title="Upload to public archive" className="admin-upload-dialog" busy={busy} dirty={dirty} onClose={onClose}>
+  return <AdminDialog title={translateLabel("Upload to public archive")} className="admin-upload-dialog" busy={busy} dirty={dirty} onClose={onClose}>
     {closeEditor => <>
     <header className="admin-upload-dialog-heading">
-      <h2 className="admin-page-title">Upload to public archive</h2>
+      <h2 className="admin-page-title"><AdminText text={"Upload to public archive"} /></h2>
       <p className="mt-1 text-sm text-[var(--admin-muted)]">The PDF will appear on the public {config.title} page after upload.</p>
     </header>
     <form className="admin-upload-dialog-form" onSubmit={save} onChange={event => {
@@ -106,20 +108,20 @@ function ArchiveUpload({ config, onClose, onUploaded }: { config: ArchiveConfig;
     }}>
       <div className="admin-upload-dialog-fields">
         <fieldset className="grid min-w-0 gap-3" disabled={busy}>
-          {!downloads && <label className="admin-field"><AdminFieldLabel>Financial year</AdminFieldLabel><input className="admin-control" name="year" placeholder="e.g. 2025–26" required /></label>}
-          <label className="admin-field"><AdminFieldLabel>{downloads ? "File title" : "Report title"}</AdminFieldLabel><input className="admin-control" name="title" required /></label>
-          {downloads ? <label className="admin-field"><AdminFieldLabel>Category</AdminFieldLabel><select className="admin-control" name="category" required>
+          {!downloads && <label className="admin-field"><AdminFieldLabel><AdminText text={"Financial year"} /></AdminFieldLabel><input className="admin-control" name="year" placeholder="e.g. 2025–26" required /></label>}
+          <label className="admin-field"><AdminFieldLabel><AdminText text={downloads ? "File title" : "Report title"} /></AdminFieldLabel><input className="admin-control" name="title" required /></label>
+          {downloads ? <label className="admin-field"><AdminFieldLabel><AdminText text={"Category"} /></AdminFieldLabel><select className="admin-control" name="category" required>
             {downloadCategories.map(category => <option key={category}>{category}</option>)}
           </select></label> : auditor
-            ? <label className="admin-field"><AdminFieldLabel>Publication date</AdminFieldLabel><input className="admin-control" name="published" placeholder="e.g. 31 May 2025" required /></label>
-            : <label className="admin-field"><AdminFieldLabel>Description</AdminFieldLabel><textarea className="admin-control" name="description" rows={3} required /></label>}
+            ? <label className="admin-field"><AdminFieldLabel><AdminText text={"Publication date"} /></AdminFieldLabel><input className="admin-control" name="published" placeholder="e.g. 31 May 2025" required /></label>
+            : <label className="admin-field"><AdminFieldLabel><AdminText text={"Description"} /></AdminFieldLabel><textarea className="admin-control" name="description" rows={3} required /></label>}
           <AdminFileDrop label="Select PDF file" required value={file} disabled={busy} onChange={setFile} />
         </fieldset>
       </div>
       <footer className="admin-upload-dialog-footer">
         {failure && <p role="alert" className="w-full text-sm text-red-900">{failure}</p>}
         <div className="admin-header-actions">
-          {dirty && <button type="button" className="admin-button admin-button-outline" disabled={busy} onClick={closeEditor}>Cancel</button>}
+          {dirty && <button type="button" className="admin-button admin-button-outline" disabled={busy} onClick={closeEditor}><AdminText text={"Cancel"} /></button>}
           <button type="submit" className="admin-button admin-button-primary" disabled={busy}>{busy ? "Uploading…" : downloads ? "Upload PDF" : "Upload report"}</button>
         </div>
       </footer>
@@ -197,15 +199,15 @@ export function AdminDocumentArchive({ config }: { config: ArchiveConfig }) {
   const list = proofsSelected ? proofList : archiveList;
 
   return <div className="admin-page">
-    <AdminPageHeader title={config.title} description={<p>Manage public PDFs and track blockchain proofs.</p>} actions={<>
-      <button type="button" className="admin-button admin-button-primary" onClick={() => setUploadOpen(true)}><Plus size={17} aria-hidden="true" /> Upload to public archive</button>
-      <Link to={section + "&create=1"} className="admin-button admin-button-outline"><ShieldCheck size={17} aria-hidden="true" /> Publish with blockchain verification</Link>
+    <AdminPageHeader title={config.title} description={<p><AdminText text={"Manage public PDFs and track blockchain proofs."} /></p>} actions={<>
+      <button type="button" className="admin-button admin-button-primary" onClick={() => setUploadOpen(true)}><Plus size={17} aria-hidden="true" /> <AdminText text={"Upload to public archive"} /></button>
+      <Link to={section + "&create=1"} className="admin-button admin-button-outline"><ShieldCheck size={17} aria-hidden="true" /> <AdminText text={"Publish with blockchain verification"} /></Link>
     </>} />
     <div className="admin-header-actions mb-3" role="group" aria-label={config.title + " views"}>
-      <button type="button" className={"admin-button " + (proofsSelected ? "admin-button-outline" : "admin-button-primary")} aria-pressed={!proofsSelected} onClick={() => setView("archive")}>Public archive</button>
-      <button type="button" className={"admin-button " + (proofsSelected ? "admin-button-primary" : "admin-button-outline")} aria-pressed={proofsSelected} onClick={() => setView("proofs")}>Blockchain proofs</button>
+      <button type="button" className={"admin-button " + (proofsSelected ? "admin-button-outline" : "admin-button-primary")} aria-pressed={!proofsSelected} onClick={() => setView("archive")}><AdminText text={"Public archive"} /></button>
+      <button type="button" className={"admin-button " + (proofsSelected ? "admin-button-primary" : "admin-button-outline")} aria-pressed={proofsSelected} onClick={() => setView("proofs")}><AdminText text={"Blockchain proofs"} /></button>
       <Link to={config.publicPath} className="admin-button admin-button-outline" target="_blank" rel="noopener noreferrer">
-        View public page <ExternalLink size={14} aria-hidden="true" /><span className="sr-only"> (opens in a new tab)</span>
+        <AdminText text={"View public page"} /> <ExternalLink size={14} aria-hidden="true" /><span className="sr-only"> <AdminText text={"(opens in a new tab)"} /></span>
       </Link>
     </div>
 
@@ -214,7 +216,7 @@ export function AdminDocumentArchive({ config }: { config: ArchiveConfig }) {
       <button type="button" className="admin-button admin-button-outline" onClick={() => {
         if (proofsSelected) { setProofError(false); setProofAttempt(value => value + 1); }
         else { setArchiveError(false); setArchiveAttempt(value => value + 1); }
-      }}>Retry</button>
+      }}><AdminText text={"Retry"} /></button>
     </div>}
 
     {!loaded ? (!failure && <AdminLoading label="Loading PDFs" />) : <>
@@ -223,38 +225,38 @@ export function AdminDocumentArchive({ config }: { config: ArchiveConfig }) {
         {list.rows.length === 0 ? <AdminEmptyState>
           {loaded.length ? "No PDFs match the current filters." : proofsSelected ? "No proofs have been registered yet." : "No PDFs have been uploaded to the public archive."}
         </AdminEmptyState> : proofsSelected ? <AdminTableScroll label="Blockchain proof records"><table role="table" className="admin-scroll-table admin-data-table admin-archive-table w-full">
-          <thead role="rowgroup"><tr role="row"><th scope="col">Issue date</th><th scope="col">Title</th><th scope="col">Proof status</th><th scope="col" className="admin-table-actions">Actions</th></tr></thead>
+          <thead role="rowgroup"><tr role="row"><th scope="col"><AdminText text={"Issue date"} /></th><th scope="col"><AdminText text={"Title"} /></th><th scope="col"><AdminText text={"Proof status"} /></th><th scope="col" className="admin-table-actions"><AdminText text={"Actions"} /></th></tr></thead>
           <tbody role="rowgroup">{proofList.rows.map((report, rowIndex) => <tr role="row" key={report._id} data-latest={report._id === latestVerified}>
             <td role="cell" data-label="Issue date"><AdminRowLabel number={proofList.start + rowIndex + 1}><time dateTime={report.issueDate}>{report.issueDate}</time></AdminRowLabel></td>
-            <td role="cell" data-label="Report"><strong>{report.title}</strong><small className="admin-table-secondary">Version {report.version}</small></td>
+            <td role="cell" data-label="Report"><strong>{report.title}</strong><small className="admin-table-secondary"><AdminText text={"Version"} /> {report.version}</small></td>
             <td role="cell" data-label="Proof status"><div className="admin-header-actions">
-              <span className="admin-status" data-status={report.status}>{proofLabels[report.status]}</span>
-              {report._id === latestVerified && <span className="admin-status" data-status="confirmed">Latest published proof</span>}
+              <span className="admin-status" data-status={report.status}><AdminText text={proofLabels[report.status]} /></span>
+              {report._id === latestVerified && <span className="admin-status" data-status="confirmed"><AdminText text={"Latest published proof"} /></span>}
             </div></td>
             <td role="cell" data-label="Actions"><AdminRowActions name={report.title}>
               <PdfLink href={report.fileUrl} title={report.title} />
-              <Dropdown.Item asChild><Link to={section + "&version=" + encodeURIComponent(report._id)}>View proof</Link></Dropdown.Item>
+              <Dropdown.Item asChild><Link to={section + "&version=" + encodeURIComponent(report._id)}><AdminText text={"View proof"} /></Link></Dropdown.Item>
             </AdminRowActions></td>
           </tr>)}</tbody>
         </table></AdminTableScroll> : <AdminTableScroll label="Public archive records"><table role="table" className="admin-scroll-table admin-data-table admin-archive-table w-full">
-          <thead role="rowgroup"><tr role="row"><th scope="col">{groupColumn.label}</th><th scope="col">Title</th><th scope="col">Status</th>
-            {(downloads || auditor) && <th scope="col">{downloads ? "File size" : "Publication date"}</th>}
-            <th scope="col" className="admin-table-actions">Actions</th></tr></thead>
+          <thead role="rowgroup"><tr role="row"><th scope="col"><AdminText text={groupColumn.label} /></th><th scope="col"><AdminText text={"Title"} /></th><th scope="col"><AdminText text={"Status"} /></th>
+            {(downloads || auditor) && <th scope="col"><AdminText text={downloads ? "File size" : "Publication date"} /></th>}
+            <th scope="col" className="admin-table-actions"><AdminText text={"Actions"} /></th></tr></thead>
           <tbody role="rowgroup">{archiveList.rows.map((report, rowIndex) => <tr role="row" key={report._id} data-latest={report._id === latestPublic}>
-            <td role="cell" data-label={groupColumn.label}><AdminRowLabel number={archiveList.start + rowIndex + 1}><strong>{groupColumn.read(report) || "Unspecified"}</strong></AdminRowLabel></td>
+            <td role="cell" data-label={groupColumn.label}><AdminRowLabel number={archiveList.start + rowIndex + 1}><strong>{groupColumn.read(report) || <AdminText text="Unspecified" />}</strong></AdminRowLabel></td>
             <td role="cell" data-label={downloads ? "File" : "Report"}><strong>{report.title}</strong>
               {downloads && report.fileName && report.fileName !== report.title && <small className="admin-table-secondary">{report.fileName}</small>}</td>
             <td role="cell" data-label="Status"><span className="admin-status" data-status="confirmed">
               {report._id === latestPublic ? (downloads ? "Latest archive upload" : "Latest public archive report") : "Public archive"}
             </span></td>
-            {(downloads || auditor) && <td role="cell">{(downloads ? report.fileSize || report.size : report.published) || "Unavailable"}</td>}
+            {(downloads || auditor) && <td role="cell">{(downloads ? report.fileSize || report.size : report.published) || <AdminText text="Unavailable" />}</td>}
             <td role="cell" data-label="Actions">
               <AdminRowActions name={report.title}>
                 <PdfLink href={report.fileUrl || report.pdf} title={report.title} />
                 {(report.description || (!downloads && (report.fileSize || report.size))) && <Dropdown.Item
-                  onSelect={() => window.requestAnimationFrame(() => setDetails(report))}>View details</Dropdown.Item>}
+                  onSelect={() => window.requestAnimationFrame(() => setDetails(report))}><AdminText text={"View details"} /></Dropdown.Item>}
                 <Dropdown.Item onSelect={() => window.requestAnimationFrame(() => remove(report))}>
-                  {downloads ? "Delete file" : "Delete report"} <Trash2 size={15} aria-hidden="true" />
+                  <AdminText text={downloads ? "Delete file" : "Delete report"} /> <Trash2 size={15} aria-hidden="true" />
                 </Dropdown.Item>
               </AdminRowActions>
             </td>
@@ -268,7 +270,7 @@ export function AdminDocumentArchive({ config }: { config: ArchiveConfig }) {
       <div className="grid gap-3 p-5 pr-14">
         <h2 className="text-lg font-bold">{details.title}</h2>
         {details.description && <p className="whitespace-pre-wrap wrap-anywhere">{details.description}</p>}
-        {(details.fileSize || details.size) && <p>File size {details.fileSize || details.size}</p>}
+        {(details.fileSize || details.size) && <p><AdminText text={"File size"} /> {details.fileSize || details.size}</p>}
       </div>
     </AdminDialog>}
     {uploadOpen && <ArchiveUpload config={config} onClose={() => setUploadOpen(false)} onUploaded={() => {

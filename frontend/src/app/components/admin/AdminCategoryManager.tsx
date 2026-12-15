@@ -1,3 +1,4 @@
+import { AdminText } from "./AdminLanguage";
 import { ArrowDown, ArrowUp, ArrowUpDown, Edit, Link2, MoreHorizontal, Plus, Trash2 } from "lucide-react";
 import * as Dropdown from "@radix-ui/react-dropdown-menu";
 import { useEffect, useId, useRef, useState, type FormEvent } from "react";
@@ -143,47 +144,47 @@ export function AdminCategoryManager({ kind, pagesPath, api }: {
   return <div className="admin-page">
     <AdminPageHeader title={heading} description={<p>Organise the categories shown in the public {publicArea}.</p>} actions={!orderDraft && <>
       <button type="button" className="admin-button admin-button-outline" disabled={loadFailed || (categories?.length ?? 0) < 2}
-        onClick={() => setOrderDraft(categories)}><ArrowUpDown size={16} aria-hidden="true" /> Reorder categories</button>
-      <button type="button" className="admin-button admin-button-primary" onClick={() => setEditor({})}><Plus size={17} aria-hidden="true" /> Add category</button>
+        onClick={() => setOrderDraft(categories)}><ArrowUpDown size={16} aria-hidden="true" /> <AdminText text={"Reorder categories"} /></button>
+      <button type="button" className="admin-button admin-button-primary" onClick={() => setEditor({})}><Plus size={17} aria-hidden="true" /> <AdminText text={"Add category"} /></button>
     </>} />
 
     {loadFailed && <div className="admin-surface admin-dashboard-unavailable" role="alert">
-      <span>Categories couldn’t load.</span><button type="button" className="admin-button admin-button-outline" onClick={() => void loadCategories()}>Retry</button>
+      <span><AdminText text={"Categories couldn’t load."} /></span><button type="button" className="admin-button admin-button-outline" onClick={() => void loadCategories()}><AdminText text={"Retry"} /></button>
     </div>}
     {orderDraft ? <div className="admin-category-order">
       <section className="admin-surface" aria-labelledby="category-order-heading">
-        <h2 className="admin-panel-heading" id="category-order-heading">Reorder categories</h2>
+        <h2 className="admin-panel-heading" id="category-order-heading"><AdminText text={"Reorder categories"} /></h2>
         <ol className="admin-category-order-list">
           {orderDraft.map((category, index) => <li key={category._id}>
             <span><span className="admin-category-icon"><AdminCategoryIcon name={category.icon} iconOnly /></span> {category.name}
-              {!category.isActive && <small>Inactive</small>}
+              {!category.isActive && <small><AdminText text={"Inactive"} /></small>}
             </span>
             <div className="admin-header-actions">
               <button type="button" className="admin-button admin-button-outline" aria-label={"Move " + category.name + " up"}
-                disabled={busy || index === 0} onClick={() => move(index, -1)}><ArrowUp size={16} aria-hidden="true" /> Up</button>
+                disabled={busy || index === 0} onClick={() => move(index, -1)}><ArrowUp size={16} aria-hidden="true" /> <AdminText text={"Up"} /></button>
               <button type="button" className="admin-button admin-button-outline" aria-label={"Move " + category.name + " down"}
-                disabled={busy || index === orderDraft.length - 1} onClick={() => move(index, 1)}><ArrowDown size={16} aria-hidden="true" /> Down</button>
+                disabled={busy || index === orderDraft.length - 1} onClick={() => move(index, 1)}><ArrowDown size={16} aria-hidden="true" /> <AdminText text={"Down"} /></button>
             </div>
           </li>)}
         </ol>
         <footer className="admin-header-actions border-t border-[var(--admin-border)] p-4">
           <button type="button" className="admin-button admin-button-outline" disabled={busy} onClick={() => setOrderDraft(undefined)}>{orderChanged ? "Cancel" : "Done"}</button>
-          <button type="button" className="admin-button admin-button-primary" disabled={!orderChanged || busy} onClick={() => void saveOrder()}>{busy ? "Saving…" : "Save order"}</button>
+          <button type="button" className="admin-button admin-button-primary" disabled={!orderChanged || busy} onClick={() => void saveOrder()}><AdminText text={busy ? "Saving…" : "Save order"} /></button>
         </footer>
       </section>
       <section className="admin-surface" aria-labelledby="category-preview-heading">
-        <h2 className="admin-panel-heading" id="category-preview-heading">{kind === "loan" ? "Public catalog preview" : "Public menu preview"}</h2>
+        <h2 className="admin-panel-heading" id="category-preview-heading"><AdminText text={kind === "loan" ? "Public catalog preview" : "Public menu preview"} /></h2>
         {publicOrder.length ? <ol className="list-decimal space-y-2 py-4 pl-9 pr-4">{publicOrder.map(category => <li key={category._id}>{category.name}</li>)}</ol> :
           <AdminEmptyState>No active categories appear in the public {publicArea}.</AdminEmptyState>}
       </section>
     </div> : categories ? <section className="admin-surface admin-category-records" aria-label={heading}>
       {pagesFailed && <div className="admin-dashboard-unavailable" role="status">
-        <span>Linked {kind} counts couldn’t load.</span><button type="button" className="admin-button admin-button-outline" onClick={loadLinkedPages}>Retry</button>
+        <span><AdminText text={"Linked"} /> {kind} counts couldn’t load.</span><button type="button" className="admin-button admin-button-outline" onClick={loadLinkedPages}><AdminText text={"Retry"} /></button>
       </div>}
       {list.toolbar}
       {list.rows.length ? <AdminTableScroll label="Category records"><table role="table" className="admin-scroll-table admin-data-table admin-categories-table w-full">
         <thead role="rowgroup"><tr role="row">
-          <th scope="col">Category</th><th scope="col">{columns[4].label}</th><th scope="col">Display order</th><th scope="col">Status</th><th scope="col" className="admin-table-actions">Actions</th>
+          <th scope="col"><AdminText text={"Category"} /></th><th scope="col"><AdminText text={columns[4].label} /></th><th scope="col"><AdminText text={"Display order"} /></th><th scope="col"><AdminText text={"Status"} /></th><th scope="col" className="admin-table-actions"><AdminText text={"Actions"} /></th>
         </tr></thead>
         <tbody role="rowgroup">{list.rows.map((category, rowIndex) => {
           const pages = pagesFor(category._id);
@@ -196,7 +197,7 @@ export function AdminCategoryManager({ kind, pagesPath, api }: {
               <Link2 size={15} aria-hidden="true" /> {pages.length} {kind}{pages.length !== 1 && "s"}
             </Link> : "Unavailable"}</td>
             <td role="cell" data-label="Display order">{category.order ?? 0}</td>
-            <td role="cell" data-label="Status"><span className="admin-status" data-status={category.isActive ? "live" : "draft"}>{category.isActive ? "Active" : "Inactive"}</span></td>
+            <td role="cell" data-label="Status"><span className="admin-status" data-status={category.isActive ? "live" : "draft"}><AdminText text={category.isActive ? "Active" : "Inactive"} /></span></td>
             <td role="cell" data-label="Actions">
               <Dropdown.Root modal={false}>
                 <Dropdown.Trigger type="button" className="admin-icon-button admin-record-icon" aria-label={"More actions for " + category.name}>
@@ -205,16 +206,16 @@ export function AdminCategoryManager({ kind, pagesPath, api }: {
                 <Dropdown.Portal>
                   <Dropdown.Content className="admin-theme admin-menu" align="end" sideOffset={6}>
                     <Dropdown.Item disabled={busy} onSelect={() => window.requestAnimationFrame(() => setEditor({ category }))}>
-                      Edit <Edit size={15} aria-hidden="true" />
+                      <AdminText text={"Edit"} /> <Edit size={15} aria-hidden="true" />
                     </Dropdown.Item>
                     <Dropdown.CheckboxItem checked={category.isActive} disabled={busy} onSelect={event => {
                       if (category.isActive) window.requestAnimationFrame(() => setDeactivate(category));
                       else { event.preventDefault(); void changeStatus(category); }
                     }}>
-                      Active <span className="admin-menu-switch" aria-hidden="true" />
+                      <AdminText text={"Active"} /> <span className="admin-menu-switch" aria-hidden="true" />
                     </Dropdown.CheckboxItem>
                     <Dropdown.Item disabled={busy} onSelect={() => window.requestAnimationFrame(() => remove(category))}>
-                      Delete <Trash2 size={15} aria-hidden="true" />
+                      <AdminText text={"Delete"} /> <Trash2 size={15} aria-hidden="true" />
                     </Dropdown.Item>
                   </Dropdown.Content>
                 </Dropdown.Portal>
@@ -222,7 +223,7 @@ export function AdminCategoryManager({ kind, pagesPath, api }: {
             </td>
           </tr>;
         })}</tbody>
-      </table></AdminTableScroll> : <AdminEmptyState>{categories.length ? "No categories match your filters." : "No categories yet."}</AdminEmptyState>}
+      </table></AdminTableScroll> : <AdminEmptyState><AdminText text={categories.length ? "No categories match your filters." : "No categories yet."} /></AdminEmptyState>}
       {list.pagination}
     </section> : !loadFailed && <AdminLoading label="Loading categories" />}
 
@@ -230,18 +231,18 @@ export function AdminCategoryManager({ kind, pagesPath, api }: {
       onSaved={() => { setEditor(undefined); void loadCategories(); }} />}
     {deactivate && <AdminDialog title={"Deactivate " + deactivate.name} busy={busy} onClose={() => setDeactivate(undefined)}>
       <div className="space-y-4 p-5">
-        <h2 className="text-lg font-bold">Deactivate {deactivate.name}?</h2>
+        <h2 className="text-lg font-bold"><AdminText text={"Deactivate"} /> {deactivate.name}?</h2>
         <p className="text-sm">This category and its published {kind} pages will be hidden from the public website.</p>
         {affected ? affected.length ? <div>
-          <p className="text-sm font-semibold">Linked {kind} pages ({affected.length})</p>
+          <p className="text-sm font-semibold"><AdminText text={"Linked"} /> {kind} pages ({affected.length})</p>
           <ul className="mt-2 max-h-48 list-disc space-y-1 overflow-y-auto pl-5 text-sm">
-            {affected.map(page => <li key={page._id}>{page.title} · {page.isActive ? "Published" : "Draft"}</li>)}
+            {affected.map(page => <li key={page._id}>{page.title} · <AdminText text={page.isActive ? "Published" : "Draft"} /></li>)}
           </ul>
         </div> : <p className="text-sm">This category has no linked {kind} pages.</p> :
           <p className="text-sm" role="status">{pagesFailed ? "Linked " + kind + " pages couldn’t load." : "Loading linked " + kind + " pages…"}</p>}
         <div className="admin-header-actions">
-          {pagesFailed && <button type="button" className="admin-button admin-button-outline" onClick={loadLinkedPages}>Retry loading pages</button>}
-          <button type="button" className="admin-button admin-button-outline" disabled={busy} onClick={() => setDeactivate(undefined)}>Cancel</button>
+          {pagesFailed && <button type="button" className="admin-button admin-button-outline" onClick={loadLinkedPages}><AdminText text={"Retry loading pages"} /></button>}
+          <button type="button" className="admin-button admin-button-outline" disabled={busy} onClick={() => setDeactivate(undefined)}><AdminText text={"Cancel"} /></button>
           <button type="button" className="admin-button admin-button-danger" disabled={busy || !affected}
             onClick={() => void changeStatus(deactivate)}>{busy ? "Deactivating…" : "Deactivate category"}</button>
         </div>
@@ -301,30 +302,30 @@ function CategoryEditor({ kind, api, category, nextOrder, close, onSaved }: {
   const title = (category ? "Edit " : "Add ") + kind + " category";
   return <AdminDialog title={title} busy={saving} dirty={dirty} onClose={close} initialFocus={nameField} className="admin-category-dialog">
     {closeEditor => <form className="admin-category-form" onSubmit={save} noValidate>
-      <header className="admin-category-form-heading"><h2>{title}</h2></header>
+      <header className="admin-category-form-heading"><h2><AdminText text={title} /></h2></header>
       <fieldset className="admin-category-form-fields" disabled={saving}>
         <div className="admin-category-details">
           <div className="admin-field">
-            <label htmlFor={id + "-name"}><AdminFieldLabel>Category name</AdminFieldLabel></label>
+            <label htmlFor={id + "-name"}><AdminFieldLabel><AdminText text={"Category name"} /></AdminFieldLabel></label>
             <input id={id + "-name"} ref={nameField} className="admin-control" required value={name} placeholder={kind === "loan" ? "e.g. Home Loans" : "e.g. Digital Banking"}
               aria-invalid={nameInvalid} aria-describedby={nameInvalid ? id + "-name-error" : undefined}
               onChange={event => setName(event.target.value)} />
-            {nameInvalid && <span id={id + "-name-error"} className="admin-category-field-error">Enter a category name.</span>}
+            {nameInvalid && <span id={id + "-name-error"} className="admin-category-field-error"><AdminText text={"Enter a category name."} /></span>}
           </div>
           <div className="admin-field">
-            <label htmlFor={id + "-order"}><AdminFieldLabel>Display order</AdminFieldLabel></label>
+            <label htmlFor={id + "-order"}><AdminFieldLabel><AdminText text={"Display order"} /></AdminFieldLabel></label>
             <input id={id + "-order"} ref={orderField} type="number" className="admin-control" min={0} required value={order}
               aria-invalid={orderInvalid} aria-describedby={id + "-order-hint"}
               onChange={event => setOrderInput(event.target.value)} />
             <span id={id + "-order-hint"} className={orderInvalid ? "admin-category-field-error" : "admin-form-hint"}>
-              {orderInvalid ? "Enter a whole number of 0 or more." : "Lower numbers appear first."}
+              <AdminText text={orderInvalid ? "Enter a whole number of 0 or more." : "Lower numbers appear first."} />
             </span>
           </div>
         </div>
         <AdminIconPicker value={icon} onChange={setIcon} />
         {!category && <div className="admin-form-visibility">
           <div>
-            <label htmlFor={id + "-public"}>Show on the public website</label>
+            <label htmlFor={id + "-public"}><AdminText text={"Show on the public website"} /></label>
             <p id={id + "-public-hint"} className="admin-form-hint">
               {isActive ? "Visible in the public " + (kind === "loan" ? "loan catalog." : "services menu.") : "Hidden from the public website."}
             </p>
@@ -335,9 +336,9 @@ function CategoryEditor({ kind, api, category, nextOrder, close, onSaved }: {
       </fieldset>
       <footer className="admin-category-form-footer">
         {saveError && <p className="admin-category-field-error" role="alert">{saveError}</p>}
-        {dirty && <button type="button" className="admin-button admin-button-outline" disabled={saving} onClick={closeEditor}>Cancel</button>}
+        {dirty && <button type="button" className="admin-button admin-button-outline" disabled={saving} onClick={closeEditor}><AdminText text={"Cancel"} /></button>}
         <button type="submit" className="admin-button admin-button-primary" disabled={saving}>
-          {saving ? "Saving…" : category ? "Save changes" : "Add category"}
+          <AdminText text={saving ? "Saving…" : category ? "Save changes" : "Add category"} />
         </button>
       </footer>
     </form>}

@@ -1,3 +1,4 @@
+import { AdminText, useAdminLanguage } from "../../components/admin/AdminLanguage";
 import { useAdminFilterParams } from "../../components/admin/AdminFilterState";
 import { AdminDialog, AdminEmptyState, AdminLoading, AdminPageHeader, useAdminConfirm, AdminRecordMenu, AdminTableScroll } from "../../components/admin/AdminPrimitives";
 import { getCareers } from "../../../services/careerService";
@@ -40,10 +41,11 @@ const columns = [
 ];
 
 function HiringStageTrack({ status }: { status: Status }) {
+  const { t } = useAdminLanguage();
   const currentIndex = status === "Rejected" ? -1 : stages.indexOf(status);
   const steps = status === "Rejected" ? [...stages.slice(0, -1), "Rejected"] : stages;
 
-  return <ol className="admin-stage-list" aria-label="Hiring progression">
+  return <ol className="admin-stage-list" aria-label={t("Hiring progression")}>
     {steps.map((step, index) => {
       const current = step === status;
       const earlier = index < currentIndex;
@@ -51,7 +53,7 @@ function HiringStageTrack({ status }: { status: Status }) {
         <span className="admin-stage-node" aria-hidden="true">
           {step === "Rejected" ? <X size={16} /> : earlier ? <Check size={16} /> : current ? <span /> : undefined}
         </span>
-        <span>{step}</span>
+        <span>{t(step)}</span>
       </li>;
     })}
   </ol>;
@@ -62,6 +64,7 @@ function ApplicantDetails({ applicant, position, close, update, busy }: {
 }) {
   const heading = useRef<HTMLHeadingElement>(null);
   const [resume, setResume] = useState<{ url?: string; unavailable?: boolean }>();
+  const { t } = useAdminLanguage();
   const [stageDraft, setStageDraft] = useState<Status | null>(null);
   const stage = stageDraft ?? applicant.status;
   const stageChanged = applicant.status !== "Rejected" && stage !== applicant.status;
@@ -111,10 +114,10 @@ function ApplicantDetails({ applicant, position, close, update, busy }: {
       <div className="admin-applicant-identity">
         <div className="admin-applicant-name">
           <h2 ref={heading} tabIndex={-1}>{applicant.fullName}</h2>
-          <span className="admin-status" data-status={applicantStageTone(applicant.status)}>{applicant.status}</span>
+          <span className="admin-status" data-status={applicantStageTone(applicant.status)}>{t(applicant.status)}</span>
         </div>
         <p className="admin-applicant-meta">{position ?? "Position unavailable"}
-          {Number.isFinite(received) && <span>Applied <time dateTime={applicant.createdAt}>{dateFormat.format(received)}</time></span>}
+          {Number.isFinite(received) && <span><AdminText text={"Applied"} /> <time dateTime={applicant.createdAt}>{dateFormat.format(received)}</time></span>}
         </p>
         {(applicant.email || applicant.phone) && <div className="admin-applicant-contact">
           {applicant.email && <a href={"mailto:" + applicant.email} className="admin-directory-link"><Mail size={16} aria-hidden="true" />{applicant.email}</a>}
@@ -124,51 +127,51 @@ function ApplicantDetails({ applicant, position, close, update, busy }: {
     </header>
     <div className="admin-applicant-layout">
       <section className="admin-applicant-section" aria-labelledby="applicant-stage-title">
-        <h3 id="applicant-stage-title">Hiring stage</h3>
+        <h3 id="applicant-stage-title"><AdminText text={"Hiring stage"} /></h3>
         <HiringStageTrack status={applicant.status} />
-        {applicant.status === "Rejected" && <p className="admin-applicant-stage-note">This hiring decision is final.</p>}
+        {applicant.status === "Rejected" && <p className="admin-applicant-stage-note"><AdminText text={"This hiring decision is final."} /></p>}
         {applicant.status !== "Rejected" && (
           <form className="admin-applicant-stage-control" onSubmit={event => {
             event.preventDefault();
             if (stageChanged && !busy) update(stage);
           }}>
-            <label className="admin-field">Change hiring stage
+            <label className="admin-field"><AdminText text={"Change hiring stage"} />
               <select className="admin-control" value={stage} disabled={busy} onChange={event => setStageDraft(event.target.value as Status)}>
-                {statuses.map(status => <option key={status}>{status}</option>)}
+                {statuses.map(status => <option key={status} value={status}>{t(status)}</option>)}
               </select>
             </label>
             <button type="submit" className="admin-button admin-button-primary" disabled={busy || !stageChanged}>
-              {busy ? "Saving…" : "Save stage"}
+              {t(busy ? "Saving…" : "Save stage")}
             </button>
-            {stageChanged && stage === "Rejected" && <p className="admin-applicant-stage-note">Saving this stage makes the rejection final.</p>}
+            {stageChanged && stage === "Rejected" && <p className="admin-applicant-stage-note"><AdminText text={"Saving this stage makes the rejection final."} /></p>}
           </form>
         )}
       </section>
       <section className="admin-applicant-section admin-work-history" aria-labelledby="applicant-history-title">
-        <h3 id="applicant-history-title">Hiring history</h3>
+        <h3 id="applicant-history-title"><AdminText text={"Hiring history"} /></h3>
         <ol className="admin-recent-list">
           {(applicant.stageHistory ?? []).slice().reverse().map((entry, index) => <li key={entry.at + index}>
-            <span><strong>{entry.from} → {entry.to}</strong><small>{entry.actor}</small></span>
+            <span><strong>{t(entry.from)} → {t(entry.to)}</strong><small>{entry.actor}</small></span>
             <time dateTime={entry.at}>{activityDateFormat.format(new Date(entry.at))}</time>
           </li>)}
           {Number.isFinite(Date.parse(applicant.createdAt)) && <li>
-            <strong>Application received</strong>
+            <strong><AdminText text={"Application received"} /></strong>
             <time dateTime={applicant.createdAt}>{activityDateFormat.format(new Date(applicant.createdAt))}</time>
           </li>}
         </ol>
       </section>
       <section className="admin-applicant-section" aria-labelledby="applicant-attachments-title">
-        <h3 id="applicant-attachments-title">Attachments</h3>
+        <h3 id="applicant-attachments-title"><AdminText text={"Attachments"} /></h3>
         {files.length ? <ul className="admin-applicant-files">{files.map(file => <li key={file.id}>
           <span><FileText size={18} aria-hidden="true" />{file.label}</span>
           <button type="button" className="admin-button admin-button-outline" onClick={() => void download(file.id, file.name)}>
-            <Download size={16} aria-hidden="true" /> Download<span className="sr-only"> {file.label}</span>
+            <Download size={16} aria-hidden="true" /> <AdminText text={"Download"} /><span className="sr-only"> {file.label}</span>
           </button>
-        </li>)}</ul> : <p className="admin-applicant-empty"><FileText size={18} aria-hidden="true" /> No résumé or documents attached.</p>}
+        </li>)}</ul> : <p className="admin-applicant-empty"><FileText size={18} aria-hidden="true" /> <AdminText text={"No résumé or documents attached."} /></p>}
         {pdfResume && <details className="admin-applicant-preview">
-          <summary>Preview résumé</summary>
+          <summary><AdminText text={"Preview résumé"} /></summary>
           {resume?.url ? <iframe loading="lazy" src={resume.url} title={applicant.fullName + " résumé PDF"} className="admin-resume-preview" />
-            : <p role="status">{resume?.unavailable ? "PDF preview unavailable. Try downloading the original." : "Loading résumé preview…"}</p>}
+            : <p role="status"><AdminText text={resume?.unavailable ? "PDF preview unavailable. Try downloading the original." : "Loading résumé preview…"} /></p>}
         </details>}
       </section>
     </div>
@@ -180,6 +183,7 @@ function applicantStageTone(status: Status) {
 }
 
 export function Applicants() {
+  const { t } = useAdminLanguage();
   const [applicants, setApplicants] = useState<Applicant[]>();
   const [params, setParams] = useAdminFilterParams();
   const [openings, setOpenings] = useState<Posting[]>([]);
@@ -224,10 +228,10 @@ export function Applicants() {
       const updated = data.data as Applicant;
       setApplicants(current => current?.map(applicant => applicant._id === id
         ? { ...applicant, status: updated.status, stageHistory: updated.stageHistory } : applicant));
-      toast.success("Application moved to " + next + ".");
+      toast.success(t("Application moved to {stage}.").replace("{stage}", t(next)));
       window.dispatchEvent(new Event("admin-queues-updated"));
     } catch {
-      toast.error("Couldn’t update the application.");
+      toast.error(t("Couldn’t update the application."));
     } finally {
       setBusy(false);
     }
@@ -237,7 +241,7 @@ export function Applicants() {
     confirmAction({ name: applicant.fullName + "’s application", action: async () => {
       await deleteApplication(applicant._id);
       setApplicants(current => current?.filter(row => row._id !== applicant._id));
-      toast.success("Application deleted.");
+      toast.success(t("Application deleted."));
       window.dispatchEvent(new Event("admin-queues-updated"));
     } });
   }
@@ -274,14 +278,14 @@ export function Applicants() {
     })),
   });
   return <div className="admin-page admin-queue-page">
-    <AdminPageHeader title="Applicants" description={<p>Review job applications and update hiring stages.</p>} />
-    {failure ? <div className="admin-surface p-4 space-y-2"><p role="alert">Applicants could not load.</p><button type="button" className="admin-button admin-button-outline" onClick={() => { setFailure(false); setAttempt(value => value + 1); }}>Retry</button></div>
-      : !applicants ? <AdminLoading label="Loading applicants" /> : <section className="admin-surface admin-directory admin-applicants-directory" aria-label="Applicant list">
+    <AdminPageHeader title={t("Applicants")} description={<p><AdminText text={"Review job applications and update hiring stages."} /></p>} />
+    {failure ? <div className="admin-surface p-4 space-y-2"><p role="alert"><AdminText text={"Applicants could not load."} /></p><button type="button" className="admin-button admin-button-outline" onClick={() => { setFailure(false); setAttempt(value => value + 1); }}><AdminText text={"Retry"} /></button></div>
+      : !applicants ? <AdminLoading label="Loading applicants" /> : <section className="admin-surface admin-directory admin-applicants-directory" aria-label={t("Applicant list")}>
         {list.toolbar}
         {bulk.toolbar}
-        {!list.rows.length ? <AdminEmptyState>{career || status || applicants.length ? "No applicants match the current filters." : "No applications yet."}</AdminEmptyState> :
+        {!list.rows.length ? <AdminEmptyState><AdminText text={career || status || applicants.length ? "No applicants match the current filters." : "No applications yet."} /></AdminEmptyState> :
           <AdminTableScroll label="Applicants table"><table role="table" className="admin-scroll-table w-full admin-data-table admin-applicants-table">
-            <thead role="rowgroup"><tr role="row"><th scope="col" className="admin-selection-cell">{bulk.selectAll}</th><th scope="col">Name</th><th scope="col">Position</th><th scope="col">Applied on</th><th scope="col">Stage</th><th scope="col" className="admin-queue-actions">Actions</th></tr></thead>
+            <thead role="rowgroup"><tr role="row"><th scope="col" className="admin-selection-cell">{bulk.selectAll}</th><th scope="col"><AdminText text={"Name"} /></th><th scope="col"><AdminText text={"Position"} /></th><th scope="col"><AdminText text={"Applied on"} /></th><th scope="col"><AdminText text={"Stage"} /></th><th scope="col" className="admin-queue-actions"><AdminText text={"Actions"} /></th></tr></thead>
             <tbody role="rowgroup">{list.rows.map((row, rowIndex) => {
               const position = jobs.get(postingId(row) ?? "") ?? postingTitle(row) ?? "Position unavailable";
               return <tr role="row" key={row._id}>
@@ -289,7 +293,7 @@ export function Applicants() {
                 <td role="cell"><AdminRowLabel number={list.start + rowIndex + 1}><strong>{row.fullName}</strong></AdminRowLabel></td>
                 <td role="cell">{position}</td>
                 <td role="cell" data-label="Applied on">{row.createdAt && Number.isFinite(Date.parse(row.createdAt)) ? dateFormat.format(new Date(row.createdAt)) : "Unavailable"}</td>
-                <td role="cell" data-label="Stage"><span className="admin-status" data-status={applicantStageTone(row.status)}>{row.status}</span></td>
+                <td role="cell" data-label="Stage"><span className="admin-status" data-status={applicantStageTone(row.status)}>{t(row.status)}</span></td>
                 <td role="cell" className="admin-queue-actions">
                   <AdminRecordMenu name={row.fullName} onView={() => setParam("id", row._id)} onDelete={() => remove(row)}
                     deleteLabel="Delete application" disabled={bulk.busy} />

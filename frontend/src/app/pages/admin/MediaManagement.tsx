@@ -1,3 +1,4 @@
+import { AdminText, useAdminLanguage } from "../../components/admin/AdminLanguage";
 import { AdminListFilter } from "../../components/admin/AdminRecords";
 import { useAdminFilterValue } from "../../components/admin/AdminFilterState";
 import { AdminDialog, AdminEmptyState, AdminLoading, AdminPageHeader, AdminRecordMenu, useAdminConfirm, AdminFieldLabel } from "../../components/admin/AdminPrimitives";
@@ -70,13 +71,14 @@ function MediaPreview({ item, close }: { item: MediaItem; close: () => void }) {
         source?.direct ? <video className="admin-media-player" src={source.href} poster={item.imageUrl} controls playsInline preload="metadata" aria-label={title} /> :
         <img className="admin-image-lightbox" src={item.imageUrl} alt={title} />}
       {item.description && <p className="text-sm">{item.description}</p>}
-      {source && <a className="admin-button admin-button-outline justify-self-start" href={source.href} target="_blank" rel="noopener noreferrer">Open video in a new tab</a>}
-      {item.type === "video" && !source && <p className="text-sm">A video link is unavailable.</p>}
+      {source && <a className="admin-button admin-button-outline justify-self-start" href={source.href} target="_blank" rel="noopener noreferrer"><AdminText text={"Open video in a new tab"} /></a>}
+      {item.type === "video" && !source && <p className="text-sm"><AdminText text={"A video link is unavailable."} /></p>}
     </div>
   </AdminDialog>;
 }
 
 export function AdminMedia() {
+  const { t: translateLabel } = useAdminLanguage();
   const confirmAction = useAdminConfirm();
   const [mediaType, setMediaType] = useAdminFilterValue<TabType | "">("media-type", "", mediaTypes.map(choice => choice.value));
   const [items, setItems] = useState<MediaItem[]>([]);
@@ -205,7 +207,7 @@ export function AdminMedia() {
 
   return (
     <div className="admin-page">
-      <AdminPageHeader title="Media Management" description={<p>Manage gallery photos, videos, and Ombudsman banners.</p>} actions={
+      <AdminPageHeader title={translateLabel("Media Management")} description={<p><AdminText text={"Manage gallery photos, videos, and Ombudsman banners."} /></p>} actions={
         <button type="button" className="admin-button admin-button-primary" onClick={() => {
           setIsEditing(false);
           setEditorType(mediaType || "photo");
@@ -214,19 +216,19 @@ export function AdminMedia() {
           setPreviewUrl("");
           setFormData({ title: "", description: "", videoUrl: "" });
           setShowModal(true);
-        }}><Plus size={17} aria-hidden="true" /> Add {section?.singular ?? "media"}</button>
+        }}><Plus size={17} aria-hidden="true" /> <AdminText text={"Add"} /> {section?.singular ?? "media"}</button>
       } />
       <div className="admin-surface admin-list-controls">
-        <label className="admin-field admin-media-search">Search by title
+        <label className="admin-field admin-media-search"><AdminText text={"Search by title"} />
           <input type="search" className="admin-control" value={search} onChange={event => setSearch(event.target.value)} />
         </label>
         <AdminListFilter label="Media type" selected={mediaType} onChange={setMediaType} choices={mediaTypes} />
       </div>
       {fetching ? <AdminLoading label="Loading media" /> : loadFailed ?
         <div className="admin-surface admin-dashboard-unavailable" role="alert">
-          <span>Media could not load.</span><button type="button" className="admin-button admin-button-outline" onClick={() => void fetchMediaItems()}>Retry</button>
+          <span><AdminText text={"Media could not load."} /></span><button type="button" className="admin-button admin-button-outline" onClick={() => void fetchMediaItems()}><AdminText text={"Retry"} /></button>
         </div> : visible.length === 0 ? <div className="admin-surface">
-          <AdminEmptyState>{term ? "No items match your search." : "No items in this section yet."}</AdminEmptyState>
+          <AdminEmptyState><AdminText text={term ? "No items match your search." : "No items in this section yet."} /></AdminEmptyState>
         </div> : <div className="admin-media-grid" data-type={mediaType}>
           {visible.map(item => {
             const title = mediaTitle(item);
@@ -238,7 +240,7 @@ export function AdminMedia() {
                 <div className="admin-record-actions">
                   <AdminRecordMenu name={title} onEdit={() => handleEditClick(item)} onDelete={() => handleDelete(item._id)} />
                   <button type="button" className="admin-icon-button admin-record-icon" aria-label={"Preview " + title}
-                    title="Preview" aria-haspopup="dialog" onClick={() => setLightbox(item)}><Eye size={19} aria-hidden="true" /></button>
+                    title={translateLabel("Preview")} aria-haspopup="dialog" onClick={() => setLightbox(item)}><Eye size={19} aria-hidden="true" /></button>
                 </div>
               </div>
             </article>;
@@ -246,15 +248,15 @@ export function AdminMedia() {
         </div>}
       {lightbox && <MediaPreview item={lightbox} close={() => setLightbox(undefined)} />}
       {showModal && (
-        <AdminDialog title="Media editor" dirty={dirty} busy={loading} onClose={() => setShowModal(false)} closeButton={false} className="admin-editor-compact">
+        <AdminDialog title={translateLabel("Media editor")} dirty={dirty} busy={loading} onClose={() => setShowModal(false)} closeButton={false} className="admin-editor-compact">
           {closeEditor => <div className="bg-white w-full max-w-lg rounded-2xl p-6 shadow-xl mx-4 max-h-[90vh] overflow-y-auto">
             <div className="flex items-center justify-between mb-6">
               <h2 className="text-2xl font-bold text-slate-800">
-                {isEditing ? "Edit Media" : "Add Media"}
+                <AdminText text={isEditing ? "Edit Media" : "Add Media"} />
               </h2>
 
               <button
-                aria-label="Close" onClick={closeEditor}
+                aria-label={translateLabel("Close")} onClick={closeEditor}
                 className="p-2 rounded-lg hover:bg-gray-100 transition"
                 disabled={loading}
               >
@@ -263,20 +265,20 @@ export function AdminMedia() {
             </div>
 
             <div className="space-y-4">
-              {!isEditing && !mediaType && <label className="admin-field">Media type
+              {!isEditing && !mediaType && <label className="admin-field"><AdminText text={"Media type"} />
                 <select className="admin-control" value={editorType} disabled={loading}
                   onChange={event => setEditorType(event.target.value as TabType)}>
-                  {sections.map(({ type, label }) => <option key={type} value={type}>{label}</option>)}
+                  {sections.map(({ type, label }) => <option key={type} value={type}><AdminText text={label} /></option>)}
                 </select>
               </label>}
-              {editorType !== "video" && <label className="admin-field">Title (optional)
+              {editorType !== "video" && <label className="admin-field"><AdminText text={"Title (optional)"} />
                 <input className="admin-control" value={formData.title} onChange={event => setFormData({ ...formData, title: event.target.value })} disabled={loading} />
               </label>}
               {editorType === "video" && (
                 <>
                   <div>
                     <label className="block text-sm font-semibold text-slate-600 mb-1">
-                      <AdminFieldLabel>Video Title</AdminFieldLabel>
+                      <AdminFieldLabel><AdminText text={"Video Title"} /></AdminFieldLabel>
                     </label>
                     <input
                       aria-required="true"
@@ -296,11 +298,11 @@ export function AdminMedia() {
 
                   <div>
                     <label className="block text-sm font-semibold text-slate-600 mb-1">
-                      <AdminFieldLabel>Video Description</AdminFieldLabel>
+                      <AdminFieldLabel><AdminText text={"Video Description"} /></AdminFieldLabel>
                     </label>
                     <textarea
                       aria-required="true"
-                      placeholder="Describe the video..."
+                      placeholder={translateLabel("Describe the video...")}
                       value={formData.description}
                       rows={3}
                       onChange={(e) =>
@@ -316,7 +318,7 @@ export function AdminMedia() {
 
                   <div>
                     <label className="block text-sm font-semibold text-slate-600 mb-1">
-                      <AdminFieldLabel>Video URL / Link</AdminFieldLabel>
+                      <AdminFieldLabel><AdminText text={"Video URL / Link"} /></AdminFieldLabel>
                     </label>
                     <input
                       aria-required="true"
@@ -339,14 +341,14 @@ export function AdminMedia() {
               {/* Image File Selector */}
               <div>
                 <label className="block text-sm font-semibold text-slate-600 mb-1">
-                  <AdminFieldLabel required={!isEditing}>{editorType === "video" ? "Video Thumbnail" : "Upload Image"} (Cloudinary)</AdminFieldLabel>
+                  <AdminFieldLabel required={!isEditing}><AdminText text={editorType === "video" ? "Video Thumbnail" : "Upload Image"} /> (Cloudinary)</AdminFieldLabel>
                 </label>
                 <div className="mt-1 flex items-center gap-4">
                   <div className="w-24 h-16 rounded-lg bg-slate-100 border border-slate-200 flex items-center justify-center overflow-hidden">
                     {previewUrl ? (
                       <img
                         src={previewUrl}
-                        alt="Preview"
+                        alt={translateLabel("Preview")}
                         className="w-full h-full object-cover"
                       />
                     ) : (
@@ -354,7 +356,7 @@ export function AdminMedia() {
                     )}
                   </div>
                   <label className="cursor-pointer bg-slate-100 hover:bg-slate-200 text-slate-700 px-4 py-2 rounded-lg border border-slate-300 text-sm font-medium transition">
-                    Select File
+                    <AdminText text={"Select File"} />
                     <input
                       type="file" aria-required={!isEditing || undefined}
                       accept="image/*"
@@ -373,7 +375,7 @@ export function AdminMedia() {
                 className="px-5 py-2 border rounded-lg hover:bg-slate-50 transition"
                 disabled={loading}
               >
-                Cancel
+                <AdminText text={"Cancel"} />
               </button>}
 
               <button

@@ -1,3 +1,4 @@
+import { AdminText, useAdminLanguage } from "../../components/admin/AdminLanguage";
 import { AdminDialog, AdminLoading, AdminPageHeader, AdminTableScroll, AdminFieldLabel } from "../../components/admin/AdminPrimitives";
 import { AdminRecentChanges } from "../../components/admin/AdminWorkflow";
 import { AdminRowLabel } from "../../components/admin/AdminRecords";
@@ -47,6 +48,7 @@ function PasswordField({ label, name, autoComplete, describedBy, invalid }: {
 }
 
 export function Settings() {
+  const { t: translateLabel } = useAdminLanguage();
   const [profile, setProfile] = useState<AdminProfile>();
   const [name, setName] = useState("");
   const [profileSaved, setProfileSaved] = useState(false);
@@ -144,28 +146,28 @@ export function Settings() {
   }
 
   return <div className="admin-page">
-    <AdminPageHeader title="General Settings" description={<p>Manage your admin profile, security, and display preferences.</p>} />
+    <AdminPageHeader title={translateLabel("General Settings")} description={<p><AdminText text={"Manage your admin profile, security, and display preferences."} /></p>} />
     <AdminRecentChanges />
     {!profile ? failure ? <div className="admin-surface admin-dashboard-unavailable" role="alert">
       <span>{failure}</span>
-      <button type="button" className="admin-button admin-button-outline" onClick={() => { setFailure(""); setAttempt(value => value + 1); }}>Retry</button>
+      <button type="button" className="admin-button admin-button-outline" onClick={() => { setFailure(""); setAttempt(value => value + 1); }}><AdminText text={"Retry"} /></button>
     </div> : <AdminLoading label="Loading account details" /> : (
       <div className="admin-general-settings">
         <div className="admin-settings-column">
           <section className="admin-surface" aria-labelledby="settings-profile-title">
-            <h2 id="settings-profile-title" className="admin-panel-heading">Profile</h2>
+            <h2 id="settings-profile-title" className="admin-panel-heading"><AdminText text={"Profile"} /></h2>
             <form className="admin-settings-fields" onSubmit={saveProfile}>
               <dl className="admin-contact-preview-details">
-                <div><dt>Work email</dt><dd>{profile.user.email || "Unavailable"}</dd></div>
-                <div><dt>Role</dt><dd className="capitalize">{profile.user.role?.replace(/[_-]/g, " ") || "Unavailable"}</dd></div>
+                <div><dt><AdminText text={"Work email"} /></dt><dd>{profile.user.email || "Unavailable"}</dd></div>
+                <div><dt><AdminText text={"Role"} /></dt><dd className="capitalize">{profile.user.role?.replace(/[_-]/g, " ") || "Unavailable"}</dd></div>
               </dl>
-              <label className="admin-field"><AdminFieldLabel>Display name</AdminFieldLabel><input className="admin-control" autoComplete="name" maxLength={100} required value={name}
+              <label className="admin-field"><AdminFieldLabel><AdminText text={"Display name"} /></AdminFieldLabel><input className="admin-control" autoComplete="name" maxLength={100} required value={name}
                 disabled={busy === "name"} onChange={event => { setName(event.target.value); setProfileSaved(false); }} /></label>
               <div className="admin-header-actions">
                 {profileDirty && <button type="button" className="admin-button admin-button-outline" disabled={Boolean(busy)}
-                  onClick={() => { setName(savedName); setProfileSaved(false); }}>Cancel</button>}
+                  onClick={() => { setName(savedName); setProfileSaved(false); }}><AdminText text={"Cancel"} /></button>}
                 <button type="submit" className="admin-button admin-button-primary" disabled={Boolean(busy) || !name.trim() || name.trim() === savedName}>
-                  {busy === "name" ? "Saving profile..." : "Save profile"}
+                  <AdminText text={busy === "name" ? "Saving profile..." : "Save profile"} />
                 </button>
                 <span role="status" className="text-sm text-[var(--admin-muted)]">
                   {busy === "name" ? "" : profileDirty ? "Unsaved changes" : profileSaved ? "Profile saved" : ""}
@@ -175,22 +177,22 @@ export function Settings() {
           </section>
 
           <section className="admin-surface" aria-labelledby="settings-display-title">
-            <h2 id="settings-display-title" className="admin-panel-heading">Display</h2>
+            <h2 id="settings-display-title" className="admin-panel-heading"><AdminText text={"Display"} /></h2>
             <div className="admin-settings-fields">
-              <div className="admin-header-actions" role="group" aria-label="Table spacing">
+              <div className="admin-header-actions" role="group" aria-label={translateLabel("Table spacing")}>
                 {spacings.map(({ value, label }) => <button key={value} type="button" className="admin-button admin-button-outline admin-setting-choice"
-                  aria-pressed={density === value} onClick={() => selectSpacing(value)}>{label}</button>)}
+                  aria-pressed={density === value} onClick={() => selectSpacing(value)}><AdminText text={label} /></button>)}
               </div>
               <div className="admin-header-actions">
-                <p className="text-sm text-[var(--admin-muted)]">Table spacing applies immediately in this browser.</p>
-                {density === "compact" && <button type="button" className="admin-button admin-button-outline" onClick={() => selectSpacing("comfortable")}>Reset to default</button>}
+                <p className="text-sm text-[var(--admin-muted)]"><AdminText text={"Table spacing applies immediately in this browser."} /></p>
+                {density === "compact" && <button type="button" className="admin-button admin-button-outline" onClick={() => selectSpacing("comfortable")}><AdminText text={"Reset to default"} /></button>}
               </div>
               <AdminTableScroll label="Table density example"><table className="admin-data-table admin-density-example w-full" data-spacing={density}>
-                <caption className="sr-only">Sample table spacing</caption>
-                <thead><tr><th scope="col">Section</th><th scope="col">Status</th></tr></thead>
+                <caption className="sr-only"><AdminText text={"Sample table spacing"} /></caption>
+                <thead><tr><th scope="col"><AdminText text={"Section"} /></th><th scope="col"><AdminText text={"Status"} /></th></tr></thead>
                 <tbody>
-                  <tr><td><AdminRowLabel number={1}>Annual report</AdminRowLabel></td><td>Published</td></tr>
-                  <tr><td><AdminRowLabel number={2}>Rate sheet</AdminRowLabel></td><td>Draft</td></tr>
+                  <tr><td><AdminRowLabel number={1}><AdminText text={"Annual report"} /></AdminRowLabel></td><td><AdminText text={"Published"} /></td></tr>
+                  <tr><td><AdminRowLabel number={2}><AdminText text={"Rate sheet"} /></AdminRowLabel></td><td><AdminText text={"Draft"} /></td></tr>
                 </tbody>
               </table></AdminTableScroll>
             </div>
@@ -199,40 +201,40 @@ export function Settings() {
 
         <div className="admin-settings-column">
           <section className="admin-surface" aria-labelledby="settings-security-title">
-            <h2 id="settings-security-title" className="admin-panel-heading">Security</h2>
+            <h2 id="settings-security-title" className="admin-panel-heading"><AdminText text={"Security"} /></h2>
             <div className="admin-settings-fields">
               <dl className="admin-contact-preview-details">
-                <div><dt>Session expires</dt><dd>{expiry ?? "At sign-out"}</dd></div>
+                <div><dt><AdminText text={"Session expires"} /></dt><dd>{expiry ?? "At sign-out"}</dd></div>
               </dl>
               <button type="button" className="admin-button admin-button-outline justify-self-start" aria-haspopup="dialog"
-                disabled={Boolean(busy)} onClick={() => setPasswordOpen(true)}>Change password</button>
+                disabled={Boolean(busy)} onClick={() => setPasswordOpen(true)}><AdminText text={"Change password"} /></button>
             </div>
           </section>
 
           <section className="admin-surface" aria-labelledby="settings-verification-title">
-            <h2 id="settings-verification-title" className="admin-panel-heading">Document Verification</h2>
+            <h2 id="settings-verification-title" className="admin-panel-heading"><AdminText text={"Document Verification"} /></h2>
             <div className="admin-settings-fields">
               <dl className="admin-contact-preview-details">
-                <div><dt>Blockchain setup</dt><dd><span className="admin-status" data-status={profile.verification.configured ? "completed" : "pending"}>
-                  {profile.verification.configured ? "Configured" : "Setup required"}
+                <div><dt><AdminText text={"Blockchain setup"} /></dt><dd><span className="admin-status" data-status={profile.verification.configured ? "completed" : "pending"}>
+                  <AdminText text={profile.verification.configured ? "Configured" : "Setup required"} />
                 </span></dd></div>
-                {networkName && <div><dt>Network</dt><dd>{networkName}</dd></div>}
-                {chainId != null && <div><dt>Chain ID</dt><dd>{chainId}</dd></div>}
+                {networkName && <div><dt><AdminText text={"Network"} /></dt><dd>{networkName}</dd></div>}
+                {chainId != null && <div><dt><AdminText text={"Chain ID"} /></dt><dd>{chainId}</dd></div>}
               </dl>
               <Link to="/admin/document-verification" className={"admin-button justify-self-start " + (profile.verification.configured ? "admin-button-outline" : "admin-button-primary")}>
-                Open Document Verification
+                <AdminText text={"Open Document Verification"} />
               </Link>
             </div>
           </section>
         </div>
       </div>
     )}
-    {passwordOpen && <AdminDialog title="Change password" onClose={closePassword} busy={busy === "password"} closeButton={false}>
+    {passwordOpen && <AdminDialog title={translateLabel("Change password")} onClose={closePassword} busy={busy === "password"} closeButton={false}>
       {closeDialog => <>
-        <h2 className="admin-panel-heading">Change password</h2>
+        <h2 className="admin-panel-heading"><AdminText text={"Change password"} /></h2>
         <form className="admin-settings-fields" onSubmit={savePassword} onChange={event => checkPasswords(event.currentTarget)}>
           <fieldset className="grid min-w-0 gap-3" disabled={busy === "password"}>
-            <legend className="sr-only">Password details</legend>
+            <legend className="sr-only"><AdminText text={"Password details"} /></legend>
             <PasswordField label="Current password" name="currentPassword" autoComplete="current-password" />
             <PasswordField label="New password" name="newPassword" autoComplete="new-password" describedBy="settings-password-length" />
             <p className="text-sm text-[var(--admin-muted)]" id="settings-password-length">Use at least {passwordLength} characters.</p>
@@ -241,11 +243,11 @@ export function Settings() {
               {passwordMatch === null ? "" : passwordMatch ? "Passwords match." : "The new passwords do not match."}
             </p>
           </fieldset>
-          <p className="text-sm text-[var(--admin-muted)]" id="settings-password-signout">Changing your password signs you out of all admin sessions.</p>
+          <p className="text-sm text-[var(--admin-muted)]" id="settings-password-signout"><AdminText text={"Changing your password signs you out of all admin sessions."} /></p>
           <div className="admin-header-actions">
-            <button type="button" className="admin-button admin-button-outline" disabled={Boolean(busy)} onClick={closeDialog}>Cancel</button>
+            <button type="button" className="admin-button admin-button-outline" disabled={Boolean(busy)} onClick={closeDialog}><AdminText text={"Cancel"} /></button>
             <button type="submit" className="admin-button admin-button-primary" aria-describedby="settings-password-signout" disabled={Boolean(busy) || passwordMatch === false}>
-              {busy === "password" ? "Updating password..." : "Change password"}
+              <AdminText text={busy === "password" ? "Updating password..." : "Change password"} />
             </button>
           </div>
         </form>

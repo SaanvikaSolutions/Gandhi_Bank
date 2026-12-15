@@ -1,3 +1,4 @@
+import { AdminText, useAdminLanguage } from "../../components/admin/AdminLanguage";
 import * as Dropdown from "@radix-ui/react-dropdown-menu";
 import { AdminDialog, AdminEmptyState, AdminLoading, AdminPageHeader, useAdminConfirm, AdminTableScroll, AdminFieldLabel } from "../../components/admin/AdminPrimitives";
 import { AdminFileDrop } from "../../components/admin/AdminFileDrop";
@@ -89,26 +90,28 @@ function BannerThumbnail({ banner }: { banner: HeroBanner }) {
 function BannerPreviewDialog({ banner, desktop, mobile, draft, onClose }: {
   banner: BannerContent; desktop: string; mobile?: string; draft: boolean; onClose: () => void;
 }) {
+  const { t: translateLabel } = useAdminLanguage();
   const [phone, setPhone] = useState(false);
-  return <AdminDialog title="Banner preview" onClose={onClose} className="admin-banner-preview-dialog">
+  return <AdminDialog title={translateLabel("Banner preview")} onClose={onClose} className="admin-banner-preview-dialog">
     <div className="grid gap-4 p-4 sm:p-6">
-      <h2 className="pr-12 text-lg font-bold">Banner preview</h2>
-      <div className="admin-header-actions" role="group" aria-label="Preview device">
+      <h2 className="pr-12 text-lg font-bold"><AdminText text={"Banner preview"} /></h2>
+      <div className="admin-header-actions" role="group" aria-label={translateLabel("Preview device")}>
         <button type="button" aria-pressed={!phone} className="admin-button admin-button-outline admin-banner-device" onClick={() => setPhone(false)}>
-          <Monitor size={16} aria-hidden="true" /> Desktop
+          <Monitor size={16} aria-hidden="true" /> <AdminText text={"Desktop"} />
         </button>
         <button type="button" aria-pressed={phone} className="admin-button admin-button-outline admin-banner-device" onClick={() => setPhone(true)}>
-          <Smartphone size={16} aria-hidden="true" /> Mobile
+          <Smartphone size={16} aria-hidden="true" /> <AdminText text={"Mobile"} />
         </button>
       </div>
       <BannerPreview image={phone ? mobile || desktop : desktop} phone={phone} {...banner} />
-      {phone && !mobile && <p role="status" className="text-sm text-[var(--admin-muted)]">{desktop ? "Uses the desktop image on mobile." : "Add a desktop image to preview the mobile fallback."}</p>}
-      {draft && <p className="text-sm text-[var(--admin-muted)]">Preview of the current editor fields</p>}
+      {phone && !mobile && <p role="status" className="text-sm text-[var(--admin-muted)]"><AdminText text={desktop ? "Uses the desktop image on mobile." : "Add a desktop image to preview the mobile fallback."} /></p>}
+      {draft && <p className="text-sm text-[var(--admin-muted)]"><AdminText text={"Preview of the current editor fields"} /></p>}
     </div>
   </AdminDialog>;
 }
 
 export function HeroBanners() {
+  const { t: translateLabel } = useAdminLanguage();
   const confirmAction = useAdminConfirm();
   const [banners, setBanners] = useState<HeroBanner[]>([]);
   const bannerList = useAdminPagination(banners, "Hero banners");
@@ -397,9 +400,9 @@ export function HeroBanners() {
 
   return (
     <div className="admin-page">
-      <AdminPageHeader title="Hero Banners" description={<p>{banners.length > 1
+      <AdminPageHeader title={translateLabel("Hero Banners")} description={<p><AdminText text={banners.length > 1
         ? "Drag a banner by its handle to change the homepage slide order."
-        : "Manage the slides on the public homepage."}</p>} actions={
+        : "Manage the slides on the public homepage."} /></p>} actions={
         <button
           disabled={listBusy}
           onClick={() => {
@@ -429,24 +432,24 @@ export function HeroBanners() {
           className="admin-button admin-button-primary"
         >
           <Plus size={18} />
-          Add banner
+          <AdminText text={"Add banner"} />
         </button>
       } />
 
       {loading ? <AdminLoading label="Loading hero banners" /> : loadFailed ?
         <div className="admin-surface admin-dashboard-unavailable" role="alert">
-          <span>Hero banners could not load.</span><button type="button" className="admin-button admin-button-outline" onClick={() => void fetchBanners()}>Retry</button>
-        </div> : <section className="admin-surface" aria-label="Hero banners">
+          <span><AdminText text={"Hero banners could not load."} /></span><button type="button" className="admin-button admin-button-outline" onClick={() => void fetchBanners()}><AdminText text={"Retry"} /></button>
+        </div> : <section className="admin-surface" aria-label={translateLabel("Hero banners")}>
           {banners.length ? <AdminTableScroll label="Hero banner slides"><table role="table" className="admin-scroll-table admin-data-table admin-hero-table w-full">
             <thead role="rowgroup"><tr role="row">
-              <th scope="col">Banner</th><th scope="col">Slide order</th><th scope="col">Visibility</th><th scope="col" className="admin-table-actions">Actions</th>
+              <th scope="col"><AdminText text={"Banner"} /></th><th scope="col"><AdminText text={"Slide order"} /></th><th scope="col"><AdminText text={"Visibility"} /></th><th scope="col" className="admin-table-actions"><AdminText text={"Actions"} /></th>
             </tr></thead>
             <tbody role="rowgroup" aria-busy={savingOrder}>{bannerList.rows.map((banner, rowIndex) => {
               const index = bannerList.start + rowIndex;
               return <tr role="row" key={banner._id} data-banner-id={banner._id} data-drop-target={banner._id === dropTarget}>
               <td role="cell"><div className="admin-hero-banner">
                 {banners.length > 1 && <button type="button" className="admin-hero-grip" aria-label={"Reorder " + banner.title}
-                  aria-keyshortcuts="ArrowUp ArrowDown" title="Drag or use the up and down arrow keys" data-busy={listBusy}
+                  aria-keyshortcuts="ArrowUp ArrowDown" title={translateLabel("Drag or use the up and down arrow keys")} data-busy={listBusy}
                   onPointerDown={event => startDrag(event, banner._id)} onPointerMove={trackDrag} onPointerUp={finishDrag}
                   onPointerCancel={finishDrag} onLostPointerCapture={finishDrag}
                   onKeyDown={event => {
@@ -468,7 +471,7 @@ export function HeroBanners() {
                 <div className="min-w-0">
                   <AdminRowLabel number={index + 1}>
                     <strong>{banner.title}</strong>
-                    <small className="admin-table-secondary">{banner.mobileImage ? "Custom mobile image" : "Uses desktop image on mobile"}</small>
+                    <small className="admin-table-secondary"><AdminText text={banner.mobileImage ? "Custom mobile image" : "Uses desktop image on mobile"} /></small>
                   </AdminRowLabel>
                 </div>
               </div></td>
@@ -476,28 +479,28 @@ export function HeroBanners() {
                 {banner.isActive ? <span className="admin-hero-position">{positions.get(banner._id)}</span> : "—"}
               </td>
               <td role="cell" data-label="Visibility"><span className="admin-status" data-status={banner.isActive ? "live" : "draft"}>
-                {banner.isActive ? "Visible" : "Hidden"}
+                <AdminText text={banner.isActive ? "Visible" : "Hidden"} />
               </span></td>
               <td role="cell"><div className="admin-hero-actions">
                 <Dropdown.Root modal={false}>
-                  <Dropdown.Trigger type="button" className="admin-icon-button" aria-label={"More actions for " + banner.title} title="More actions">
+                  <Dropdown.Trigger type="button" className="admin-icon-button" aria-label={"More actions for " + banner.title} title={translateLabel("More actions")}>
                     <MoreHorizontal size={20} aria-hidden="true" />
                   </Dropdown.Trigger>
                   <Dropdown.Portal>
                     <Dropdown.Content className="admin-theme admin-menu" align="end" sideOffset={6}>
                       <Dropdown.Item disabled={listBusy} onSelect={() => window.requestAnimationFrame(() => handleEditClick(banner))}>
-                        Edit <Edit size={15} aria-hidden="true" />
+                        <AdminText text={"Edit"} /> <Edit size={15} aria-hidden="true" />
                       </Dropdown.Item>
                       <Dropdown.Item onSelect={() => window.requestAnimationFrame(() => setPreview(banner))}>
-                        Preview <Eye size={15} aria-hidden="true" />
+                        <AdminText text={"Preview"} /> <Eye size={15} aria-hidden="true" />
                       </Dropdown.Item>
                       <Dropdown.CheckboxItem checked={banner.isActive} aria-disabled={listBusy}
                         onSelect={event => { event.preventDefault(); void handleTogglePublish(banner); }}>
-                        Show on homepage
+                        <AdminText text={"Show on homepage"} />
                         <span className="admin-menu-switch" aria-hidden="true" />
                       </Dropdown.CheckboxItem>
                       <Dropdown.Item disabled={listBusy} onSelect={() => window.requestAnimationFrame(() => handleDelete(banner._id))}>
-                        Delete <Trash2 size={15} aria-hidden="true" />
+                        <AdminText text={"Delete"} /> <Trash2 size={15} aria-hidden="true" />
                       </Dropdown.Item>
                     </Dropdown.Content>
                   </Dropdown.Portal>
@@ -505,22 +508,22 @@ export function HeroBanners() {
               </div></td>
             </tr>;
             })}</tbody>
-          </table></AdminTableScroll> : <AdminEmptyState>No hero banners yet.</AdminEmptyState>}
+          </table></AdminTableScroll> : <AdminEmptyState><AdminText text={"No hero banners yet."} /></AdminEmptyState>}
           {bannerList.pagination}
         </section>}
 
       {/* Edit/Save Modal */}
       {showModal && (
-        <AdminDialog title="Hero banner editor" onClose={() => setShowModal(false)} dirty={editorDirty} busy={submitting} closeButton={false} className="admin-editor-dialog">
+        <AdminDialog title={translateLabel("Hero banner editor")} onClose={() => setShowModal(false)} dirty={editorDirty} busy={submitting} closeButton={false} className="admin-editor-dialog">
           {closeEditor => (
           <div className="bg-white rounded-2xl shadow-xl w-full max-w-4xl border h-[90vh] flex flex-col justify-between overflow-hidden animate-in fade-in zoom-in-95 duration-200">
             {/* Modal Header */}
             <div className="px-6 py-4 bg-slate-50 border-b flex items-center justify-between flex-shrink-0">
               <div>
                 <h3 className="font-bold text-slate-800 text-lg">
-                  {isEditing ? "Edit Hero slide" : "Add Hero slide"}
+                  <AdminText text={isEditing ? "Edit Hero slide" : "Add Hero slide"} />
                 </h3>
-                <p className="text-xs text-slate-400 font-medium">Configure slide headers, overlay settings, mobile banners, and dynamic CTA buttons</p>
+                <p className="text-xs text-slate-400 font-medium"><AdminText text={"Configure slide headers, overlay settings, mobile banners, and dynamic CTA buttons"} /></p>
               </div>
               <button
                 onClick={closeEditor}
@@ -536,7 +539,7 @@ export function HeroBanners() {
               <div className="grid grid-cols-1 md:grid-cols-3 gap-5">
                 <div>
                   <label className="block text-xs font-bold text-slate-700 uppercase tracking-wide mb-1.5">
-                    Small Badge Text
+                    <AdminText text={"Small Badge Text"} />
                   </label>
                   <input
                     type="text"
@@ -549,7 +552,7 @@ export function HeroBanners() {
 
                 <div className="md:col-span-2">
                   <label className="block text-xs font-bold text-slate-700 uppercase tracking-wide mb-1.5">
-                    <AdminFieldLabel>Hero Heading / Title</AdminFieldLabel>
+                    <AdminFieldLabel><AdminText text={"Hero Heading / Title"} /></AdminFieldLabel>
                   </label>
                   <input
                     type="text"
@@ -565,7 +568,7 @@ export function HeroBanners() {
               {/* Subheading / Description */}
               <div>
                 <label className="block text-xs font-bold text-slate-700 uppercase tracking-wide mb-1.5">
-                  <AdminFieldLabel>Hero Subtitle / Description</AdminFieldLabel>
+                  <AdminFieldLabel><AdminText text={"Hero Subtitle / Description"} /></AdminFieldLabel>
                 </label>
                 <textarea
                   rows={2}
@@ -577,7 +580,7 @@ export function HeroBanners() {
                 />
               </div>
 
-              <section className="grid gap-3 sm:grid-cols-2" aria-label="Banner images">
+              <section className="grid gap-3 sm:grid-cols-2" aria-label={translateLabel("Banner images")}>
                 <div className="space-y-2">
                   <AdminFileDrop label="Desktop image" required={!isEditing} kind="image" value={selectedDesktop} onChange={selectDesktop} disabled={submitting} />
                   <p className="text-sm text-[var(--admin-muted)]">Recommended 1920 ? 680 px. Keep important content near the centre.</p>
@@ -587,33 +590,33 @@ export function HeroBanners() {
                   <p className="text-sm text-[var(--admin-muted)]">Recommended 1080 ? 1350 px. The desktop image is used when no mobile image is set.</p>
                   {mobilePreview && <button type="button" className="admin-button admin-button-outline" onClick={() => {
                     setSelectedMobile(null); setMobilePreview(""); setRemoveMobileImage(true);
-                  }}>Use desktop image on phones</button>}
+                  }}><AdminText text={"Use desktop image on phones"} /></button>}
                 </div>
               </section>
               <button type="button" className="admin-button admin-button-outline" aria-haspopup="dialog"
-                onClick={() => setPreview("editor")}><Eye size={16} aria-hidden="true" /> Preview banner</button>
+                onClick={() => setPreview("editor")}><Eye size={16} aria-hidden="true" /> <AdminText text={"Preview banner"} /></button>
 
               {/* Slider Settings (Overlay, text alignment, autoplay) */}
               <div className="grid grid-cols-1 md:grid-cols-3 gap-5 border-t border-slate-100 pt-5">
                 <div>
                   <label className="block text-xs font-bold text-slate-700 uppercase tracking-wide mb-1.5">
-                    Overlay Style / Color
+                    <AdminText text={"Overlay Style / Color"} />
                   </label>
                   <select
                     className="w-full p-2.5 bg-white border border-slate-300 rounded-xl focus:ring-2 focus:ring-blue-500/20 focus:outline-none transition text-sm"
                     value={formData.overlayColor}
                     onChange={(e) => setFormData({ ...formData, overlayColor: e.target.value })}
                   >
-                    <option value="Blue">Brand Blue</option>
-                    <option value="Black">Dark Black</option>
-                    <option value="Gold">Brand Gold</option>
-                    <option value="None">No Color Overlay</option>
+                    <option value="Blue"><AdminText text={"Brand Blue"} /></option>
+                    <option value="Black"><AdminText text={"Dark Black"} /></option>
+                    <option value="Gold"><AdminText text={"Brand Gold"} /></option>
+                    <option value="None"><AdminText text={"No Color Overlay"} /></option>
                   </select>
                 </div>
 
                 <div>
                   <label className="block text-xs font-bold text-slate-700 uppercase tracking-wide mb-1.5">
-                    Overlay Opacity (%)
+                    <AdminText text={"Overlay Opacity (%)"} />
                   </label>
                   <div className="flex items-center gap-3 py-1">
                     <input
@@ -630,16 +633,16 @@ export function HeroBanners() {
 
                 <div>
                   <label className="block text-xs font-bold text-slate-700 uppercase tracking-wide mb-1.5">
-                    Text Alignment
+                    <AdminText text={"Text Alignment"} />
                   </label>
                   <select
                     className="w-full p-2.5 bg-white border border-slate-300 rounded-xl focus:ring-2 focus:ring-blue-500/20 focus:outline-none transition text-sm"
                     value={formData.textAlignment}
                     onChange={(e) => setFormData({ ...formData, textAlignment: e.target.value as any })}
                   >
-                    <option value="Left">Left Aligned</option>
-                    <option value="Center">Center Aligned</option>
-                    <option value="Right">Right Aligned</option>
+                    <option value="Left"><AdminText text={"Left Aligned"} /></option>
+                    <option value="Center"><AdminText text={"Center Aligned"} /></option>
+                    <option value="Right"><AdminText text={"Right Aligned"} /></option>
                   </select>
                 </div>
               </div>
@@ -648,8 +651,8 @@ export function HeroBanners() {
               <div className="grid grid-cols-1 md:grid-cols-3 gap-5 border-t border-slate-100 pt-5">
                 <div className="bg-slate-50 p-4 border rounded-xl flex items-center justify-between">
                   <div>
-                    <div className="text-xs font-bold text-slate-700 uppercase tracking-wide">Auto Slide</div>
-                    <div className="text-[10px] text-slate-400 mt-0.5">Autoplay slide carousel</div>
+                    <div className="text-xs font-bold text-slate-700 uppercase tracking-wide"><AdminText text={"Auto Slide"} /></div>
+                    <div className="text-[10px] text-slate-400 mt-0.5"><AdminText text={"Autoplay slide carousel"} /></div>
                   </div>
                   <label className="relative inline-flex items-center cursor-pointer">
                     <input
@@ -664,7 +667,7 @@ export function HeroBanners() {
 
                 <div>
                   <label className="block text-xs font-bold text-slate-700 uppercase tracking-wide mb-1.5">
-                    Auto Slide Duration (ms)
+                    <AdminText text={"Auto Slide Duration (ms)"} />
                   </label>
                   <input
                     type="number"
@@ -678,7 +681,7 @@ export function HeroBanners() {
 
                 <div>
                   <label className="block text-xs font-bold text-slate-700 uppercase tracking-wide mb-1.5">
-                    Slide Display Order
+                    <AdminText text={"Slide Display Order"} />
                   </label>
                   <input
                     type="number"
@@ -694,13 +697,13 @@ export function HeroBanners() {
               <div className="border-t border-slate-100 pt-5 space-y-4">
                 <h4 className="text-sm font-bold text-slate-800 flex items-center gap-1.5">
                   <LinkIcon size={16} className="text-blue-500" />
-                  Dynamic Call-To-Action (CTA) Buttons
+                  <AdminText text={"Dynamic Call-To-Action (CTA) Buttons"} />
                 </h4>
                 
                 {/* Buttons Input row */}
                 <div className="bg-slate-50 p-5 rounded-2xl border border-slate-100 grid grid-cols-1 md:grid-cols-4 gap-4 items-end">
                   <div>
-                    <label className="block text-[10px] font-bold text-slate-500 uppercase tracking-wide mb-1">Button Text</label>
+                    <label className="block text-[10px] font-bold text-slate-500 uppercase tracking-wide mb-1"><AdminText text={"Button Text"} /></label>
                     <input
                       type="text"
                       placeholder="e.g. Open Account"
@@ -711,7 +714,7 @@ export function HeroBanners() {
                   </div>
 
                   <div>
-                    <label className="block text-[10px] font-bold text-slate-500 uppercase tracking-wide mb-1">Button Link / URL</label>
+                    <label className="block text-[10px] font-bold text-slate-500 uppercase tracking-wide mb-1"><AdminText text={"Button Link / URL"} /></label>
                     <input
                       type="text"
                       placeholder="e.g. /deposits/savings-account"
@@ -722,15 +725,15 @@ export function HeroBanners() {
                   </div>
 
                   <div>
-                    <label className="block text-[10px] font-bold text-slate-500 uppercase tracking-wide mb-1">Button Style</label>
+                    <label className="block text-[10px] font-bold text-slate-500 uppercase tracking-wide mb-1"><AdminText text={"Button Style"} /></label>
                     <select
                       className="w-full p-2.5 bg-white border border-slate-300 rounded-xl text-sm"
                       value={btnStyle}
                       onChange={(e) => setBtnStyle(e.target.value as any)}
                     >
-                      <option value="Primary">Primary (Gold background)</option>
-                      <option value="Secondary">Secondary (Blue background)</option>
-                      <option value="Outline">Outline (Border border)</option>
+                      <option value="Primary"><AdminText text={"Primary (Gold background)"} /></option>
+                      <option value="Secondary"><AdminText text={"Secondary (Blue background)"} /></option>
+                      <option value="Outline"><AdminText text={"Outline (Border border)"} /></option>
                     </select>
                   </div>
 
@@ -742,7 +745,7 @@ export function HeroBanners() {
                         checked={btnTarget}
                         onChange={(e) => setBtnTarget(e.target.checked)}
                       />
-                      <span>Open in New Tab</span>
+                      <span><AdminText text={"Open in New Tab"} /></span>
                     </label>
 
                     <button
@@ -750,7 +753,7 @@ export function HeroBanners() {
                       onClick={addButton}
                       className="bg-[#0A2342] text-white hover:bg-slate-800 px-4 py-2.5 rounded-xl font-bold text-xs transition"
                     >
-                      Add Button
+                      <AdminText text={"Add Button"} />
                     </button>
                   </div>
                 </div>
@@ -764,7 +767,7 @@ export function HeroBanners() {
                           <span className="text-slate-800 font-bold">{btn.text}</span>
                           <span className="text-slate-400 font-mono">{btn.link}</span>
                           <span className="bg-slate-100 text-slate-600 px-2 py-0.5 rounded text-[10px] uppercase">{btn.style}</span>
-                          {btn.openInNewTab && <span className="text-blue-600 text-[10px] font-semibold">New Tab</span>}
+                          {btn.openInNewTab && <span className="text-blue-600 text-[10px] font-semibold"><AdminText text={"New Tab"} /></span>}
                         </div>
                         <button
                           type="button"
@@ -777,15 +780,15 @@ export function HeroBanners() {
                     ))}
                   </div>
                 ) : (
-                  <div className="text-xs text-slate-400 italic">No buttons configured yet. Users can click slide image or title if no buttons, but adding buttons is highly recommended.</div>
+                  <div className="text-xs text-slate-400 italic"><AdminText text={"No buttons configured yet. Users can click slide image or title if no buttons, but adding buttons is highly recommended."} /></div>
                 )}
               </div>
 
               {/* Status Switch */}
               <div className="bg-slate-50 p-4 border rounded-xl flex items-center justify-between border-t border-slate-100 pt-5">
                 <div>
-                  <div className="text-sm font-semibold text-slate-800">Status</div>
-                  <div className="text-xs text-slate-500 mt-0.5">Toggle to publish or draft this slide in home page banner list</div>
+                  <div className="text-sm font-semibold text-slate-800"><AdminText text={"Status"} /></div>
+                  <div className="text-xs text-slate-500 mt-0.5"><AdminText text={"Toggle to publish or draft this slide in home page banner list"} /></div>
                 </div>
                 <label className="relative inline-flex items-center cursor-pointer">
                   <input
@@ -802,7 +805,7 @@ export function HeroBanners() {
             {/* Modal Footer */}
             <div className="px-6 py-4 bg-slate-50 border-t flex items-center justify-between flex-shrink-0">
               <span className="text-xs text-slate-400 font-medium">
-                * Required Fields
+                <AdminText text={"* Required Fields"} />
               </span>
               <div className="flex gap-3">
                 {editorDirty && <button
@@ -811,7 +814,7 @@ export function HeroBanners() {
                   className="px-4 py-2.5 bg-slate-100 hover:bg-slate-200 text-slate-700 rounded-xl transition text-sm font-semibold"
                   disabled={submitting}
                 >
-                  Cancel
+                  <AdminText text={"Cancel"} />
                 </button>}
                 <button
                   type="submit"
@@ -822,7 +825,7 @@ export function HeroBanners() {
                   {submitting ? (
                     <>
                       <div className="animate-spin rounded-full h-4 w-4 border-b-2 border-white"></div>
-                      <span>Saving Slide...</span>
+                      <span><AdminText text={"Saving Slide..."} /></span>
                     </>
                   ) : (
                     <>

@@ -1,3 +1,4 @@
+import { AdminText, useAdminLanguage } from "./AdminLanguage";
 import { useAdminFilterValue } from "./AdminFilterState";
 import { useEffect, useState, type ReactNode } from "react";
 import { ArrowDown, ArrowUp, Download } from "lucide-react";
@@ -8,12 +9,13 @@ const pageSize = 10;
 
 export function AdminRowLabel({ number, children }: { number: number; children: ReactNode }) {
   return <div className="admin-numbered-row-label">
-    <span className="admin-row-number"><span className="sr-only">Row </span>{number}</span>
+    <span className="admin-row-number"><span className="sr-only"><AdminText text={"Row"} /> </span>{number}</span>
     <div>{children}</div>
   </div>;
 }
 
 export function useAdminPagination<T>(records: T[], label: string, scope = "") {
+  const { t } = useAdminLanguage();
   const [selection, setSelection] = useState({ scope, page: 1 });
   const pages = Math.max(1, Math.ceil(records.length / pageSize));
   const currentPage = selection.scope === scope ? Math.min(selection.page, pages) : 1;
@@ -24,10 +26,11 @@ export function useAdminPagination<T>(records: T[], label: string, scope = "") {
     setSelection(current => current.scope === scope ? current : { scope, page: 1 });
   }, [scope]);
   const pagination = pages > 1 ? <nav className="admin-pagination" aria-label={label + " pagination"}>
-    <p role="status">Showing {start + 1}–{start + rows.length} of {records.length}</p>
-    <button type="button" className="admin-button admin-button-outline" disabled={currentPage === 1} onClick={() => goToPage(currentPage - 1)}>Previous</button>
-    <span>Page {currentPage} of {pages}</span>
-    <button type="button" className="admin-button admin-button-outline" disabled={currentPage === pages} onClick={() => goToPage(currentPage + 1)}>Next</button>
+    <p role="status">{t("Showing {first}–{last} of {total}")
+      .replace("{first}", String(start + 1)).replace("{last}", String(start + rows.length)).replace("{total}", String(records.length))}</p>
+    <button type="button" className="admin-button admin-button-outline" disabled={currentPage === 1} onClick={() => goToPage(currentPage - 1)}>{t("Previous")}</button>
+    <span>{t("Page {current} of {total}").replace("{current}", String(currentPage)).replace("{total}", String(pages))}</span>
+    <button type="button" className="admin-button admin-button-outline" disabled={currentPage === pages} onClick={() => goToPage(currentPage + 1)}>{t("Next")}</button>
   </nav> : null;
 
   return { rows, start, pagination, resetPage: () => goToPage(1), showIndex: (index: number) => goToPage(Math.floor(index / pageSize) + 1) };
@@ -39,11 +42,12 @@ export function AdminListFilter<T extends string>({ label, choices, selected, on
   selected: T;
   onChange: (value: T) => void;
 }) {
+  const { t } = useAdminLanguage();
   if (choices.length < 2) return null;
 
-  return <label className="admin-field">{label}
+  return <label className="admin-field">{t(label)}
     <select className="admin-control" value={selected} onChange={event => onChange(event.target.value as T)}>
-      {choices.map(({ value, label: option }) => <option key={value} value={value}>{option}</option>)}
+      {choices.map(({ value, label: option }) => <option key={value} value={value}>{t(option)}</option>)}
     </select>
   </label>;
 }
@@ -74,6 +78,7 @@ export function useAdminRecords<T>(records: T[], columns: RecordColumn<T>[], opt
   sortChoices?: { label: string; value: string }[];
   export?: boolean;
 }) {
+  const { t } = useAdminLanguage();
   const [search, setSearch] = useAdminFilterValue<string>(options.name + ":search", "");
   const [filter, setFilter] = useAdminFilterValue<string>(options.name + ":filter", "");
   const [sort, setSort] = useAdminFilterValue<string>(options.name + ":sort", "");
@@ -92,28 +97,28 @@ export function useAdminRecords<T>(records: T[], columns: RecordColumn<T>[], opt
   const list = useAdminPagination(filtered, options.name);
 
   const toolbar = <div className="admin-record-tools" aria-label={options.name + " list controls"}>
-    {options.search !== false && <label className="admin-field">{options.searchLabel ?? "Search records"}
+    {options.search !== false && <label className="admin-field">{t(options.searchLabel ?? "Search records")}
       <input className="admin-control" type="search" value={search} onChange={event => { setSearch(event.target.value); list.resetPage(); }} />
     </label>}
     {options.filters?.(list.resetPage)}
-    {filterColumn && (choices.length > 0 || filter) && <label className="admin-field">{filterColumn.label}
+    {filterColumn && (choices.length > 0 || filter) && <label className="admin-field">{t(filterColumn.label)}
       <select className="admin-control" value={filter} onChange={event => { setFilter(event.target.value); list.resetPage(); }}>
-        <option value="">All</option>
+        <option value=""><AdminText text={"All"} /></option>
         {filter && !choices.includes(filter) && <option value={filter}>{filter}</option>}
-        {choices.map(value => <option key={value}>{value}</option>)}
+        {choices.map(value => <option key={value} value={value}>{t(value)}</option>)}
       </select>
     </label>}
     <div className="admin-sort-control">
-      <label className="admin-field">Sort by
+      <label className="admin-field"><AdminText text={"Sort by"} />
         <select className="admin-control" value={options.sortChoices ? sort : sortColumn?.label ?? ""}
           onChange={event => {
             const value = event.target.value;
             setSort(options.sortChoices || !value ? value : value + ":asc");
             list.resetPage();
           }}>
-          {options.sortChoices ? options.sortChoices.map(choice => <option key={choice.value} value={choice.value}>{choice.label}</option>) : <>
-            <option value="">Default order</option>
-            {columns.map(column => <option key={column.label} value={column.label}>{column.label}</option>)}
+          {options.sortChoices ? options.sortChoices.map(choice => <option key={choice.value} value={choice.value}>{t(choice.label)}</option>) : <>
+            <option value=""><AdminText text={"Default order"} /></option>
+            {columns.map(column => <option key={column.label} value={column.label}>{t(column.label)}</option>)}
           </>}
         </select>
       </label>
@@ -125,7 +130,7 @@ export function useAdminRecords<T>(records: T[], columns: RecordColumn<T>[], opt
       </button>}
     </div>
     {options.export !== false && <button type="button" className="admin-button admin-button-outline" disabled={!filtered.length} onClick={() => exportRecords(options.name, filtered, columns)}>
-      <Download size={16} aria-hidden="true" /> Export CSV
+      <Download size={16} aria-hidden="true" /> <AdminText text={"Export CSV"} />
     </button>}
   </div>;
   return { ...list, toolbar };

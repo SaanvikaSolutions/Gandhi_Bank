@@ -1,3 +1,4 @@
+import { AdminText, useAdminLanguage } from "../../components/admin/AdminLanguage";
 import { AdminDialog, AdminEmptyState, AdminLoading, AdminPageHeader, AdminRecordMenu, useAdminConfirm, AdminFieldLabel } from "../../components/admin/AdminPrimitives";
 import { useAdminRecords } from "../../components/admin/AdminRecords";
 import { Link } from "react-router-dom";
@@ -22,6 +23,7 @@ interface HistoryMilestone {
 }
 
 export function AdminHistory() {
+  const { t: translateLabel } = useAdminLanguage();
   const confirmAction = useAdminConfirm();
   const [milestones, setMilestones] = useState<HistoryMilestone[]>([]);
   const [fetching, setFetching] = useState(true);
@@ -115,19 +117,19 @@ export function AdminHistory() {
 
   return (
     <div className="admin-page">
-      <AdminPageHeader title="History and Timeline" description={<p>Manage the milestones on the bank's public timeline.</p>} actions={<>
-        <Link to="/history" className="admin-button admin-button-outline">View public timeline</Link>
+      <AdminPageHeader title={translateLabel("History and Timeline")} description={<p><AdminText text={"Manage the milestones on the bank's public timeline."} /></p>} actions={<>
+        <Link to="/history" className="admin-button admin-button-outline"><AdminText text={"View public timeline"} /></Link>
         <button type="button" className="admin-button admin-button-primary" onClick={() => {
           setIsEditing(false);
           setFormData({ year: "", event: "" });
           setShowModal(true);
-        }}><Plus size={17} aria-hidden="true" /> Add milestone</button>
+        }}><Plus size={17} aria-hidden="true" /> <AdminText text={"Add milestone"} /></button>
       </>} />
-      <section className="admin-surface admin-directory" aria-label="Milestones">
+      <section className="admin-surface admin-directory" aria-label={translateLabel("Milestones")}>
         {list.toolbar}
         {fetching ? <AdminLoading label="Loading milestones" /> : loadFailed ?
-          <div className="admin-dashboard-unavailable" role="alert"><span>Milestones could not load.</span>
-            <button type="button" className="admin-button admin-button-outline" onClick={() => void fetchMilestones()}>Retry</button>
+          <div className="admin-dashboard-unavailable" role="alert"><span><AdminText text={"Milestones could not load."} /></span>
+            <button type="button" className="admin-button admin-button-outline" onClick={() => void fetchMilestones()}><AdminText text={"Retry"} /></button>
           </div> : list.rows.length ? <ol className="admin-history-list">
             {list.rows.map(milestone => <li className="admin-history-entry" key={milestone._id}>
               <strong className="admin-history-year">{milestone.year}</strong>
@@ -135,27 +137,27 @@ export function AdminHistory() {
                 {milestone.event.length > 180 ? <details className="admin-history-details">
                   <summary>
                     <span className="admin-history-teaser">{milestone.event.slice(0, 180).trimEnd()}&hellip;</span>
-                    <span className="admin-history-more">Read more</span><span className="admin-history-less">Read less</span>
+                    <span className="admin-history-more"><AdminText text={"Read more"} /></span><span className="admin-history-less"><AdminText text={"Read less"} /></span>
                   </summary>
                   <p>{milestone.event}</p>
                 </details> : <p>{milestone.event}</p>}
               </div>
               <AdminRecordMenu name={"milestone " + milestone.year} onEdit={() => handleEditClick(milestone)} onDelete={() => handleDelete(milestone._id)} />
             </li>)}
-          </ol> : <AdminEmptyState>{milestones.length ? "No milestones match your search." : "No milestones yet."}</AdminEmptyState>}
+          </ol> : <AdminEmptyState><AdminText text={milestones.length ? "No milestones match your search." : "No milestones yet."} /></AdminEmptyState>}
         {list.pagination}
       </section>
       {/* Modal */}
       {showModal && (
-        <AdminDialog title="Milestone editor" dirty={dirty} busy={saving} onClose={() => setShowModal(false)} closeButton={false} className="admin-editor-compact">
+        <AdminDialog title={translateLabel("Milestone editor")} dirty={dirty} busy={saving} onClose={() => setShowModal(false)} closeButton={false} className="admin-editor-compact">
           {closeEditor => <div className="bg-white w-full max-w-lg rounded-2xl p-6 shadow-xl mx-4">
             <div className="flex items-center justify-between mb-6">
               <h2 className="text-2xl font-bold text-slate-800">
-                {isEditing ? "Edit Milestone" : "Add Milestone"}
+                <AdminText text={isEditing ? "Edit Milestone" : "Add Milestone"} />
               </h2>
 
               <button
-                aria-label="Close" onClick={closeEditor}
+                aria-label={translateLabel("Close")} onClick={closeEditor}
                 className="p-2 rounded-lg hover:bg-gray-100 transition"
               >
                 <X size={22} />
@@ -165,7 +167,7 @@ export function AdminHistory() {
             <div className="space-y-4">
               <div>
                 <label className="block text-sm font-semibold text-slate-600 mb-1">
-                  <AdminFieldLabel>Year</AdminFieldLabel>
+                  <AdminFieldLabel><AdminText text={"Year"} /></AdminFieldLabel>
                 </label>
                 <input
                   type="text"
@@ -184,7 +186,7 @@ export function AdminHistory() {
 
               <div>
                 <label className="block text-sm font-semibold text-slate-600 mb-1">
-                  <AdminFieldLabel>Milestone Details (Paragraph)</AdminFieldLabel>
+                  <AdminFieldLabel><AdminText text={"Milestone Details (Paragraph)"} /></AdminFieldLabel>
                 </label>
                 <textarea
                   aria-required="true"
@@ -207,7 +209,7 @@ export function AdminHistory() {
                 onClick={closeEditor}
                 className="px-5 py-2 border rounded-lg hover:bg-slate-50 transition"
               >
-                Cancel
+                <AdminText text={"Cancel"} />
               </button>}
 
               <button

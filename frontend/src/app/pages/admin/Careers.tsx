@@ -1,3 +1,4 @@
+import { AdminText, useAdminLanguage } from "../../components/admin/AdminLanguage";
 import { useAdminFilterParams } from "../../components/admin/AdminFilterState";
 import * as Dropdown from "@radix-ui/react-dropdown-menu";
 import { Edit, MoreHorizontal, Plus, Trash2 } from "lucide-react";
@@ -29,6 +30,7 @@ const columns = [
 ];
 
 export function AdminCareers() {
+  const { t: translateLabel } = useAdminLanguage();
   const [params, setParams] = useAdminFilterParams();
   const confirmAction = useAdminConfirm();
   const [careers, setCareers] = useState<Career[]>();
@@ -114,20 +116,20 @@ export function AdminCareers() {
   }
 
   return <div className="admin-page">
-    <AdminPageHeader title="Career Management" description={<p>Manage job postings and open their applicant lists.</p>} actions={
-      <button type="button" className="admin-button admin-button-primary" onClick={() => setEditor({})}><Plus size={17} aria-hidden="true" /> Add job posting</button>
+    <AdminPageHeader title={translateLabel("Career Management")} description={<p><AdminText text={"Manage job postings and open their applicant lists."} /></p>} actions={
+      <button type="button" className="admin-button admin-button-primary" onClick={() => setEditor({})}><Plus size={17} aria-hidden="true" /> <AdminText text={"Add job posting"} /></button>
     } />
     {failure ? <div className="admin-surface admin-dashboard-unavailable" role="alert">
-      <span>Job postings could not load.</span><button type="button" className="admin-button admin-button-outline" onClick={() => void loadCareers()}>Retry</button>
-    </div> : !careers ? <AdminLoading label="Loading job postings" /> : <section className="admin-surface admin-directory" aria-label="Job postings">
+      <span><AdminText text={"Job postings could not load."} /></span><button type="button" className="admin-button admin-button-outline" onClick={() => void loadCareers()}><AdminText text={"Retry"} /></button>
+    </div> : !careers ? <AdminLoading label="Loading job postings" /> : <section className="admin-surface admin-directory" aria-label={translateLabel("Job postings")}>
       {list.toolbar}
       {countsFailed && <div className="admin-dashboard-unavailable" role="status">
-        <span>Applicant counts could not load.</span><button type="button" className="admin-button admin-button-outline" onClick={() => void loadCounts()}>Retry counts</button>
+        <span><AdminText text={"Applicant counts could not load."} /></span><button type="button" className="admin-button admin-button-outline" onClick={() => void loadCounts()}><AdminText text={"Retry counts"} /></button>
       </div>}
-      {!list.rows.length ? <AdminEmptyState>{careers.length ? "No job postings match your filters." : "No job postings yet."}</AdminEmptyState> :
+      {!list.rows.length ? <AdminEmptyState><AdminText text={careers.length ? "No job postings match your filters." : "No job postings yet."} /></AdminEmptyState> :
         <AdminTableScroll label="Job postings table"><table role="table" className="admin-scroll-table admin-data-table admin-career-table w-full">
           <thead role="rowgroup"><tr role="row">
-            <th scope="col">Job title</th><th scope="col">Location</th><th scope="col">Experience</th><th scope="col">Status</th><th scope="col">Applicants</th><th scope="col" className="admin-table-actions">Actions</th>
+            <th scope="col"><AdminText text={"Job title"} /></th><th scope="col"><AdminText text={"Location"} /></th><th scope="col"><AdminText text={"Experience"} /></th><th scope="col"><AdminText text={"Status"} /></th><th scope="col"><AdminText text={"Applicants"} /></th><th scope="col" className="admin-table-actions"><AdminText text={"Actions"} /></th>
           </tr></thead>
           <tbody role="rowgroup">{list.rows.map((career, rowIndex) => {
             const count = counts?.get(career._id) ?? 0;
@@ -138,14 +140,14 @@ export function AdminCareers() {
               </Dropdown.Trigger>
               <Dropdown.Portal><Dropdown.Content className="admin-theme admin-menu" align="end" sideOffset={6}>
                 <Dropdown.Item disabled={Boolean(updating)} onSelect={() => window.requestAnimationFrame(() => setEditor({ career }))}>
-                  Edit <Edit size={15} aria-hidden="true" />
+                  <AdminText text={"Edit"} /> <Edit size={15} aria-hidden="true" />
                 </Dropdown.Item>
                 <Dropdown.CheckboxItem checked={career.status === "Active"} aria-disabled={Boolean(updating)}
                   onSelect={event => { event.preventDefault(); void toggle(career); }}>
-                  Active <span className="admin-menu-switch" aria-hidden="true" />
+                  <AdminText text={"Active"} /> <span className="admin-menu-switch" aria-hidden="true" />
                 </Dropdown.CheckboxItem>
                 <Dropdown.Item disabled={Boolean(updating)} onSelect={() => window.requestAnimationFrame(() => remove(career))}>
-                  Delete <Trash2 size={15} aria-hidden="true" />
+                  <AdminText text={"Delete"} /> <Trash2 size={15} aria-hidden="true" />
                 </Dropdown.Item>
               </Dropdown.Content></Dropdown.Portal>
             </Dropdown.Root>;
@@ -171,6 +173,7 @@ export function AdminCareers() {
 }
 
 function PostingEditor({ career, close, onSaved }: { career?: Career; close: () => void; onSaved: () => void }) {
+  const { t: translateLabel } = useAdminLanguage();
   const baseline = career ? { ...career, description: career.description ?? "" } : emptyPosting;
   const [values, setValues] = useState<PostingFields>(baseline);
   const [saving, setSaving] = useState(false);
@@ -213,7 +216,7 @@ function PostingEditor({ career, close, onSaved }: { career?: Career; close: () 
   const visible = values.status === "Active";
   return <AdminDialog title={title} onClose={close} dirty={dirty} busy={saving} initialFocus={titleField} className="admin-upload-dialog">
     {closeEditor => <form className="admin-upload-dialog-form" onSubmit={save} noValidate>
-      <header className="admin-upload-dialog-heading"><h2 className="text-xl font-bold">{title}</h2></header>
+      <header className="admin-upload-dialog-heading"><h2 className="text-xl font-bold"><AdminText text={title} /></h2></header>
       <div className="admin-upload-dialog-fields">
         <fieldset className="admin-posting-fields" disabled={saving}>
           {postingFields.map(({ name, label, example, error }) => {
@@ -229,16 +232,16 @@ function PostingEditor({ career, close, onSaved }: { career?: Career; close: () 
             </div>;
           })}
           <div className="admin-field admin-posting-description">
-            <label htmlFor={id + "-description"}>Job description <span className="admin-form-hint">(optional)</span></label>
+            <label htmlFor={id + "-description"}><AdminText text={"Job description"} /> <span className="admin-form-hint"><AdminText text={"(optional)"} /></span></label>
             <textarea id={id + "-description"} name="description" className="admin-control" rows={4}
-              placeholder="Summarize the role, key responsibilities, and qualifications."
+              placeholder={translateLabel("Summarize the role, key responsibilities, and qualifications.")}
               value={values.description} onChange={event => setValues({ ...values, description: event.target.value })} />
           </div>
           <div className="admin-form-visibility">
             <div>
-              <label htmlFor={id + "-visible"}>Show on the careers page</label>
+              <label htmlFor={id + "-visible"}><AdminText text={"Show on the careers page"} /></label>
               <p id={id + "-visibility-hint"} className="admin-form-hint">
-                {visible ? "Visible on the public website." : "Hidden from the public website."}
+                <AdminText text={visible ? "Visible on the public website." : "Hidden from the public website."} />
               </p>
             </div>
             <Switch id={id + "-visible"} className="admin-form-switch" checked={visible} aria-describedby={id + "-visibility-hint"}
@@ -248,8 +251,8 @@ function PostingEditor({ career, close, onSaved }: { career?: Career; close: () 
       </div>
       <footer className="admin-upload-dialog-footer">
         <div className="admin-header-actions">
-          {dirty && <button type="button" className="admin-button admin-button-outline" disabled={saving} onClick={closeEditor}>Cancel</button>}
-          <button type="submit" className="admin-button admin-button-primary" disabled={saving}>{saving ? "Saving…" : "Save posting"}</button>
+          {dirty && <button type="button" className="admin-button admin-button-outline" disabled={saving} onClick={closeEditor}><AdminText text={"Cancel"} /></button>}
+          <button type="submit" className="admin-button admin-button-primary" disabled={saving}><AdminText text={saving ? "Saving…" : "Save posting"} /></button>
         </div>
       </footer>
     </form>}

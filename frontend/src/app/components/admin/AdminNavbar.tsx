@@ -1,15 +1,14 @@
+import { AdminText } from "./AdminLanguage";
 import { ArrowUpRight, Bell, LogOut, Mail, Menu, ShieldCheck, UserCheck } from "lucide-react";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { Link, useLocation, useNavigate } from "react-router-dom";
 import * as Dialog from "@radix-ui/react-dialog";
 import * as Dropdown from "@radix-ui/react-dropdown-menu";
 import { adminNavigation } from "./AdminSidebar";
+import { adminLanguages, useAdminLanguage } from "./AdminLanguage";
 import { AdminPageSearch } from "./AdminPageSearch";
 
 const bankTimeZone = "Asia/Kolkata";
-const dashboardDate = new Intl.DateTimeFormat("en-IN", {
-  timeZone: bankTimeZone, weekday: "long", day: "numeric", month: "long",
-});
 const dashboardTime = new Intl.DateTimeFormat("en-IN", {
   timeZone: bankTimeZone, hour: "numeric", minute: "2-digit", hour12: true,
 });
@@ -83,6 +82,11 @@ function recordNotifications(history: NotificationHistory, counts: QueueCounts, 
 }
 
 function DashboardGreeting({ name }: { name: string }) {
+  const { t, locale } = useAdminLanguage();
+  const dashboardDate = new Intl.DateTimeFormat(locale, {
+    timeZone: bankTimeZone, weekday: "long", day: "numeric", month: "long",
+  });
+  const time = new Intl.DateTimeFormat(locale, { timeZone: bankTimeZone, hour: "numeric", minute: "2-digit", hour12: true });
   const [now, setNow] = useState(() => new Date());
 
   useEffect(() => {
@@ -101,9 +105,9 @@ function DashboardGreeting({ name }: { name: string }) {
 
   return (
     <div className="admin-topbar-title admin-topbar-greeting">
-      <strong>{greeting}, {name}</strong>
+      <strong>{t(greeting)}, {name}</strong>
       <time dateTime={now.toISOString()}>
-        {dashboardDate.format(now)} · {dashboardTime.format(now)} IST
+        {dashboardDate.format(now)} · {time.format(now)} IST
       </time>
     </div>
   );
@@ -127,6 +131,7 @@ function readProfile(): { id: string; name: string; role: string } {
 }
 
 function NotificationMenu({ counts, accountId }: { counts: Record<string, number>; accountId: string }) {
+  const { t } = useAdminLanguage();
   const storageKey = accountId ? "admin-notification-history:" + accountId : "";
   const [history, setHistory] = useState<NotificationHistory>(() => readHistory(storageKey) ?? { observed: {}, entries: [] });
   const currentHistory = useRef(history);
@@ -164,19 +169,19 @@ function NotificationMenu({ counts, accountId }: { counts: Record<string, number
 
   return <Dropdown.Root modal={false}>
     <Dropdown.Trigger asChild>
-      <button type="button" className="admin-icon-button admin-notification-button" title="Notifications"
-        aria-label={unread ? `Notifications, ${unread} unread` : "Notifications"}>
+      <button type="button" className="admin-icon-button admin-notification-button" title={t("Notifications")}
+        aria-label={unread ? t("Notifications") + " (" + unread + ")" : t("Notifications")}>
         <Bell size={18} aria-hidden="true" />
         {unread > 0 && <span className="admin-notification-badge" aria-hidden="true">{unread > 99 ? "99+" : unread}</span>}
       </button>
     </Dropdown.Trigger>
     <Dropdown.Portal><Dropdown.Content align="end" sideOffset={8} className="admin-theme admin-menu admin-notification-menu">
       <div className="admin-notification-header">
-        <Dropdown.Label className="admin-notification-heading">Notifications</Dropdown.Label>
+        <Dropdown.Label className="admin-notification-heading"><AdminText text={"Notifications"} /></Dropdown.Label>
         <Dropdown.Item className="admin-notification-mark" disabled={!unread} onSelect={event => {
           event.preventDefault();
           updateHistory(current => ({ ...current, entries: current.entries.map(entry => ({ ...entry, unread: 0 })) }));
-        }}>Mark all as read</Dropdown.Item>
+        }}><AdminText text={"Mark all as read"} /></Dropdown.Item>
       </div>
       {history.entries.map(entry => {
         const queue = notificationQueues.find(item => item.key === entry.queue);
@@ -187,30 +192,32 @@ function NotificationMenu({ counts, accountId }: { counts: Record<string, number
           <Link to={path}>
             <span className="admin-notification-label">
               <Icon size={16} aria-hidden="true" />
-              <span>{label}<time dateTime={date.toISOString()}>{notificationDate.format(date)} · {dashboardTime.format(date)} IST</time></span>
+              <span>{t(label)}<time dateTime={date.toISOString()}>{notificationDate.format(date)} · {dashboardTime.format(date)} IST</time></span>
             </span>
             <span className="admin-status" data-status={entry.unread ? "pending" : undefined}>{entry.count}</span>
           </Link>
         </Dropdown.Item>;
       })}
-      {!countsAvailable && <p className="admin-notification-empty">Some notification counts are unavailable.</p>}
-      {countsAvailable && !history.entries.length && <p className="admin-notification-empty">You’re all caught up.</p>}
+      {!countsAvailable && <p className="admin-notification-empty"><AdminText text={"Some notification counts are unavailable."} /></p>}
+      {countsAvailable && !history.entries.length && <p className="admin-notification-empty"><AdminText text={"You’re all caught up."} /></p>}
     </Dropdown.Content></Dropdown.Portal>
   </Dropdown.Root>;
 }
 
 export function AdminNavbar({ counts }: { counts: Record<string, number> }) {
+  const { t, language, setLanguage, textSize, setTextSize } = useAdminLanguage();
   const { pathname } = useLocation();
   const navigate = useNavigate();
   const currentPath = pathname.replace(/\/$/, "");
   const title = adminNavigation.flatMap(section => section.links).find(link => currentPath === `/admin/${link.slug}`)?.title ?? "Administration";
+  const translatedTitle = t(title);
   const [{ id, name, role }, setProfile] = useState(readProfile);
 
   useEffect(() => {
     const previous = document.title;
-    document.title = `${title} | Gandhi Bank Admin`;
+    document.title = `${translatedTitle} | Gandhi Bank Admin`;
     return () => { document.title = previous; };
-  }, [title]);
+  }, [translatedTitle]);
 
   useEffect(() => {
     const updateProfile = () => setProfile(readProfile());
@@ -228,13 +235,13 @@ export function AdminNavbar({ counts }: { counts: Record<string, number> }) {
     <header className="admin-topbar">
       <div className="admin-topbar-context">
         <Dialog.Trigger asChild>
-          <button className="admin-icon-button admin-menu-trigger" type="button" aria-label="Open navigation">
+          <button className="admin-icon-button admin-menu-trigger" type="button" aria-label={t("Open navigation")}>
             <Menu size={21} aria-hidden="true" />
           </button>
         </Dialog.Trigger>
         {currentPath === "/admin/dashboard" ? <DashboardGreeting name={name} /> : (
           <div className="admin-topbar-title">
-            <strong>{title}</strong>
+            <strong>{translatedTitle}</strong>
           </div>
         )}
       </div>
@@ -243,15 +250,43 @@ export function AdminNavbar({ counts }: { counts: Record<string, number> }) {
       <div className="admin-topbar-actions">
         <NotificationMenu key={id} accountId={id} counts={counts} />
         <Dropdown.Root>
-          <Dropdown.Trigger asChild><button type="button" className="admin-icon-button admin-account" aria-label="Account menu" title={name}>
+          <Dropdown.Trigger asChild><button type="button" className="admin-icon-button admin-account" aria-label={t("Account menu")} title={name}>
             <span className="admin-avatar" aria-hidden="true">{Array.from(name)[0].toUpperCase()}</span>
-            <span className="admin-account-details"><span className="admin-user-name">{name}</span><span className="admin-user-role">{role}</span></span>
+            <span className="admin-account-details"><span className="admin-user-name">{name}</span><span className="admin-user-role">{t(role)}</span></span>
           </button></Dropdown.Trigger>
           <Dropdown.Portal><Dropdown.Content align="end" sideOffset={8} className="admin-theme admin-menu">
-            <Dropdown.Item asChild><Link to="/admin/settings">Account settings</Link></Dropdown.Item>
-            <Dropdown.Item asChild><Link to="/" target="_blank" rel="noopener noreferrer">View public site <ArrowUpRight size={15} aria-hidden="true" /></Link></Dropdown.Item>
+            <Dropdown.Item asChild><Link to="/admin/settings">{t("Account settings")}</Link></Dropdown.Item>
+            <Dropdown.Sub>
+              <Dropdown.SubTrigger>{t("Language")} <span>{adminLanguages.find(option => option.code === language)?.label}</span></Dropdown.SubTrigger>
+              <Dropdown.Portal>
+                <Dropdown.SubContent className="admin-theme admin-menu admin-preference-menu" sideOffset={6} alignOffset={-4}>
+                  <Dropdown.RadioGroup value={language} onValueChange={value => {
+                    const next = adminLanguages.find(option => option.code === value);
+                    if (next) setLanguage(next.code);
+                  }}>
+                    {adminLanguages.map(option => <Dropdown.RadioItem key={option.code} value={option.code}>
+                      <span lang={option.code}>{option.label}</span>
+                      <Dropdown.ItemIndicator aria-hidden="true">✓</Dropdown.ItemIndicator>
+                    </Dropdown.RadioItem>)}
+                  </Dropdown.RadioGroup>
+                </Dropdown.SubContent>
+              </Dropdown.Portal>
+            </Dropdown.Sub>
+            <Dropdown.Sub>
+              <Dropdown.SubTrigger>{t("Text size")} <span>{t(textSize === "larger" ? "Larger" : "Standard")}</span></Dropdown.SubTrigger>
+              <Dropdown.Portal>
+                <Dropdown.SubContent className="admin-theme admin-menu admin-preference-menu" sideOffset={6} alignOffset={-4}>
+                  <Dropdown.RadioGroup value={textSize} onValueChange={value => setTextSize(value === "larger" ? "larger" : "standard")}>
+                    <Dropdown.RadioItem value="standard">{t("Standard")} <Dropdown.ItemIndicator aria-hidden="true">✓</Dropdown.ItemIndicator></Dropdown.RadioItem>
+                    <Dropdown.RadioItem value="larger">{t("Larger")} <Dropdown.ItemIndicator aria-hidden="true">✓</Dropdown.ItemIndicator></Dropdown.RadioItem>
+                  </Dropdown.RadioGroup>
+                </Dropdown.SubContent>
+              </Dropdown.Portal>
+            </Dropdown.Sub>
             <Dropdown.Separator className="admin-menu-divider" />
-            <Dropdown.Item onSelect={signOut}>Sign out <LogOut size={15} aria-hidden="true" /></Dropdown.Item>
+            <Dropdown.Item asChild><Link to="/" target="_blank" rel="noopener noreferrer">{t("View public site")} <ArrowUpRight size={15} aria-hidden="true" /></Link></Dropdown.Item>
+            <Dropdown.Separator className="admin-menu-divider" />
+            <Dropdown.Item onSelect={signOut}>{t("Sign out")} <LogOut size={15} aria-hidden="true" /></Dropdown.Item>
           </Dropdown.Content></Dropdown.Portal>
         </Dropdown.Root>
       </div>

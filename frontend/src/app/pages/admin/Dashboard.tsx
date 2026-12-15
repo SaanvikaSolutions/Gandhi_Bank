@@ -1,3 +1,4 @@
+import { AdminText, useAdminLanguage } from "../../components/admin/AdminLanguage";
 import { AdminEmptyState, AdminLoading, AdminPageHeader, AdminTableScroll } from "../../components/admin/AdminPrimitives";
 import { AdminRowLabel } from "../../components/admin/AdminRecords";
 import { useEffect, useState } from "react";
@@ -50,12 +51,11 @@ const shortcuts = [
 ];
 
 const dayKey = new Intl.DateTimeFormat("sv-SE", { dateStyle: "short", timeZone: "Asia/Kolkata" });
-const dayLabel = new Intl.DateTimeFormat("en-IN", { day: "numeric", month: "short", timeZone: "Asia/Kolkata" });
-const dayOfMonth = new Intl.DateTimeFormat("en-IN", { day: "numeric", timeZone: "Asia/Kolkata" });
-const fullDay = new Intl.DateTimeFormat("en-IN", { dateStyle: "long", timeZone: "Asia/Kolkata" });
 const stages = ["Applied", "Shortlisted", "Interview", "Selected", "Rejected"];
 
-function activity(enquiries: Contact[], applications: ApplicantSummary[]) {
+function activity(enquiries: Contact[], applications: ApplicantSummary[], locale: string, dayLabel: Intl.DateTimeFormat) {
+  const dayOfMonth = new Intl.DateTimeFormat(locale, { day: "numeric", timeZone: "Asia/Kolkata" });
+  const fullDay = new Intl.DateTimeFormat(locale, { dateStyle: "long", timeZone: "Asia/Kolkata" });
   const today = Date.now();
   const days = new Map(Array.from({ length: 7 }, (_, index) => {
     const date = new Date(today - (6 - index) * 86_400_000);
@@ -74,6 +74,7 @@ function activity(enquiries: Contact[], applications: ApplicantSummary[]) {
 }
 
 function ActivityPlot({ days }: { days: ReturnType<typeof activity> }) {
+  const { t: translateLabel } = useAdminLanguage();
   const [compact, setCompact] = useState(false);
   const [selectedKey, setSelectedKey] = useState("");
 
@@ -86,7 +87,7 @@ function ActivityPlot({ days }: { days: ReturnType<typeof activity> }) {
 
   return <><div className="admin-chart">
     <ResponsiveContainer width="100%" height="100%" minWidth={0} onResize={width => setCompact(width < 400)}>
-      <BarChart data={days} title="Daily enquiries and applications" desc="Use the left and right arrow keys for daily counts."
+      <BarChart data={days} title={translateLabel("Daily enquiries and applications")} desc="Use the left and right arrow keys for daily counts."
         accessibilityLayer maxBarSize={24} margin={{ top: 8, bottom: 0, left: 0, right: 4 }}
         onMouseDown={({ activeLabel }, event) => {
           if ("identifier" in event && typeof activeLabel === "string") setSelectedKey(activeLabel);
@@ -98,12 +99,12 @@ function ActivityPlot({ days }: { days: ReturnType<typeof activity> }) {
           width={Math.max(26, String(top).length * 8 + 8)} tick={{ fontSize: 11 }} />
         <Tooltip accessibilityLayer labelFormatter={key => labels.get(String(key))?.fullDay ?? key}
           cursor={{ fill: "var(--admin-paper)" }} />
-        <Bar dataKey="enquiries" name="Enquiries" fill="var(--admin-navy)" radius={[3, 3, 0, 0]} isAnimationActive={false} />
-        <Bar dataKey="applications" name="Applications" fill="var(--admin-gold)" radius={[3, 3, 0, 0]} isAnimationActive={false} />
+        <Bar dataKey="enquiries" name={translateLabel("Enquiries")} fill="var(--admin-navy)" radius={[3, 3, 0, 0]} isAnimationActive={false} />
+        <Bar dataKey="applications" name={translateLabel("Applications")} fill="var(--admin-gold)" radius={[3, 3, 0, 0]} isAnimationActive={false} />
       </BarChart>
     </ResponsiveContainer>
   </div>{selected && <p className="admin-chart-selection" role="status">
-    <strong>{selected.fullDay}</strong><span>Enquiries {selected.enquiries}</span><span>Applications {selected.applications}</span>
+    <strong>{selected.fullDay}</strong><span><AdminText text={"Enquiries"} /> {selected.enquiries}</span><span><AdminText text={"Applications"} /> {selected.applications}</span>
   </p>}</>;
 }
 
@@ -115,37 +116,39 @@ function IncomingActivity({ days, retry }: { days?: ReturnType<typeof activity>;
   const range = days ? days[0].day + " – " + days[days.length - 1].day : "";
   return <section className="admin-surface self-start min-w-0" aria-labelledby="dashboard-activity">
     <header className="admin-panel-heading admin-chart-header">
-      <h2 id="dashboard-activity">Incoming activity</h2>
+      <h2 id="dashboard-activity"><AdminText text={"Incoming activity"} /></h2>
       {range && <p>{range} · IST</p>}
     </header>
     {days && totals ? <div className="admin-chart-body" data-empty={!hasActivity}>
       {hasActivity ? <>
         <div className="admin-chart-key">
-          <span>Enquiries <strong>{totals.enquiries}</strong></span>
-          <span>Applications <strong>{totals.applications}</strong></span>
+          <span><AdminText text={"Enquiries"} /> <strong>{totals.enquiries}</strong></span>
+          <span><AdminText text={"Applications"} /> <strong>{totals.applications}</strong></span>
         </div>
         <ActivityPlot days={days} />
-      </> : <p className="admin-chart-empty">No enquiries or applications in this period.</p>}
+      </> : <p className="admin-chart-empty"><AdminText text={"No enquiries or applications in this period."} /></p>}
       <details className="admin-chart-daily">
         <summary>
-          <span className="admin-chart-daily-open">View daily counts</span>
-          <span className="admin-chart-daily-close">Hide daily counts</span>
+          <span className="admin-chart-daily-open"><AdminText text={"View daily counts"} /></span>
+          <span className="admin-chart-daily-close"><AdminText text={"Hide daily counts"} /></span>
           <ChevronDown size={15} aria-hidden="true" />
         </summary>
         <AdminTableScroll label="Daily activity counts"><table className="admin-data-table w-full text-sm">
-          <caption className="sr-only">Daily enquiry and application counts (IST)</caption>
-          <thead><tr><th scope="col">Date</th><th scope="col">Enquiries</th><th scope="col">Applications</th></tr></thead>
+          <caption className="sr-only"><AdminText text={"Daily enquiry and application counts (IST)"} /></caption>
+          <thead><tr><th scope="col"><AdminText text={"Date"} /></th><th scope="col"><AdminText text={"Enquiries"} /></th><th scope="col"><AdminText text={"Applications"} /></th></tr></thead>
           <tbody>{days.map((day, index) => <tr key={day.key}><td><AdminRowLabel number={index + 1}><time dateTime={day.key}>{day.day}</time></AdminRowLabel></td><td>{day.enquiries}</td><td>{day.applications}</td></tr>)}</tbody>
         </table></AdminTableScroll>
       </details>
     </div> : retry ? <div className="admin-dashboard-unavailable" role="status">
-      <span>Couldn’t load activity.</span>
-      <button type="button" className="admin-button admin-button-outline" onClick={retry}>Retry<span className="sr-only"> incoming activity</span></button>
+      <span><AdminText text={"Couldn’t load activity."} /></span>
+      <button type="button" className="admin-button admin-button-outline" onClick={retry}><AdminText text={"Retry"} /><span className="sr-only"> incoming activity</span></button>
     </div> : <AdminLoading label="Loading incoming activity" />}
   </section>;
 }
 
 export function Dashboard() {
+  const { t, locale } = useAdminLanguage();
+  const dayLabel = new Intl.DateTimeFormat(locale, { day: "numeric", month: "short", timeZone: "Asia/Kolkata" });
   const [data, setData] = useState<Results>({});
   const [openEnquiry, setOpenEnquiry] = useState("");
   const selected = data.enquiries?.find(contact => contact._id === openEnquiry);
@@ -172,8 +175,8 @@ export function Dashboard() {
   }, []);
 
   function unavailable(key: Request, label: string) {
-    return <div className="admin-dashboard-unavailable" role="status"><span>{label} unavailable.</span>
-      <button type="button" className="admin-button admin-button-outline" onClick={() => void load(key)}>Retry<span className="sr-only"> {label.toLowerCase()}</span></button></div>;
+    return <div className="admin-dashboard-unavailable" role="status"><span>{t("{label} unavailable.", { label: t(label) })}</span>
+      <button type="button" className="admin-button admin-button-outline" onClick={() => void load(key)}><AdminText text={"Retry"} /><span className="sr-only"> {t(label)}</span></button></div>;
   }
 
   const tasks = data.work ?? [];
@@ -183,85 +186,91 @@ export function Dashboard() {
     { key: "applications" as const, label: "Applicants", path: "/admin/applicants", icon: UserCheck },
     { key: "downloads" as const, label: "Public downloads", path: "/admin/downloads", icon: Download },
   ];
-  const chartData = data.enquiries && data.applications ? activity(data.enquiries, data.applications) : undefined;
+  const chartData = data.enquiries && data.applications ? activity(data.enquiries, data.applications, locale, dayLabel) : undefined;
   const activityFailed = data.enquiries === null || data.applications === null;
   const stageCounts = stages.map(stage => ({ stage, count: data.applications?.filter(item => item.status === stage).length ?? 0 }));
   const maxStage = Math.max(1, ...stageCounts.map(item => item.count));
 
   return <div className="admin-page admin-operations">
-    <AdminPageHeader title="Dashboard" description={<p>Website operations and incoming requests</p>} />
-    <section aria-label="Website totals" className="admin-metrics">
+    <AdminPageHeader title="Dashboard" description={<p><AdminText text={"Website operations and incoming requests"} /></p>} />
+    <section aria-label={t("Website totals")} className="admin-metrics">
       {metrics.map(({ key, label, path, icon: Icon }) => <div className="admin-metric" key={key}>
         <Link to={path} className="admin-metric-link">
           <span className="admin-metric-icon" aria-hidden="true"><Icon size={18} /></span>
           <span className="admin-metric-copy">
-            <span className="admin-metric-label">{label}</span>
-            <strong data-unavailable={data[key] === null}>{data[key]?.length ?? (data[key] === null ? "Unavailable" : "…")}</strong>
+            <span className="admin-metric-label">{t(label)}</span>
+            <strong data-unavailable={data[key] === null}>{data[key]?.length ?? (data[key] === null ? t("Unavailable") : "…")}</strong>
           </span>
           <ArrowRight className="admin-metric-arrow" size={15} aria-hidden="true" />
         </Link>
-        {data[key] === null && key !== "enquiries" && key !== "applications" && <button type="button" className="admin-button admin-button-outline" onClick={() => void load(key)}>Retry<span className="sr-only"> {label}</span></button>}
+        {data[key] === null && key !== "enquiries" && key !== "applications" && <button type="button" className="admin-button admin-button-outline" onClick={() => void load(key)}><AdminText text={"Retry"} /><span className="sr-only"> {t(label)}</span></button>}
       </div>)}
     </section>
 
     <div className="admin-dashboard-grid">
       <div className="admin-dashboard-stack">
         <section className="admin-surface" aria-labelledby="dashboard-attention">
-          <h2 className="admin-panel-heading" id="dashboard-attention">Needs attention</h2>
+          <h2 className="admin-panel-heading" id="dashboard-attention"><AdminText text={"Needs attention"} /></h2>
           {tasks.length > 0 && <ul className="divide-y divide-[var(--admin-border)]">{tasks.map(task => <li key={task.path}>
             <Link to={task.path} className="admin-dashboard-row admin-work-task">
-              <span>{task.title}<small>{task.kind === "proof" ? (task.category && documentCategories[task.category]) || "Document proof"
-                : task.kind === "application" ? "New application" : task.detail ? "Enquiry · " + task.detail : "Enquiry"}</small></span>
-              <time className="admin-work-meta" dateTime={task.date}>{workItemAge(task.date)}</time><ArrowRight size={16} aria-hidden="true" />
+              <span>{task.title}<small>{task.kind === "proof" ? t((task.category && documentCategories[task.category]) || "Document proof")
+                : task.kind === "application" ? t("New application") : t("Enquiry") + (task.detail ? " · " + task.detail : "")}</small></span>
+              <time className="admin-work-meta" dateTime={task.date}>{workItemAge(task.date, t)}</time><ArrowRight size={16} aria-hidden="true" />
             </Link>
           </li>)}</ul>}
           {data.work === null && unavailable("work", "Work queue")}
           {data.work === undefined && <AdminLoading label="Loading work queue" />}
-          {data.work && !tasks.length && <AdminEmptyState>You’re all caught up.</AdminEmptyState>}
+          {data.work && !tasks.length && <AdminEmptyState><AdminText text={"You’re all caught up."} /></AdminEmptyState>}
         </section>
         <IncomingActivity days={chartData} retry={activityFailed ? () => {
           if (data.enquiries === null) void load("enquiries");
           if (data.applications === null) void load("applications");
         } : undefined} />
         <section className="admin-surface" aria-labelledby="recent-enquiries">
-          <header className="admin-panel-heading flex items-center justify-between gap-2"><h2 id="recent-enquiries">Recent enquiries</h2><Link className="underline text-sm" to="/admin/contacts">View all</Link></header>
+          <header className="admin-panel-heading flex items-center justify-between gap-2"><h2 id="recent-enquiries"><AdminText text={"Recent enquiries"} /></h2><Link className="underline text-sm" to="/admin/contacts"><AdminText text={"View all"} /></Link></header>
           {data.enquiries === null ? unavailable("enquiries", "Recent enquiries") : !data.enquiries ? <AdminLoading label="Loading recent enquiries" />
-            : !data.enquiries.length ? <AdminEmptyState>No enquiries received yet.</AdminEmptyState>
+            : !data.enquiries.length ? <AdminEmptyState><AdminText text={"No enquiries received yet."} /></AdminEmptyState>
             : <ul className="divide-y divide-[var(--admin-border)]">{data.enquiries.slice(0, 5).map(contact => <li key={contact._id}>
               <button type="button" className="admin-dashboard-row w-full text-left" onClick={() => setOpenEnquiry(contact._id)}>
                 <span><strong>{contact.subject || "Contact enquiry"}</strong><span className="block text-sm text-[var(--admin-muted)]">{contact.name}{Number.isFinite(Date.parse(contact.createdAt)) && ` · ${dayLabel.format(new Date(contact.createdAt))}`}</span></span>
-                <span className="admin-status" data-status={contact.status?.toLowerCase()}>{contact.status}</span><ArrowRight size={16} aria-hidden="true" />
+                <span className="admin-status" data-status={contact.status?.toLowerCase()}>{t(contact.status)}</span><ArrowRight size={16} aria-hidden="true" />
               </button>
             </li>)}</ul>}
         </section>
       </div>
       <div className="admin-dashboard-stack">
         <section className="admin-surface" aria-labelledby="dashboard-actions">
-          <h2 className="admin-panel-heading" id="dashboard-actions">Quick actions</h2>
+          <h2 className="admin-panel-heading" id="dashboard-actions"><AdminText text={"Quick actions"} /></h2>
           <ul className="divide-y divide-[var(--admin-border)]">{shortcuts.map(({ label, path, icon: Icon }) => <li key={path}>
-            <Link className="admin-dashboard-row" to={path}><Icon size={18} aria-hidden="true" /><span>{label}</span><ArrowRight size={16} aria-hidden="true" /></Link>
+            <Link className="admin-dashboard-row" to={path}><Icon size={18} aria-hidden="true" /><span>{t(label)}</span><ArrowRight size={16} aria-hidden="true" /></Link>
           </li>)}</ul>
         </section>
         <section className="admin-surface" aria-labelledby="dashboard-hiring">
-          <h2 className="admin-panel-heading" id="dashboard-hiring">Hiring stages</h2>
+          <h2 className="admin-panel-heading" id="dashboard-hiring"><AdminText text={"Hiring stages"} /></h2>
           {data.applications === null ? unavailable("applications", "Hiring stages")
             : !data.applications ? <AdminLoading label="Loading hiring stages" />
-            : !data.applications.length ? <p className="admin-chart-body admin-chart-empty">No applications received yet.</p>
+            : !data.applications.length ? <p className="admin-chart-body admin-chart-empty"><AdminText text={"No applications received yet."} /></p>
             : <ul className="p-4 space-y-3">
               {stageCounts.map(({ stage, count }) => <li key={stage}><Link className="admin-pipeline-row" to={`/admin/applicants?status=${stage}`}>
-                <span>{stage}</span><span className="admin-pipeline-track" aria-hidden="true"><span style={{ width: `${count / maxStage * 100}%` }} /></span><strong>{count}</strong>
+                <span>{t(stage)}</span><span className="admin-pipeline-track" aria-hidden="true"><span style={{ width: `${count / maxStage * 100}%` }} /></span><strong>{count}</strong>
               </Link></li>)}
             </ul>}
         </section>
         <section className="admin-surface" aria-labelledby="dashboard-publishing">
-          <h2 className="admin-panel-heading" id="dashboard-publishing">Publishing status</h2>
+          <h2 className="admin-panel-heading" id="dashboard-publishing"><AdminText text={"Publishing status"} /></h2>
           <ul className="divide-y divide-[var(--admin-border)]">
-            {data.auctions && <li><Link to="/admin/auctions" className="admin-dashboard-row"><span>Auctions</span><span className="text-sm">{data.auctions.filter(item => item.status === "Live").length} live · {data.auctions.filter(item => item.status === "Upcoming").length} upcoming</span></Link></li>}
+            {data.auctions && <li><Link to="/admin/auctions" className="admin-dashboard-row"><span><AdminText text={"Auctions"} /></span><span className="text-sm">{t("{live} live · {upcoming} upcoming", {
+              live: data.auctions.filter(item => item.status === "Live").length,
+              upcoming: data.auctions.filter(item => item.status === "Upcoming").length,
+            })}</span></Link></li>}
             {content.map(({ label, path }, index) => {
               const result = data.content?.[index];
               return <li key={path}>{result?.status === "rejected" ? unavailable("content", label) : <Link to={path} className="admin-dashboard-row">
-                <span>{label}</span><span className="text-sm">{result?.status === "fulfilled" ?
-                  `${result.value.filter(row => row.isActive).length} published · ${result.value.filter(row => !row.isActive).length} unpublished` : "…"}</span>
+                <span>{t(label)}</span><span className="text-sm">{result?.status === "fulfilled" ?
+                  t("{published} published · {unpublished} unpublished", {
+                    published: result.value.filter(row => row.isActive).length,
+                    unpublished: result.value.filter(row => !row.isActive).length,
+                  }) : "…"}</span>
               </Link>}</li>;
             })}
           </ul>

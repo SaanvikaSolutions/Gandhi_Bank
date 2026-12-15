@@ -1,3 +1,4 @@
+import { AdminText, useAdminLanguage } from "./AdminLanguage";
 import { useEffect, useState } from "react";
 import { ArrowRight, Clock3 } from "lucide-react";
 import { Link } from "react-router-dom";
@@ -8,14 +9,25 @@ export const activityDateFormat = new Intl.DateTimeFormat("en-IN", {
   dateStyle: "medium", timeStyle: "short", timeZone: "Asia/Kolkata",
 });
 
-export function workItemAge(value?: string) {
+export function workItemAge(value: string | undefined, t: ReturnType<typeof useAdminLanguage>["t"]) {
   const date = value ? Date.parse(value) : NaN;
-  if (!Number.isFinite(date)) return "Date unavailable";
+  if (!Number.isFinite(date)) return t("Date unavailable");
   const days = Math.max(0, Math.floor((Date.now() - date) / 86400000));
-  return days ? days + (days === 1 ? " day ago" : " days ago") : "Today";
+  return days ? t(days === 1 ? "{days} day ago" : "{days} days ago", { days }) : t("Today");
+}
+
+function activityMessage(item: AdminChange, t: ReturnType<typeof useAdminLanguage>["t"]) {
+  const action = item.action;
+  const stage = action.match(/^Changed hiring stage from (.+) to (.+)$/);
+  if (item.area === "Applicants" && stage) return t("Changed hiring stage from {from} to {to}", { from: t(stage[1]), to: t(stage[2]) });
+  const operation = item.area === "Document Verification" ? action.match(/^(Uploaded draft:|Published) (.+)$/)
+    : item.area === "Auctions" ? action.match(/^(Created|Updated|Deleted) (.+)$/) : null;
+  return operation ? t(operation[1] + " {name}", { name: operation[2] }) : t(action);
 }
 
 export function AdminRecentChanges() {
+  const { t, locale } = useAdminLanguage();
+  const dateFormat = new Intl.DateTimeFormat(locale, { dateStyle: "medium", timeStyle: "short", timeZone: "Asia/Kolkata" });
   const [items, setItems] = useState<AdminChange[]>();
   const [area, setArea] = useState("");
   const [failure, setFailure] = useState(false);
@@ -33,18 +45,18 @@ export function AdminRecentChanges() {
   const visible = (items ?? []).filter(item => !area || item.area === area);
 
   return <section className="admin-surface admin-work-history" id="recent-changes" aria-labelledby="admin-recent-title">
-    <header><h2 id="admin-recent-title"><Clock3 size={19} aria-hidden="true" /> Recent changes</h2>
-      {areas.length > 1 && <label className="admin-field">Area<select className="admin-control" value={area} onChange={event => setArea(event.target.value)}>
-        <option value="">All areas</option>{areas.map(value => <option key={value}>{value}</option>)}
+    <header><h2 id="admin-recent-title"><Clock3 size={19} aria-hidden="true" /> <AdminText text={"Recent changes"} /></h2>
+      {areas.length > 1 && <label className="admin-field"><AdminText text={"Area"} /><select className="admin-control" value={area} onChange={event => setArea(event.target.value)}>
+        <option value=""><AdminText text={"All areas"} /></option>{areas.map(value => <option key={value} value={value}>{t(value)}</option>)}
       </select></label>}
     </header>
-    {failure ? <div className="admin-header-actions"><p role="alert">Recent changes could not load.</p>
-      <button type="button" className="admin-button admin-button-outline" onClick={() => { setFailure(false); setAttempt(value => value + 1); }}>Retry</button>
-    </div> : !items ? <AdminLoading label="Loading recent changes" /> : !visible.length ? <AdminEmptyState>No recorded changes yet.</AdminEmptyState> :
-      <ol className="admin-recent-list" tabIndex={0} aria-label="Recent admin changes">{visible.map(item => <li key={item._id}>
-        <span>{item.path ? <Link to={item.path} className="admin-work-link">{item.action} <ArrowRight size={14} aria-hidden="true" /></Link> : <strong>{item.action}</strong>}
-          <small>{item.area} · {item.actor}</small></span>
-        <time dateTime={item.createdAt}>{activityDateFormat.format(new Date(item.createdAt))}</time>
+    {failure ? <div className="admin-header-actions"><p role="alert"><AdminText text={"Recent changes could not load."} /></p>
+      <button type="button" className="admin-button admin-button-outline" onClick={() => { setFailure(false); setAttempt(value => value + 1); }}><AdminText text={"Retry"} /></button>
+    </div> : !items ? <AdminLoading label="Loading recent changes" /> : !visible.length ? <AdminEmptyState><AdminText text={"No recorded changes yet."} /></AdminEmptyState> :
+      <ol className="admin-recent-list" tabIndex={0} aria-label={t("Recent admin changes")}>{visible.map(item => <li key={item._id}>
+        <span>{item.path ? <Link to={item.path} className="admin-work-link">{activityMessage(item, t)} <ArrowRight size={14} aria-hidden="true" /></Link> : <strong>{activityMessage(item, t)}</strong>}
+          <small>{t(item.area)} · {item.actor}</small></span>
+        <time dateTime={item.createdAt}>{dateFormat.format(new Date(item.createdAt))}</time>
       </li>)}</ol>}
   </section>;
 }
@@ -52,10 +64,11 @@ export function AdminRecentChanges() {
 export type AdminValueChange = { label: string; before: string; after: string };
 
 export function AdminValueComparison({ changes }: { changes: AdminValueChange[] }) {
+  const { t: translateLabel } = useAdminLanguage();
   if (!changes.length) return null;
-  return <div className="admin-value-comparison" role="region" aria-label="Review changes">
-    <table><thead><tr><th scope="col">Field</th><th scope="col">Current</th><th scope="col">New</th></tr></thead>
-      <tbody>{changes.map(change => <tr key={change.label}><th scope="row">{change.label}</th><td>{change.before || "—"}</td><td>{change.after || "—"}</td></tr>)}</tbody>
+  return <div className="admin-value-comparison" role="region" aria-label={translateLabel("Review changes")}>
+    <table><thead><tr><th scope="col"><AdminText text={"Field"} /></th><th scope="col"><AdminText text={"Current"} /></th><th scope="col"><AdminText text={"New"} /></th></tr></thead>
+      <tbody>{changes.map(change => <tr key={change.label}><th scope="row">{translateLabel(change.label)}</th><td>{change.before || "—"}</td><td>{change.after || "—"}</td></tr>)}</tbody>
     </table>
   </div>;
 }

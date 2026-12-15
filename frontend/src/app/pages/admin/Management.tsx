@@ -1,3 +1,4 @@
+import { AdminText, useAdminLanguage } from "../../components/admin/AdminLanguage";
 import { AdminDialog, AdminEmptyState, AdminLoading, AdminPageHeader, AdminRecordMenu, useAdminConfirm, AdminTableScroll, AdminFieldLabel } from "../../components/admin/AdminPrimitives";
 import { Link } from "react-router-dom";
 import { useAdminRecords, AdminRowLabel } from "../../components/admin/AdminRecords";
@@ -25,6 +26,7 @@ interface ManagementMember {
 }
 
 export function AdminManagement() {
+  const { t: translateLabel } = useAdminLanguage();
   const confirmAction = useAdminConfirm();
   const [members, setMembers] = useState<ManagementMember[]>([]);
   const [fetching, setFetching] = useState(true);
@@ -138,8 +140,8 @@ export function AdminManagement() {
 
   return (
     <div className="admin-page">
-      <AdminPageHeader title="Management Team" description={<p>Manage the names, roles, and portraits shown on the public leadership page.</p>} actions={<>
-        <Link to="/management" className="admin-button admin-button-outline">View public leadership page</Link>
+      <AdminPageHeader title={translateLabel("Management Team")} description={<p><AdminText text={"Manage the names, roles, and portraits shown on the public leadership page."} /></p>} actions={<>
+        <Link to="/management" className="admin-button admin-button-outline"><AdminText text={"View public leadership page"} /></Link>
         <button type="button" className="admin-button admin-button-primary" onClick={() => {
           setIsEditing(false);
           setSelectedId("");
@@ -147,15 +149,15 @@ export function AdminManagement() {
           setPreviewUrl("");
           setFormData({ name: "", position: "", experience: "" });
           setShowModal(true);
-        }}><Plus size={17} aria-hidden="true" /> Add team member</button>
+        }}><Plus size={17} aria-hidden="true" /> <AdminText text={"Add team member"} /></button>
       </>} />
-      <section className="admin-surface admin-directory" aria-label="Management team">
+      <section className="admin-surface admin-directory" aria-label={translateLabel("Management team")}>
         {list.toolbar}
         {fetching ? <AdminLoading label="Loading team members" /> : loadFailed ?
-          <div className="admin-dashboard-unavailable" role="alert"><span>Team members could not load.</span>
-            <button type="button" className="admin-button admin-button-outline" onClick={() => void fetchMembers()}>Retry</button>
+          <div className="admin-dashboard-unavailable" role="alert"><span><AdminText text={"Team members could not load."} /></span>
+            <button type="button" className="admin-button admin-button-outline" onClick={() => void fetchMembers()}><AdminText text={"Retry"} /></button>
           </div> : list.rows.length ? <AdminTableScroll label="Management team table"><table role="table" className="admin-scroll-table admin-data-table admin-management-table w-full">
-            <thead role="rowgroup"><tr role="row"><th scope="col">Member</th><th scope="col">Role</th><th scope="col">Experience</th><th scope="col" className="admin-table-actions">Actions</th></tr></thead>
+            <thead role="rowgroup"><tr role="row"><th scope="col"><AdminText text={"Member"} /></th><th scope="col"><AdminText text={"Role"} /></th><th scope="col"><AdminText text={"Experience"} /></th><th scope="col" className="admin-table-actions"><AdminText text={"Actions"} /></th></tr></thead>
             <tbody role="rowgroup">{list.rows.map((member, rowIndex) => <tr role="row" key={member._id}>
               <td role="cell"><AdminRowLabel number={list.start + rowIndex + 1}>
                 <div className="flex items-center gap-3">
@@ -171,20 +173,20 @@ export function AdminManagement() {
                 </div>
               </td>
             </tr>)}</tbody>
-          </table></AdminTableScroll> : <AdminEmptyState>{members.length ? "No team members match your filters." : "No team members yet."}</AdminEmptyState>}
+          </table></AdminTableScroll> : <AdminEmptyState><AdminText text={members.length ? "No team members match your filters." : "No team members yet."} /></AdminEmptyState>}
         {list.pagination}
       </section>
       {/* Modal */}
       {showModal && (
-        <AdminDialog title="Management editor" dirty={dirty} busy={loading} onClose={() => setShowModal(false)} closeButton={false} className="admin-editor-compact">
+        <AdminDialog title={translateLabel("Management editor")} dirty={dirty} busy={loading} onClose={() => setShowModal(false)} closeButton={false} className="admin-editor-compact">
           {closeEditor => <div className="bg-white w-full max-w-lg rounded-2xl p-6 shadow-xl mx-4 max-h-[90vh] overflow-y-auto">
             <div className="flex items-center justify-between mb-6">
               <h2 className="text-2xl font-bold text-slate-800">
-                {isEditing ? "Edit Team Member" : "Add Team Member"}
+                <AdminText text={isEditing ? "Edit Team Member" : "Add Team Member"} />
               </h2>
 
               <button
-                aria-label="Close" onClick={closeEditor}
+                aria-label={translateLabel("Close")} onClick={closeEditor}
                 className="p-2 rounded-lg hover:bg-gray-100 transition"
                 disabled={loading}
               >
@@ -195,7 +197,7 @@ export function AdminManagement() {
             <div className="space-y-4">
               <div>
                 <label className="block text-sm font-semibold text-slate-600 mb-1">
-                  <AdminFieldLabel>Full Name</AdminFieldLabel>
+                  <AdminFieldLabel><AdminText text={"Full Name"} /></AdminFieldLabel>
                 </label>
                 <input
                   aria-required="true"
@@ -215,7 +217,7 @@ export function AdminManagement() {
 
               <div>
                 <label className="block text-sm font-semibold text-slate-600 mb-1">
-                  <AdminFieldLabel>Position / Role</AdminFieldLabel>
+                  <AdminFieldLabel><AdminText text={"Position / Role"} /></AdminFieldLabel>
                 </label>
                 <input
                   aria-required="true"
@@ -235,7 +237,7 @@ export function AdminManagement() {
 
               <div>
                 <label className="block text-sm font-semibold text-slate-600 mb-1">
-                  <AdminFieldLabel>Experience Detail</AdminFieldLabel>
+                  <AdminFieldLabel><AdminText text={"Experience Detail"} /></AdminFieldLabel>
                 </label>
                 <input
                   aria-required="true"
@@ -254,11 +256,11 @@ export function AdminManagement() {
               </div>
 
               <div className="grid gap-2">
-                <p className="text-sm font-semibold">Portrait crop preview</p>
+                <p className="text-sm font-semibold"><AdminText text={"Portrait crop preview"} /></p>
                 <div className="flex flex-wrap items-center gap-4">
                   <MemberPortrait src={previewUrl} name={formData.name} memberId={selectedId} preview />
                   <label className="admin-field min-w-0">
-                    {previewUrl ? "Replace portrait" : "Choose portrait"}
+                    <AdminText text={previewUrl ? "Replace portrait" : "Choose portrait"} />
                     <input className="admin-control" type="file" accept="image/*" onChange={handleFileChange} disabled={loading} />
                   </label>
                 </div>
@@ -271,7 +273,7 @@ export function AdminManagement() {
                 className="px-5 py-2 border rounded-lg hover:bg-slate-50 transition"
                 disabled={loading}
               >
-                Cancel
+                <AdminText text={"Cancel"} />
               </button>}
 
               <button

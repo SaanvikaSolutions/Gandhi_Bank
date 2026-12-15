@@ -1,11 +1,14 @@
+import { AdminText } from "./AdminLanguage";
 import { useEffect, useId, useState } from "react";
 import { Search } from "lucide-react";
 import { useNavigate } from "react-router-dom";
+import { useAdminLanguage } from "./AdminLanguage";
 import { adminNavigation } from "./AdminSidebar";
 
 const pages = adminNavigation.flatMap(group => group.links.map(link => ({ ...link, section: group.label })));
 
 export function AdminPageSearch() {
+  const { t } = useAdminLanguage();
   const navigate = useNavigate();
   const listId = useId();
   const [query, setQuery] = useState("");
@@ -13,9 +16,9 @@ export function AdminPageSearch() {
   const [active, setActive] = useState(-1);
   const search = query.trim().toLowerCase().replace(/\s+/g, " ");
   const terms = search ? search.split(" ") : [];
-  const exactTitle = (title: string) => Number(title.toLowerCase() === search);
+  const exactTitle = (title: string) => Number(title.toLowerCase() === search || t(title).toLowerCase() === search);
   const results = pages.filter(({ title, section, slug }) =>
-    terms.every(term => `${title} ${section} ${slug}`.toLowerCase().includes(term)))
+    terms.every(term => `${title} ${section} ${slug} ${t(title)} ${t(section)}`.toLowerCase().includes(term)))
     .sort((left, right) => exactTitle(right.title) - exactTitle(left.title));
   const activeId = open && results[active] ? `${listId}-${results[active].slug}` : undefined;
 
@@ -33,8 +36,8 @@ export function AdminPageSearch() {
   return <div className="admin-page-search">
     <div className="admin-page-search-field">
       <Search size={17} aria-hidden="true" />
-      <input className="admin-control" placeholder="Search admin pages" value={query} autoComplete="off"
-        role="combobox" aria-label="Search admin pages" aria-autocomplete="list" aria-controls={listId}
+      <input className="admin-control" placeholder={t("Search admin pages")} value={query} autoComplete="off"
+        role="combobox" aria-label={t("Search admin pages")} aria-autocomplete="list" aria-controls={listId}
         aria-expanded={open} aria-activedescendant={activeId}
         onFocus={() => setOpen(true)} onClick={() => setOpen(true)}
         onBlur={() => { setOpen(false); setActive(-1); }}
@@ -60,13 +63,13 @@ export function AdminPageSearch() {
         }} />
     </div>
     <div className="admin-page-search-results" hidden={!open} onMouseDown={event => event.preventDefault()}>
-      <ul id={listId} role="listbox" aria-label="Admin pages">
+      <ul id={listId} role="listbox" aria-label={t("Admin pages")}>
         {results.map(({ title, slug, icon: Icon }, index) => <li key={slug} id={`${listId}-${slug}`} role="option"
           aria-selected={index === active} onClick={() => goTo(slug)}>
-          <Icon size={16} aria-hidden="true" /> {title}
+          <Icon size={16} aria-hidden="true" /> {t(title)}
         </li>)}
       </ul>
-      {!results.length && <p role="status" className="admin-page-search-empty">No matching pages.</p>}
+      {!results.length && <p role="status" className="admin-page-search-empty"><AdminText text={"No matching pages."} /></p>}
     </div>
   </div>;
 }

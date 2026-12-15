@@ -1,3 +1,4 @@
+import { AdminText, useAdminLanguage } from "../../../components/admin/AdminLanguage";
 import { AdminDialog, AdminEmptyState, AdminLoading, AdminPageHeader, AdminRecordMenu, useAdminConfirm, AdminTableScroll, AdminFieldLabel } from "../../../components/admin/AdminPrimitives";
 import { useAdminRecords, AdminRowLabel } from "../../../components/admin/AdminRecords";
 import React, { useState, useEffect } from 'react';
@@ -24,6 +25,7 @@ interface Branch {
 }
 
 export function AdminBranches() {
+  const { t: translateLabel } = useAdminLanguage();
   const confirmAction = useAdminConfirm();
   const [branches, setBranches] = useState<Branch[]>([]);
   const [loading, setLoading] = useState(true);
@@ -119,30 +121,30 @@ export function AdminBranches() {
 
   return (
     <div className="admin-page">
-      <AdminPageHeader title="Branch Management" description={<p>Manage branch locations, banking codes, and contact details.</p>} actions={
+      <AdminPageHeader title={translateLabel("Branch Management")} description={<p><AdminText text={"Manage branch locations, banking codes, and contact details."} /></p>} actions={
         <button type="button" className="admin-button admin-button-primary" onClick={() => { setFormData(initialForm); setEditingId(null); setIsModalOpen(true); }}>
-          <Plus size={17} aria-hidden="true" /> Add branch
+          <Plus size={17} aria-hidden="true" /> <AdminText text={"Add branch"} />
         </button>
       } />
-      <section className="admin-surface admin-directory" aria-label="Branch records">
+      <section className="admin-surface admin-directory" aria-label={translateLabel("Branch records")}>
         {list.toolbar}
         {loading ? <AdminLoading label="Loading branches" /> : loadFailed ?
-          <div className="admin-dashboard-unavailable" role="alert"><span>Branches could not load.</span>
-            <button type="button" className="admin-button admin-button-outline" onClick={() => void fetchBranches()}>Retry</button>
+          <div className="admin-dashboard-unavailable" role="alert"><span><AdminText text={"Branches could not load."} /></span>
+            <button type="button" className="admin-button admin-button-outline" onClick={() => void fetchBranches()}><AdminText text={"Retry"} /></button>
           </div> : list.rows.length ? <AdminTableScroll label="Branch table">
             <table className="admin-data-table admin-branch-table w-full">
               <thead>
                 <tr>
-                  <th scope="col">Branch name</th>
-                  <th scope="col">City</th>
-                  <th scope="col">IFSC code</th>
-                  <th scope="col">MICR code</th>
-                  <th scope="col">Contact number</th>
-                  <th scope="col">Email</th>
-                  <th scope="col">Address</th>
-                  <th scope="col">Working days</th>
-                  <th scope="col">Timings</th>
-                  <th scope="col" className="admin-table-actions">Actions</th>
+                  <th scope="col"><AdminText text={"Branch name"} /></th>
+                  <th scope="col"><AdminText text={"City"} /></th>
+                  <th scope="col"><AdminText text={"IFSC code"} /></th>
+                  <th scope="col"><AdminText text={"MICR code"} /></th>
+                  <th scope="col"><AdminText text={"Contact number"} /></th>
+                  <th scope="col"><AdminText text={"Email"} /></th>
+                  <th scope="col"><AdminText text={"Address"} /></th>
+                  <th scope="col"><AdminText text={"Working days"} /></th>
+                  <th scope="col"><AdminText text={"Timings"} /></th>
+                  <th scope="col" className="admin-table-actions"><AdminText text={"Actions"} /></th>
                 </tr>
               </thead>
               <tbody>{list.rows.map((branch, rowIndex) => <tr key={branch._id ?? branch.ifsc}>
@@ -160,58 +162,58 @@ export function AdminBranches() {
                 <td>{branch._id && <AdminRecordMenu name={branch.name} onEdit={() => handleEdit(branch)} onDelete={() => handleDelete(branch._id!)} />}</td>
               </tr>)}</tbody>
             </table>
-          </AdminTableScroll> : <AdminEmptyState>{branches.length ? "No branches match your filters." : "No branches yet."}</AdminEmptyState>}
+          </AdminTableScroll> : <AdminEmptyState><AdminText text={branches.length ? "No branches match your filters." : "No branches yet."} /></AdminEmptyState>}
         {list.pagination}
       </section>
       {/* Add/Edit Modal */}
       {isModalOpen && (
-        <AdminDialog title="Branch editor" dirty={dirty} busy={submitting} onClose={() => setIsModalOpen(false)} closeButton={false} className="admin-editor-compact">
+        <AdminDialog title={translateLabel("Branch editor")} dirty={dirty} busy={submitting} onClose={() => setIsModalOpen(false)} closeButton={false} className="admin-editor-compact">
           {closeEditor => <div className="admin-surface max-h-[calc(100dvh-2rem)] w-full max-w-2xl overflow-y-auto shadow-2xl">
             <div className="flex items-center justify-between p-6 border-b">
-              <h2 className="text-xl font-bold text-slate-800">{editingId ? 'Edit Branch' : 'Add New Branch'}</h2>
-              <button aria-label="Close" onClick={closeEditor} className="p-2 hover:bg-slate-100 rounded-full transition-colors">
+              <h2 className="text-xl font-bold text-slate-800"><AdminText text={editingId ? 'Edit Branch' : 'Add New Branch'} /></h2>
+              <button aria-label={translateLabel("Close")} onClick={closeEditor} className="p-2 hover:bg-slate-100 rounded-full transition-colors">
                 <X size={20} />
               </button>
             </div>
             
             <form onSubmit={handleSubmit} className="p-6 grid grid-cols-1 md:grid-cols-2 gap-4">
               <div className="md:col-span-2">
-                <label className="block text-sm font-medium text-slate-700 mb-1"><AdminFieldLabel>Branch Name</AdminFieldLabel></label>
+                <label className="block text-sm font-medium text-slate-700 mb-1"><AdminFieldLabel><AdminText text={"Branch Name"} /></AdminFieldLabel></label>
                 <input required type="text" className="w-full p-2 border rounded-lg" value={formData.name} onChange={(e) => setFormData({...formData, name: e.target.value})} placeholder="e.g. Head Office" />
               </div>
               <div className="md:col-span-2">
-                <label className="block text-sm font-medium text-slate-700 mb-1"><AdminFieldLabel>Address</AdminFieldLabel></label>
-                <textarea required rows={2} className="w-full p-2 border rounded-lg" value={formData.address} onChange={(e) => setFormData({...formData, address: e.target.value})} placeholder="Full address..." />
+                <label className="block text-sm font-medium text-slate-700 mb-1"><AdminFieldLabel><AdminText text={"Address"} /></AdminFieldLabel></label>
+                <textarea required rows={2} className="w-full p-2 border rounded-lg" value={formData.address} onChange={(e) => setFormData({...formData, address: e.target.value})} placeholder={translateLabel("Full address...")} />
               </div>
               <div>
-                <label className="block text-sm font-medium text-slate-700 mb-1"><AdminFieldLabel>City</AdminFieldLabel></label>
+                <label className="block text-sm font-medium text-slate-700 mb-1"><AdminFieldLabel><AdminText text={"City"} /></AdminFieldLabel></label>
                 <input required type="text" className="w-full p-2 border rounded-lg" value={formData.city} onChange={(e) => setFormData({...formData, city: e.target.value})} />
               </div>
               <div>
-                <label className="block text-sm font-medium text-slate-700 mb-1"><AdminFieldLabel>Phone Number</AdminFieldLabel></label>
+                <label className="block text-sm font-medium text-slate-700 mb-1"><AdminFieldLabel><AdminText text={"Phone Number"} /></AdminFieldLabel></label>
                 <input required type="text" className="w-full p-2 border rounded-lg" value={formData.phone} onChange={(e) => setFormData({...formData, phone: e.target.value})} />
               </div>
               <div>
-                <label className="block text-sm font-medium text-slate-700 mb-1"><AdminFieldLabel>Email Address</AdminFieldLabel></label>
+                <label className="block text-sm font-medium text-slate-700 mb-1"><AdminFieldLabel><AdminText text={"Email Address"} /></AdminFieldLabel></label>
                 <input required type="email" className="w-full p-2 border rounded-lg" value={formData.mail} onChange={(e) => setFormData({...formData, mail: e.target.value})} />
               </div>
               <div>
-                <label className="block text-sm font-medium text-slate-700 mb-1"><AdminFieldLabel>Timings</AdminFieldLabel></label>
+                <label className="block text-sm font-medium text-slate-700 mb-1"><AdminFieldLabel><AdminText text={"Timings"} /></AdminFieldLabel></label>
                 <input required type="text" className="w-full p-2 border rounded-lg" value={formData.timings} onChange={(e) => setFormData({...formData, timings: e.target.value})} />
               </div>
               <div>
-                <label className="block text-sm font-medium text-slate-700 mb-1"><AdminFieldLabel>IFSC Code</AdminFieldLabel></label>
+                <label className="block text-sm font-medium text-slate-700 mb-1"><AdminFieldLabel><AdminText text={"IFSC Code"} /></AdminFieldLabel></label>
                 <input required type="text" className="w-full p-2 border rounded-lg" value={formData.ifsc} onChange={(e) => setFormData({...formData, ifsc: e.target.value})} />
               </div>
               <div>
-                <label className="block text-sm font-medium text-slate-700 mb-1"><AdminFieldLabel>MICR Code</AdminFieldLabel></label>
+                <label className="block text-sm font-medium text-slate-700 mb-1"><AdminFieldLabel><AdminText text={"MICR Code"} /></AdminFieldLabel></label>
                 <input required type="text" className="w-full p-2 border rounded-lg" value={formData.micr} onChange={(e) => setFormData({...formData, micr: e.target.value})} />
               </div>
 
               <div className="md:col-span-2 flex justify-end gap-3 mt-4 pt-4 border-t">
-                {dirty && <button disabled={submitting} type="button" onClick={closeEditor} className="px-4 py-2 text-slate-600 hover:bg-slate-100 rounded-lg">Cancel</button>}
+                {dirty && <button disabled={submitting} type="button" onClick={closeEditor} className="px-4 py-2 text-slate-600 hover:bg-slate-100 rounded-lg"><AdminText text={"Cancel"} /></button>}
                 <button type="submit" disabled={submitting} className="admin-button admin-button-primary">
-                  {editingId ? 'Update Branch' : 'Save Branch'}
+                  <AdminText text={editingId ? 'Update Branch' : 'Save Branch'} />
                 </button>
               </div>
             </form>

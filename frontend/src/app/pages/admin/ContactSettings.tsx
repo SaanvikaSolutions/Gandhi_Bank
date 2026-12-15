@@ -1,3 +1,4 @@
+import { AdminText, useAdminLanguage } from "../../components/admin/AdminLanguage";
 import { ChevronDown, ExternalLink, Eye, Facebook, Instagram, Linkedin, MapPin, Save, Twitter, Youtube } from "lucide-react";
 import { useEffect, useState, type FormEvent } from "react";
 import { Link } from "react-router-dom";
@@ -59,17 +60,19 @@ function mapSource(value: string) {
 }
 
 function MapPreview({ src }: { src?: string }) {
+  const { t: translateLabel } = useAdminLanguage();
   const [open, setOpen] = useState(false);
   if (!src) return null;
   return <div className="grid gap-3">
     <button type="button" className="admin-button admin-button-outline justify-self-start" aria-expanded={open}
-      onClick={() => setOpen(value => !value)}><MapPin size={16} aria-hidden="true" /> {open ? "Hide map preview" : "Preview map"}</button>
-    {open && <iframe src={src} title="Office location map preview" className="admin-contact-map"
+      onClick={() => setOpen(value => !value)}><MapPin size={16} aria-hidden="true" /> <AdminText text={open ? "Hide map preview" : "Preview map"} /></button>
+    {open && <iframe src={src} title={translateLabel("Office location map preview")} className="admin-contact-map"
       referrerPolicy="strict-origin-when-cross-origin" allowFullScreen />}
   </div>;
 }
 
 function ContactPreview({ values, dirty, close }: { values: Fields; dirty: boolean; close: () => void }) {
+  const { t: translateLabel } = useAdminLanguage();
   const { address, phones, email, hours } = getPublicContactDetails(values);
   const links = platforms.flatMap(({ enabled, link, label, Icon }) => {
     const url = values[enabled] ? webUrl(values[link]) : undefined;
@@ -77,23 +80,23 @@ function ContactPreview({ values, dirty, close }: { values: Fields; dirty: boole
   });
   const map = mapSource(values.googleMapEmbed);
 
-  return <AdminDialog title="Contact page preview" onClose={close} className="admin-contact-preview">
+  return <AdminDialog title={translateLabel("Contact page preview")} onClose={close} className="admin-contact-preview">
     <div className="grid gap-4 p-4 sm:p-6">
       <header className="pr-12">
-        <h2 className="text-lg font-bold">Contact page preview</h2>
-        {dirty && <p className="mt-1 text-sm text-[var(--admin-muted)]">Includes unsaved changes</p>}
+        <h2 className="text-lg font-bold"><AdminText text={"Contact page preview"} /></h2>
+        {dirty && <p className="mt-1 text-sm text-[var(--admin-muted)]"><AdminText text={"Includes unsaved changes"} /></p>}
       </header>
       <dl className="admin-contact-preview-details">
-        <div><dt>Office address</dt><dd>{address}</dd></div>
-        <div><dt>Phone</dt><dd>{phones.map((phone, index) => <a key={index} className="admin-directory-link" href={"tel:" + phone.replace(/[^\d+]/g, "")}>{phone}</a>)}</dd></div>
-        <div><dt>Email</dt><dd><a className="admin-directory-link" href={"mailto:" + email}>{email}</a></dd></div>
-        {hours && <div><dt>Working hours</dt><dd>{hours}</dd></div>}
+        <div><dt><AdminText text={"Office address"} /></dt><dd>{address}</dd></div>
+        <div><dt><AdminText text={"Phone"} /></dt><dd>{phones.map((phone, index) => <a key={index} className="admin-directory-link" href={"tel:" + phone.replace(/[^\d+]/g, "")}>{phone}</a>)}</dd></div>
+        <div><dt><AdminText text={"Email"} /></dt><dd><a className="admin-directory-link" href={"mailto:" + email}>{email}</a></dd></div>
+        {hours && <div><dt><AdminText text={"Working hours"} /></dt><dd>{hours}</dd></div>}
       </dl>
       {map && <MapPreview src={map} />}
-      {links.length > 0 && <section className="grid gap-2" aria-label="Website footer social links">
-        <h3 className="text-sm font-semibold">Website footer social links</h3>
+      {links.length > 0 && <section className="grid gap-2" aria-label={translateLabel("Website footer social links")}>
+        <h3 className="text-sm font-semibold"><AdminText text={"Website footer social links"} /></h3>
         <div className="admin-header-actions">{links.map(({ label, Icon, href }) => <a key={label} className="admin-button admin-button-outline" href={href} target="_blank" rel="noopener noreferrer">
-          <Icon size={16} aria-hidden="true" /> {label}<span className="sr-only"> (opens in a new tab)</span>
+          <Icon size={16} aria-hidden="true" /> {label}<span className="sr-only"> <AdminText text={"(opens in a new tab)"} /></span>
         </a>)}</div>
       </section>}
     </div>
@@ -101,6 +104,7 @@ function ContactPreview({ values, dirty, close }: { values: Fields; dirty: boole
 }
 
 export function ContactSettings() {
+  const { t: translateLabel } = useAdminLanguage();
   const [saved, setSaved] = useState<Fields>();
   const [values, setValues] = useState<Fields>();
   const [saving, setSaving] = useState(false);
@@ -128,9 +132,9 @@ export function ContactSettings() {
   }
 
   if (!saved || !values) return <div className="admin-page">
-    <AdminPageHeader title="Contact Settings" />
+    <AdminPageHeader title={translateLabel("Contact Settings")} />
     {unavailable ? <div className="admin-surface admin-dashboard-unavailable" role="alert">
-      <span>Contact settings could not load.</span><button type="button" className="admin-button admin-button-outline" onClick={() => void load()}>Retry</button>
+      <span><AdminText text={"Contact settings could not load."} /></span><button type="button" className="admin-button admin-button-outline" onClick={() => void load()}><AdminText text={"Retry"} /></button>
     </div> : <AdminLoading label="Loading contact settings" />}
   </div>;
 
@@ -173,46 +177,46 @@ export function ContactSettings() {
   }
 
   return <div className="admin-page">
-    <AdminPageHeader title="Contact Settings" description={<p>Update the contact details, location map, and social links shown on the website.</p>} actions={<>
+    <AdminPageHeader title={translateLabel("Contact Settings")} description={<p><AdminText text={"Update the contact details, location map, and social links shown on the website."} /></p>} actions={<>
       <button type="button" className="admin-button admin-button-outline" aria-haspopup="dialog" onClick={() => setShowPreview(true)}>
-        <Eye size={16} aria-hidden="true" /> Preview changes
+        <Eye size={16} aria-hidden="true" /> <AdminText text={"Preview changes"} />
       </button>
       <Link to="/contact" target="_blank" rel="noopener" className="admin-button admin-button-outline">
-        <ExternalLink size={16} aria-hidden="true" /> View live page<span className="sr-only"> (opens in a new tab)</span>
+        <ExternalLink size={16} aria-hidden="true" /> <AdminText text={"View live page"} /><span className="sr-only"> <AdminText text={"(opens in a new tab)"} /></span>
       </Link>
     </>} />
     <form className="grid gap-4" onSubmit={save}>
       <fieldset className="grid min-w-0 gap-4" disabled={saving}>
-        <legend className="sr-only">Public contact settings</legend>
+        <legend className="sr-only"><AdminText text={"Public contact settings"} /></legend>
         <section className="admin-surface" aria-labelledby="contact-details-heading">
-          <h2 id="contact-details-heading" className="admin-panel-heading">Contact details</h2>
+          <h2 id="contact-details-heading" className="admin-panel-heading"><AdminText text={"Contact details"} /></h2>
           <div className="admin-settings-fields admin-contact-fields">
-            <label className="admin-field sm:col-span-2">Office address<textarea className="admin-control" rows={2} value={draft.officeAddress} onChange={event => edit("officeAddress", event.target.value)} /></label>
-            {contactFields.map(({ label, name, type }) => <label key={name} className="admin-field">{label}
+            <label className="admin-field sm:col-span-2"><AdminText text={"Office address"} /><textarea className="admin-control" rows={2} value={draft.officeAddress} onChange={event => edit("officeAddress", event.target.value)} /></label>
+            {contactFields.map(({ label, name, type }) => <label key={name} className="admin-field"><AdminText text={label} />
               <input type={type} className="admin-control" value={draft[name]} onChange={event => edit(name, event.target.value)} />
             </label>)}
-            <label className="admin-field">Working hours<textarea className="admin-control" rows={2} value={draft.workingHours} onChange={event => edit("workingHours", event.target.value)} /></label>
+            <label className="admin-field"><AdminText text={"Working hours"} /><textarea className="admin-control" rows={2} value={draft.workingHours} onChange={event => edit("workingHours", event.target.value)} /></label>
           </div>
         </section>
         <section className="admin-surface" aria-labelledby="contact-map-heading">
           <header className="admin-panel-heading admin-contact-section-heading">
-            <h2 id="contact-map-heading">Map</h2>
+            <h2 id="contact-map-heading"><AdminText text={"Map"} /></h2>
             <span className="admin-status" data-status={invalidMap ? "failed" : map ? "live" : "draft"}>
               {invalidMap ? "Invalid embed link" : map ? "Map added" : "No map set"}
             </span>
           </header>
           <div className="admin-settings-fields">
-            <label className="admin-field">Google Maps embed URL
+            <label className="admin-field"><AdminText text={"Google Maps embed URL"} />
               <input className="admin-control" inputMode="url" value={draft.googleMapEmbed} onChange={event => edit("googleMapEmbed", event.target.value)}
                 aria-invalid={invalidMap || undefined} aria-describedby={invalidMap ? "contact-map-error" : "contact-map-hint"} />
             </label>
-            {invalidMap ? <p id="contact-map-error" className="admin-settings-error">Use an embed URL or iframe code from Google Maps.</p> :
-              <p id="contact-map-hint" className="text-sm text-[var(--admin-muted)]">In Google Maps, open Share, then Embed a map.</p>}
+            {invalidMap ? <p id="contact-map-error" className="admin-settings-error"><AdminText text={"Use an embed URL or iframe code from Google Maps."} /></p> :
+              <p id="contact-map-hint" className="text-sm text-[var(--admin-muted)]"><AdminText text={"In Google Maps, open Share, then Embed a map."} /></p>}
             <MapPreview src={map} />
           </div>
         </section>
         <section className="admin-surface" aria-labelledby="contact-social-heading">
-          <h2 id="contact-social-heading" className="admin-panel-heading">Social links</h2>
+          <h2 id="contact-social-heading" className="admin-panel-heading"><AdminText text={"Social links"} /></h2>
           {platforms.map(platform => {
             const { label, link, enabled, Icon } = platform;
             const error = invalidSocials.includes(platform);
@@ -231,10 +235,10 @@ export function ContactSettings() {
                   <input className="admin-control" inputMode="url" value={draft[link]} onChange={event => edit(link, event.target.value)}
                     aria-required={draft[enabled] || undefined} aria-invalid={error || undefined} aria-describedby={error ? link + "-error" : undefined} placeholder="https://" />
                 </label>
-                {error && <p id={link + "-error"} className="admin-settings-error">{hasLink ? "Enter a valid http:// or https:// link." : "Add a link before showing this platform."}</p>}
+                {error && <p id={link + "-error"} className="admin-settings-error"><AdminText text={hasLink ? "Enter a valid http:// or https:// link." : "Add a link before showing this platform."} /></p>}
                 <label className="admin-visibility-switch">
                   <input type="checkbox" role="switch" checked={draft[enabled]} onChange={event => edit(enabled, event.target.checked)} />
-                  <span>Show {label} in the website footer</span>
+                  <span><AdminText text="Show {name} in the website footer" values={{ name: label }} /></span>
                 </label>
               </div>
             </details>;
@@ -246,27 +250,27 @@ export function ContactSettings() {
           <p role="status" className="text-sm font-semibold">
             {saving ? "Saving changes…" : dirty ? "Unsaved changes in " + changedSummary : "All changes saved"}
           </p>
-          {dirty && invalid && <p className="admin-settings-error">Check the highlighted links before saving.</p>}
+          {dirty && invalid && <p className="admin-settings-error"><AdminText text={"Check the highlighted links before saving."} /></p>}
         </div>
         <div className="admin-header-actions">
           {dirty && <button type="button" className="admin-button admin-button-outline" disabled={saving} aria-haspopup="dialog" onClick={() => setShowDiscard(true)}>
-            Cancel
+            <AdminText text={"Cancel"} />
           </button>}
           <button type="submit" className="admin-button admin-button-primary" disabled={!dirty || saving || invalid}>
-            <Save size={16} aria-hidden="true" /> Save changes
+            <Save size={16} aria-hidden="true" /> <AdminText text={"Save changes"} />
           </button>
         </div>
       </footer>
     </form>
     {showPreview && <ContactPreview values={draft} dirty={dirty} close={() => setShowPreview(false)} />}
-    {showDiscard && <AdminDialog title="Discard contact settings changes?" onClose={() => setShowDiscard(false)}>
+    {showDiscard && <AdminDialog title={translateLabel("Discard contact settings changes?")} onClose={() => setShowDiscard(false)}>
       <div className="grid gap-4 p-5 pr-14">
-        <h2 className="text-lg font-bold">Discard contact settings changes?</h2>
-        <p className="text-sm text-[var(--admin-muted)]">This will restore the last saved contact details, map, and social links.</p>
+        <h2 className="text-lg font-bold"><AdminText text={"Discard contact settings changes?"} /></h2>
+        <p className="text-sm text-[var(--admin-muted)]"><AdminText text={"This will restore the last saved contact details, map, and social links."} /></p>
         <div className="admin-header-actions">
-          <button type="button" className="admin-button admin-button-outline" onClick={() => setShowDiscard(false)}>Keep editing</button>
+          <button type="button" className="admin-button admin-button-outline" onClick={() => setShowDiscard(false)}><AdminText text={"Keep editing"} /></button>
           <button type="button" className="admin-button admin-button-danger" onClick={() => { setValues(saved); setShowDiscard(false); }}>
-            Discard changes
+            <AdminText text={"Discard changes"} />
           </button>
         </div>
       </div>
