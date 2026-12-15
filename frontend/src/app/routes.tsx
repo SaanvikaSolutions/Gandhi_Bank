@@ -148,6 +148,10 @@ export const router = createBrowserRouter([
         lazy: async () => ({ Component: (await import("./pages/admin/Dashboard")).Dashboard }),
       },
       {
+        path: "activity-log",
+        lazy: async () => ({ Component: (await import("./pages/admin/ActivityLog")).ActivityLog }),
+      },
+      {
         path: "auctions",
         Component: AdminAuctions,
       },

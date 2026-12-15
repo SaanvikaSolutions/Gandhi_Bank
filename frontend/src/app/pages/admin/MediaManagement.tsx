@@ -1,5 +1,5 @@
 import { AdminText, useAdminLanguage } from "../../components/admin/AdminLanguage";
-import { AdminListFilter } from "../../components/admin/AdminRecords";
+import { AdminFilterChips, AdminListFilter } from "../../components/admin/AdminRecords";
 import { useAdminFilterValue } from "../../components/admin/AdminFilterState";
 import { AdminDialog, AdminEmptyState, AdminLoading, AdminPageHeader, AdminRecordMenu, useAdminConfirm, AdminFieldLabel } from "../../components/admin/AdminPrimitives";
 import { toast } from "sonner";
@@ -224,6 +224,10 @@ export function AdminMedia() {
         </label>
         <AdminListFilter label="Media type" selected={mediaType} onChange={setMediaType} choices={mediaTypes} />
       </div>
+      <AdminFilterChips filters={[
+        { label: "Search by title", value: search, remove: () => setSearch("") },
+        { label: "Media type", value: mediaType ? translateLabel(mediaTypes.find(choice => choice.value === mediaType)?.label ?? "") : "", remove: () => setMediaType("") },
+      ]} clear={() => { setSearch(""); setMediaType(""); }} />
       {fetching ? <AdminLoading label="Loading media" /> : loadFailed ?
         <div className="admin-surface admin-dashboard-unavailable" role="alert">
           <span><AdminText text={"Media could not load."} /></span><button type="button" className="admin-button admin-button-outline" onClick={() => void fetchMediaItems()}><AdminText text={"Retry"} /></button>

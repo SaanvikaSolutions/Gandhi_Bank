@@ -55,7 +55,6 @@ export function DynamicLoanPage() {
   const [loan, setLoan] = useState<Loan | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
-  const [openFaqIndex, setOpenFaqIndex] = useState<number | null>(null);
 
   useEffect(() => {
     const fetchLoan = async () => {
@@ -147,10 +146,19 @@ export function DynamicLoanPage() {
     );
   }
 
+  return <LoanPageContent loan={loan} />;
+}
+
+export function LoanPageContent({ loan, preview = false }: {
+  loan: Pick<Loan, "_id" | "title" | "hero" | "description" | "features" | "faqs" | "cta" | "highlights" | "eligibility" | "documents" | "terms">;
+  preview?: boolean;
+}) {
+  const [openFaqIndex, setOpenFaqIndex] = useState<number | null>(null);
   return (
     <div className="min-h-screen selection:bg-[#C9A24B]/30 selection:text-[#0A2342]">
       {/* 1. Hero Banner */}
       <PageHero
+        preview={preview}
         image={loan.hero.image || defaultHero}
         title={loan.hero.heading}
         description={loan.hero.description}
@@ -260,8 +268,9 @@ export function DynamicLoanPage() {
       )}
 
       {/* 8. Call To Action (CTA) Banner */}
-      <DocumentVerification category="loan-documents" subjectId={loan._id} title="Official loan forms and documents" />
+      {(!preview || loan._id) && <DocumentVerification category="loan-documents" subjectId={loan._id} title="Official loan forms and documents" />}
       <LoanCta
+        preview={preview}
         heading={loan.cta?.heading || "Need Assistance?"}
         description={loan.cta?.description || "Apply now or contact us for more information."}
         primary={{ label: loan.cta?.buttonText || "Apply Now", to: loan.cta?.buttonLink || "/contact" }}

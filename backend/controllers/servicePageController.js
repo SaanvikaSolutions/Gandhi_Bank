@@ -1,4 +1,5 @@
 const ServicePage = require("../models/ServicePage");
+const { recordAdminActivity } = require("../utils/adminActivity");
 const ServiceCategory = require("../models/ServiceCategory");
 const cloudinary = require("../config/cloudinary");
 
@@ -131,6 +132,7 @@ exports.createServicePage = async (req, res) => {
       isActive: isActive !== undefined ? isActive === "true" || isActive === true : true,
     });
 
+    await recordAdminActivity(req, "Service Management", `Created ${servicePage.title}`, "/admin/service-pages");
     res.status(201).json({
       success: true,
       message: "Service page created successfully",
@@ -312,11 +314,14 @@ exports.updateServicePage = async (req, res) => {
     if (faqs !== undefined) page.faqs = parsedFaqs;
     if (cta !== undefined) page.cta = parsedCta;
     if (seo !== undefined) page.seo = parsedSeo;
+    const wasActive = page.isActive;
     if (isActive !== undefined) {
       page.isActive = isActive === "true" || isActive === true;
     }
 
     await page.save();
+    const operation = page.isActive === wasActive ? "Updated" : page.isActive ? "Published" : "Unpublished";
+    await recordAdminActivity(req, "Service Management", `${operation} ${page.title}`, "/admin/service-pages");
 
     res.status(200).json({
       success: true,
@@ -343,6 +348,7 @@ exports.deleteServicePage = async (req, res) => {
       });
     }
 
+    await recordAdminActivity(req, "Service Management", `Deleted ${page.title}`, "/admin/service-pages");
     res.status(200).json({
       success: true,
       message: "Service page deleted successfully",

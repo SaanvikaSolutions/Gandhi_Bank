@@ -1,6 +1,6 @@
 const mongoose = require("mongoose");
 
-module.exports = async function saveRecordOrder(Model, { records, field, tieOrder, label }, res) {
+module.exports = async function saveRecordOrder(Model, { records, field, tieOrder, label, onSaved }, res) {
   if (!Array.isArray(records) || records.length === 0 || records.some(item =>
     typeof item?._id !== "string" || !mongoose.isObjectIdOrHexString(item._id) || !Number.isFinite(item.order)
   )) {
@@ -25,6 +25,7 @@ module.exports = async function saveRecordOrder(Model, { records, field, tieOrde
     if (!saved) {
       return res.status(409).json({ success: false, message: "The saved order changed. Reload it before reordering." });
     }
+    await onSaved?.();
     return res.status(200).json({ success: true, data: saved });
   } catch (error) {
     if (error.code === 20) {

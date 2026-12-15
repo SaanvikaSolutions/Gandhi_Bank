@@ -46,7 +46,6 @@ export function DynamicServicePage() {
   const [page, setPage] = useState<ServicePage | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
-  const [openFaqIndex, setOpenFaqIndex] = useState<number | null>(null);
 
   useEffect(() => {
     const fetchPage = async () => {
@@ -138,10 +137,19 @@ export function DynamicServicePage() {
     );
   }
 
+  return <ServicePageContent page={page} />;
+}
+
+export function ServicePageContent({ page, preview = false }: {
+  page: Pick<ServicePage, "_id" | "title" | "hero" | "description" | "features" | "faqs" | "cta" | "requirements">;
+  preview?: boolean;
+}) {
+  const [openFaqIndex, setOpenFaqIndex] = useState<number | null>(null);
   return (
     <div className="min-h-screen selection:bg-[#C9A24B]/30 selection:text-[#0A2342]">
       {/* 1. Hero Banner */}
       <PageHero
+        preview={preview}
         image={page.hero.image || defaultHero}
         title={page.hero.heading}
         description={page.hero.description}
@@ -235,6 +243,7 @@ export function DynamicServicePage() {
 
       {/* 6. Call To Action (CTA) Banner */}
       <LoanCta
+        preview={preview}
         icon={false}
         heading={page.cta?.heading || "Need Assistance?"}
         description={page.cta?.description || "Apply now or contact us for more information."}

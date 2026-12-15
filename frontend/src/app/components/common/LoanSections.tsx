@@ -105,6 +105,7 @@ interface LoanCtaProps {
   description?: string;
   primary?: { label: string; to: string };
   secondary?: { label: string; to: string } | null;
+  preview?: boolean;
   /** Show the calculator emblem above the heading */
   icon?: boolean;
 }
@@ -116,6 +117,7 @@ export function LoanCta({
   primary = { label: 'Calculate EMI', to: '/loans/loan-calculator' },
   secondary = { label: 'Contact Us', to: '/contact' },
   icon = true,
+  preview = false,
 }: LoanCtaProps) {
   return (
     <section className="pb-16 md:pb-24">
@@ -139,13 +141,13 @@ export function LoanCta({
             <h2 className={`${serif} text-3xl md:text-4xl font-medium text-white mb-4`}>{heading}</h2>
             <p className="text-base md:text-lg text-slate-300 mb-9 max-w-xl mx-auto leading-relaxed">{description}</p>
             <div className="flex flex-col sm:flex-row gap-4 justify-center">
-              <Link
+              {preview ? <span className="px-9 py-4 bg-[#C9A24B] text-[#0A2342] rounded-sm text-xs font-semibold uppercase tracking-[0.16em]">{primary.label}</span> : <Link
                 to={primary.to}
                 className="px-9 py-4 bg-[#C9A24B] text-[#0A2342] rounded-sm text-xs font-semibold uppercase tracking-[0.16em] hover:bg-white transition-colors"
               >
                 {primary.label}
-              </Link>
-              {secondary && (
+              </Link>}
+              {secondary && (preview ? <span className="px-9 py-4 text-white border border-white/40 rounded-sm text-xs font-semibold uppercase tracking-[0.16em]">{secondary.label}</span> :
                 <Link
                   to={secondary.to}
                   className="px-9 py-4 bg-transparent text-white border border-white/40 rounded-sm text-xs font-semibold uppercase tracking-[0.16em] hover:bg-white hover:text-[#0A2342] transition-colors"

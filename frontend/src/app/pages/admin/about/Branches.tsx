@@ -135,15 +135,15 @@ export function AdminBranches() {
             <table className="admin-data-table admin-branch-table w-full">
               <thead>
                 <tr>
-                  <th scope="col"><AdminText text={"Branch name"} /></th>
-                  <th scope="col"><AdminText text={"City"} /></th>
-                  <th scope="col"><AdminText text={"IFSC code"} /></th>
-                  <th scope="col"><AdminText text={"MICR code"} /></th>
-                  <th scope="col"><AdminText text={"Contact number"} /></th>
-                  <th scope="col"><AdminText text={"Email"} /></th>
-                  <th scope="col"><AdminText text={"Address"} /></th>
-                  <th scope="col"><AdminText text={"Working days"} /></th>
-                  <th scope="col"><AdminText text={"Timings"} /></th>
+                  {list.header("Name", undefined, "Branch name")}
+                  {list.header("City")}
+                  {list.header("IFSC", undefined, "IFSC code")}
+                  {list.header("MICR", undefined, "MICR code")}
+                  {list.header("Contact", undefined, "Contact number")}
+                  {list.header("Email")}
+                  {list.header("Address")}
+                  {list.header("Working days")}
+                  {list.header("Timings")}
                   <th scope="col" className="admin-table-actions"><AdminText text={"Actions"} /></th>
                 </tr>
               </thead>

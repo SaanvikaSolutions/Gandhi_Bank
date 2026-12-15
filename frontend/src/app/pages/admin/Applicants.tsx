@@ -8,7 +8,7 @@ import { toast } from "sonner";
 import {
   deleteApplication, getApplicationAttachment, getApplications, updateApplicationStatus,
 } from "../../../services/applicationService";
-import { AdminListFilter, useAdminRecords, AdminRowLabel } from "../../components/admin/AdminRecords";
+import { AdminListFilter, useAdminRecords, AdminRowLabel, openAdminRecordRow } from "../../components/admin/AdminRecords";
 import { useAdminBulkStatus } from "../../components/admin/AdminBulkStatus";
 import { activityDateFormat } from "../../components/admin/AdminWorkflow";
 
@@ -259,6 +259,16 @@ export function Applicants() {
   ];
   const list = useAdminRecords(matching.filter(row => !status || row.status === status), columns, {
     name: "applicants", searchLabel: "Search applicants",
+    activeFilters: [
+      { label: "Hiring stage", value: t(status), remove: () => setParam("status", "") },
+      { label: "Job posting", value: career ? jobs.get(career) ?? t("Selected job posting") : "", remove: () => setParam("career", "") },
+    ],
+    clearExtraFilters: () => {
+      const next = new URLSearchParams(params);
+      next.delete("status");
+      next.delete("career");
+      setParams(next, { replace: true });
+    },
     filters: resetPage => <>
       <AdminListFilter label="Hiring stage" choices={options} selected={status} onChange={value => { setParam("status", value); resetPage(); }} />
       <AdminListFilter label="Job posting" selected={career} onChange={value => { setParam("career", value); resetPage(); }}
@@ -271,6 +281,7 @@ export function Applicants() {
   });
   const bulk = useAdminBulkStatus({
     rows: list.rows.filter(row => row.status !== "Rejected"), rowName: "eligible applicants", statuses,
+    confirmRejection: true,
     update: (id, next) => updateApplicationStatus(id, next).then(({ data }) => data.data as Applicant),
     onUpdated: updates => setApplicants(current => current?.map(row => {
       const updated = updates.get(row._id);
@@ -285,17 +296,18 @@ export function Applicants() {
         {bulk.toolbar}
         {!list.rows.length ? <AdminEmptyState><AdminText text={career || status || applicants.length ? "No applicants match the current filters." : "No applications yet."} /></AdminEmptyState> :
           <AdminTableScroll label="Applicants table"><table role="table" className="admin-scroll-table w-full admin-data-table admin-applicants-table">
-            <thead role="rowgroup"><tr role="row"><th scope="col" className="admin-selection-cell">{bulk.selectAll}</th><th scope="col"><AdminText text={"Name"} /></th><th scope="col"><AdminText text={"Position"} /></th><th scope="col"><AdminText text={"Applied on"} /></th><th scope="col"><AdminText text={"Stage"} /></th><th scope="col" className="admin-queue-actions"><AdminText text={"Actions"} /></th></tr></thead>
+            <thead role="rowgroup"><tr role="row"><th scope="col" className="admin-selection-cell">{bulk.selectAll}</th>{list.header("Name")}{list.header("Position")}{list.header("Applied on")}{list.header("Status", undefined, "Stage")}<th scope="col" className="admin-queue-actions"><AdminText text={"Actions"} /></th></tr></thead>
             <tbody role="rowgroup">{list.rows.map((row, rowIndex) => {
               const position = jobs.get(postingId(row) ?? "") ?? postingTitle(row) ?? "Position unavailable";
-              return <tr role="row" key={row._id}>
+              const open = () => setParam("id", row._id);
+              return <tr role="row" key={row._id} className="admin-openable-row" onClick={event => openAdminRecordRow(event, open)}>
                 <td role="cell" className="admin-selection-cell">{row.status !== "Rejected" && bulk.checkbox(row._id, row.fullName)}</td>
-                <td role="cell"><AdminRowLabel number={list.start + rowIndex + 1}><strong>{row.fullName}</strong></AdminRowLabel></td>
+                <td role="cell"><AdminRowLabel number={list.start + rowIndex + 1}><button type="button" className="admin-record-open" onClick={open}>{row.fullName}</button></AdminRowLabel></td>
                 <td role="cell">{position}</td>
                 <td role="cell" data-label="Applied on">{row.createdAt && Number.isFinite(Date.parse(row.createdAt)) ? dateFormat.format(new Date(row.createdAt)) : "Unavailable"}</td>
                 <td role="cell" data-label="Stage"><span className="admin-status" data-status={applicantStageTone(row.status)}>{t(row.status)}</span></td>
                 <td role="cell" className="admin-queue-actions">
-                  <AdminRecordMenu name={row.fullName} onView={() => setParam("id", row._id)} onDelete={() => remove(row)}
+                  <AdminRecordMenu name={row.fullName} onView={open} onDelete={() => remove(row)}
                     deleteLabel="Delete application" disabled={bulk.busy} />
                 </td>
               </tr>;

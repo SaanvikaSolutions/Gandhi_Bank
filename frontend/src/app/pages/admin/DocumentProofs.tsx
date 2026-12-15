@@ -1,6 +1,6 @@
 import { AdminText, useAdminLanguage } from "../../components/admin/AdminLanguage";
 import { useAdminFilterParams } from "../../components/admin/AdminFilterState";
-import { AdminRowLabel, useAdminPagination } from "../../components/admin/AdminRecords";
+import { AdminFilterChips, AdminRowLabel, useAdminRecords } from "../../components/admin/AdminRecords";
 import { AdminDialog, AdminEmptyState, AdminLoading, AdminPageHeader, AdminFieldLabel, AdminRowActions, AdminTableScroll } from "../../components/admin/AdminPrimitives";
 import { Fragment, useCallback, useEffect, useRef, useState, type FormEvent } from "react";
 import { Link } from "react-router-dom";
@@ -287,7 +287,13 @@ function DocumentProofAdminSection({ category, subject, status, query, version, 
   const subjectLabel = data?.listings.find(listing => listing.id === subject)?.label;
   const subjectDocuments = subject ? documents.filter(item => item.subjectId === subject) : documents;
   const displayed = subjectDocuments.filter(item => (!version || item._id === version) && (!status || item.status === status) && item.title.toLowerCase().includes(search));
-  const documentList = useAdminPagination(displayed, "Document versions", JSON.stringify([version, status, search]));
+  const documentList = useAdminRecords(displayed, [
+    { label: "Document title", read: (item: DocumentVersion) => item.title },
+    { label: "Website section", read: (item: DocumentVersion) => documentCategories[item.category] },
+    { label: "Version", read: (item: DocumentVersion) => item.version },
+    { label: "Issue date", read: (item: DocumentVersion) => item.issueDate },
+    { label: "Proof status", read: (item: DocumentVersion) => proofStatuses[item.status] },
+  ], { name: "Document versions", pageScope: JSON.stringify([category, subject, version, status, search]) });
   const latest = new Map<string, DocumentVersion>();
   for (const document of uploadCategory ? uploadData?.data ?? [] : []) {
     if (document.version > (latest.get(document.documentId)?.version ?? 0)) latest.set(document.documentId, document);
@@ -387,14 +393,13 @@ function DocumentProofAdminSection({ category, subject, status, query, version, 
     }
   }
 
-  const hasFilters = Boolean(category || status || query || version);
   const openUpload = () => changeFilters(category, status, query, true, version);
 
   return (
     <div className="admin-page admin-proof-page">
       <AdminPageHeader title={t("Document Verification")}
         description={<p><AdminText text={"Publish approved PDFs and check their blockchain status."} /></p>}
-        actions={<><Link className={secondary} to="/admin/settings#recent-changes"><AdminText text={"Recent changes"} /></Link>
+        actions={<><Link className={secondary} to="/admin/activity-log"><AdminText text={"Activity Log"} /></Link>
         <button className={primary} type="button" disabled={!data || Boolean(working)} onClick={openUpload}>
           <Plus size={17} aria-hidden="true" /> <AdminText text={"Upload PDF"} />
         </button></>} />
@@ -423,17 +428,15 @@ function DocumentProofAdminSection({ category, subject, status, query, version, 
               {Object.entries(proofStatuses).map(([value, label]) => <option key={value} value={value}>{t(label)}</option>)}
             </select>
           </label>
-          {hasFilters && <button className={secondary} type="button" onClick={() => changeFilters("", "", "")}><AdminText text={"Clear filters"} /></button>}
         </div>
       </fieldset>
-      {subject && <div className="admin-surface flex flex-wrap items-center justify-between gap-2 px-4 py-2 text-sm">
-        <p><strong><AdminText text={"Loan product"} /></strong> {subjectLabel || "Selected loan"}</p>
-        <button type="button" className={secondary} disabled={Boolean(working)} onClick={() => changeFilters(category, status, query, false, "", "")}><AdminText text={"Show all loan products"} /></button>
-      </div>}
-      {version && <div className="admin-header-actions text-sm">
-        <span><AdminText text={"Showing one linked document version"} /></span>
-        <button type="button" className={secondary} disabled={Boolean(working)} onClick={() => changeFilters(category, "", "")}><AdminText text={"Show all versions"} /></button>
-      </div>}
+      <AdminFilterChips filters={[
+        { label: "Search by title", value: query, remove: () => changeFilters(category, status, "", showUpload, version) },
+        { label: "Website section", value: category ? t(documentCategories[category]) : "", remove: () => changeFilters("", status, query, showUpload, version, "") },
+        { label: "Proof status", value: status ? t(proofStatuses[status as keyof typeof proofStatuses]) : "", remove: () => changeFilters(category, "", query, showUpload, version) },
+        { label: "Loan product", value: subject ? subjectLabel || t("Selected loan") : "", remove: () => changeFilters(category, status, query, showUpload, version, "") },
+        { label: "Version", value: version ? t("Linked version") : "", remove: () => changeFilters(category, status, query) },
+      ]} clear={() => changeFilters("", "", "", showUpload, "", "")} />
 
       {failure && <p role="alert" className="rounded-md bg-red-50 p-3 text-sm text-red-900">{t(failure)}</p>}
       {!data && (failure
@@ -460,11 +463,11 @@ function DocumentProofAdminSection({ category, subject, status, query, version, 
             <AdminTableScroll label="Document versions" className="admin-proof-table-scroll">
               <table className="admin-data-table admin-proof-table" data-all-sections={!category}>
                 <thead><tr>
-                  <th scope="col"><AdminText text={"Document title"} /></th>
-                  {!category && <th scope="col" className="admin-proof-section-col"><AdminText text={"Website section"} /></th>}
-                  <th scope="col" className="admin-proof-version-col"><AdminText text={"Version"} /></th>
-                  <th scope="col" className="admin-proof-date-col"><AdminText text={"Issue date"} /></th>
-                  <th scope="col" className="admin-proof-status-col"><AdminText text={"Proof status"} /></th>
+                  {documentList.header("Document title")}
+                  {!category && documentList.header("Website section", "admin-proof-section-col")}
+                  {documentList.header("Version", "admin-proof-version-col")}
+                  {documentList.header("Issue date", "admin-proof-date-col")}
+                  {documentList.header("Proof status", "admin-proof-status-col")}
                   <th scope="col" className="admin-table-actions"><AdminText text={"Actions"} /></th>
                 </tr></thead>
                 <tbody>{documentList.rows.map((document, index) => {

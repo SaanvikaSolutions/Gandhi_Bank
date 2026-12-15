@@ -225,7 +225,7 @@ export function AdminDocumentArchive({ config }: { config: ArchiveConfig }) {
         {list.rows.length === 0 ? <AdminEmptyState>
           {loaded.length ? "No PDFs match the current filters." : proofsSelected ? "No proofs have been registered yet." : "No PDFs have been uploaded to the public archive."}
         </AdminEmptyState> : proofsSelected ? <AdminTableScroll label="Blockchain proof records"><table role="table" className="admin-scroll-table admin-data-table admin-archive-table w-full">
-          <thead role="rowgroup"><tr role="row"><th scope="col"><AdminText text={"Issue date"} /></th><th scope="col"><AdminText text={"Title"} /></th><th scope="col"><AdminText text={"Proof status"} /></th><th scope="col" className="admin-table-actions"><AdminText text={"Actions"} /></th></tr></thead>
+          <thead role="rowgroup"><tr role="row">{proofList.header("Issue date")}{proofList.header("Title")}{proofList.header("Proof status")}<th scope="col" className="admin-table-actions"><AdminText text={"Actions"} /></th></tr></thead>
           <tbody role="rowgroup">{proofList.rows.map((report, rowIndex) => <tr role="row" key={report._id} data-latest={report._id === latestVerified}>
             <td role="cell" data-label="Issue date"><AdminRowLabel number={proofList.start + rowIndex + 1}><time dateTime={report.issueDate}>{report.issueDate}</time></AdminRowLabel></td>
             <td role="cell" data-label="Report"><strong>{report.title}</strong><small className="admin-table-secondary"><AdminText text={"Version"} /> {report.version}</small></td>
@@ -239,8 +239,8 @@ export function AdminDocumentArchive({ config }: { config: ArchiveConfig }) {
             </AdminRowActions></td>
           </tr>)}</tbody>
         </table></AdminTableScroll> : <AdminTableScroll label="Public archive records"><table role="table" className="admin-scroll-table admin-data-table admin-archive-table w-full">
-          <thead role="rowgroup"><tr role="row"><th scope="col"><AdminText text={groupColumn.label} /></th><th scope="col"><AdminText text={"Title"} /></th><th scope="col"><AdminText text={"Status"} /></th>
-            {(downloads || auditor) && <th scope="col"><AdminText text={downloads ? "File size" : "Publication date"} /></th>}
+          <thead role="rowgroup"><tr role="row">{archiveList.header(groupColumn.label)}{archiveList.header("Title")}<th scope="col"><AdminText text={"Status"} /></th>
+            {(downloads || auditor) && archiveList.header(downloads ? "File size" : "Publication date")}
             <th scope="col" className="admin-table-actions"><AdminText text={"Actions"} /></th></tr></thead>
           <tbody role="rowgroup">{archiveList.rows.map((report, rowIndex) => <tr role="row" key={report._id} data-latest={report._id === latestPublic}>
             <td role="cell" data-label={groupColumn.label}><AdminRowLabel number={archiveList.start + rowIndex + 1}><strong>{groupColumn.read(report) || <AdminText text="Unspecified" />}</strong></AdminRowLabel></td>

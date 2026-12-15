@@ -1,6 +1,5 @@
 import { AdminText, useAdminLanguage } from "../../components/admin/AdminLanguage";
 import { AdminDialog, AdminLoading, AdminPageHeader, AdminTableScroll, AdminFieldLabel } from "../../components/admin/AdminPrimitives";
-import { AdminRecentChanges } from "../../components/admin/AdminWorkflow";
 import { AdminRowLabel } from "../../components/admin/AdminRecords";
 import { useEffect, useState, type FormEvent } from "react";
 import { Eye, EyeOff } from "lucide-react";
@@ -147,7 +146,6 @@ export function Settings() {
 
   return <div className="admin-page">
     <AdminPageHeader title={translateLabel("General Settings")} description={<p><AdminText text={"Manage your admin profile, security, and display preferences."} /></p>} />
-    <AdminRecentChanges />
     {!profile ? failure ? <div className="admin-surface admin-dashboard-unavailable" role="alert">
       <span>{failure}</span>
       <button type="button" className="admin-button admin-button-outline" onClick={() => { setFailure(""); setAttempt(value => value + 1); }}><AdminText text={"Retry"} /></button>

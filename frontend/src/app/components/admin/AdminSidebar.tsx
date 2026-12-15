@@ -9,6 +9,7 @@ import { BankBrand } from "../common/BankBrand";
 export const adminNavigation = [
   { label: "Overview", links: [
     { title: "Dashboard", slug: "dashboard", icon: LayoutDashboard },
+    { title: "Activity Log", slug: "activity-log", icon: Clock },
   ] },
   { label: "Publishing", links: [
     { title: "Document Verification", slug: "document-verification", icon: ShieldCheck },
@@ -42,10 +43,12 @@ export const adminNavigation = [
   ] },
 ];
 
-export function AdminSidebar({ onNavigate, onToggle, collapsed = false }: {
+export function AdminSidebar({ onNavigate, onToggle, collapsed = false, counts }: {
   onNavigate?: () => void; onToggle?: () => void; collapsed?: boolean;
+  counts: Readonly<Record<string, number>>;
 }) {
-  const { t } = useAdminLanguage();
+  const { t, locale } = useAdminLanguage();
+  const numbers = new Intl.NumberFormat(locale);
   return (
     <>
       <div className="admin-identity">
@@ -60,15 +63,20 @@ export function AdminSidebar({ onNavigate, onToggle, collapsed = false }: {
           <div className="admin-nav-group" key={group.label}>
             <p className="admin-nav-label">{t(group.label)}</p>
             <ul>
-              {group.links.map(({ title, slug, icon: Icon }) => (
-                <li key={slug}>
+              {group.links.map(({ title, slug, icon: Icon }) => {
+                const count = counts[slug] ?? 0;
+                const label = count > 0
+                  ? t("{page}, {count} pending", { page: t(title), count: numbers.format(count) })
+                  : t(title);
+                return <li key={slug}>
                   <NavLink to={`/admin/${slug}`} end onClick={onNavigate} className="admin-nav-link"
-                    title={collapsed ? t(title) : undefined} aria-label={t(title)}>
+                    title={collapsed || count > 0 ? label : undefined} aria-label={label}>
                     <Icon size={17} aria-hidden="true" />
                     <span className="admin-nav-name">{t(title)}</span>
+                    {count > 0 && <span className="admin-nav-count" aria-hidden="true">{count > 99 ? numbers.format(99) + "+" : numbers.format(count)}</span>}
                   </NavLink>
-                </li>
-              ))}
+                </li>;
+              })}
             </ul>
           </div>
         ))}

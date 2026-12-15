@@ -39,7 +39,8 @@ export function AdminCareers() {
   const [countsFailed, setCountsFailed] = useState(false);
   const [editor, setEditor] = useState<{ career?: Career }>();
   const [updating, setUpdating] = useState("");
-  const status = params.get("status") === "Active" || params.get("status") === "Inactive" ? params.get("status")! : "";
+  const statusParam = params.get("status");
+  const status = statusParam === "Active" || statusParam === "Inactive" ? statusParam : "";
 
   async function loadCareers() {
     setFailure(false);
@@ -105,6 +106,8 @@ export function AdminCareers() {
   ];
   const list = useAdminRecords(all.filter(career => !status || career.status === status), columns, {
     name: "job-postings", searchLabel: "Search job postings",
+    activeFilters: [{ label: "Posting status", value: status ? translateLabel(statusLabels[status]) : "", remove: () => filter("") }],
+    clearExtraFilters: () => filter(""),
     filters: resetPage => <AdminListFilter label="Posting status" choices={choices} selected={status} onChange={value => { filter(value); resetPage(); }} />,
   });
 
@@ -129,7 +132,7 @@ export function AdminCareers() {
       {!list.rows.length ? <AdminEmptyState><AdminText text={careers.length ? "No job postings match your filters." : "No job postings yet."} /></AdminEmptyState> :
         <AdminTableScroll label="Job postings table"><table role="table" className="admin-scroll-table admin-data-table admin-career-table w-full">
           <thead role="rowgroup"><tr role="row">
-            <th scope="col"><AdminText text={"Job title"} /></th><th scope="col"><AdminText text={"Location"} /></th><th scope="col"><AdminText text={"Experience"} /></th><th scope="col"><AdminText text={"Status"} /></th><th scope="col"><AdminText text={"Applicants"} /></th><th scope="col" className="admin-table-actions"><AdminText text={"Actions"} /></th>
+            {list.header("Position", undefined, "Job title")}{list.header("Location")}{list.header("Experience")}{list.header("Status")}<th scope="col"><AdminText text={"Applicants"} /></th><th scope="col" className="admin-table-actions"><AdminText text={"Actions"} /></th>
           </tr></thead>
           <tbody role="rowgroup">{list.rows.map((career, rowIndex) => {
             const count = counts?.get(career._id) ?? 0;

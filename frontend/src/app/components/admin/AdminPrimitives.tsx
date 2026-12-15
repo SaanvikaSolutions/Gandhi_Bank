@@ -62,7 +62,14 @@ export function AdminRecordMenu({ name, onView, onEdit, onDelete, deleteLabel = 
   </AdminRowActions>;
 }
 
-type Confirmation = { name: string; action: () => void | Promise<void> };
+type Confirmation = {
+  name?: string;
+  title?: string;
+  description?: string;
+  confirmLabel?: string;
+  busyLabel?: string;
+  action: () => void | Promise<void>;
+};
 const ConfirmContext = createContext<(request: Confirmation) => void>(() => {});
 
 export function AdminConfirmations({ children }: { children: ReactNode }) {
@@ -102,14 +109,14 @@ export function AdminConfirmations({ children }: { children: ReactNode }) {
             event.preventDefault();
             (trigger.current?.isConnected ? trigger.current : document.getElementById("admin-main"))?.focus({ preventScroll: true });
           }}>
-          <AlertDialog.Title>{request?.name ? t("Delete {name}?").replace("{name}", () => request.name) : t("Delete this record?")}</AlertDialog.Title>
-          <AlertDialog.Description><AdminText text={"This permanently removes the record."} /></AlertDialog.Description>
+          <AlertDialog.Title>{request?.title ?? (request?.name ? t("Delete {name}?", { name: request.name }) : t("Delete this record?"))}</AlertDialog.Title>
+          <AlertDialog.Description>{request?.description ?? t("This permanently removes the record.")}</AlertDialog.Description>
           {failure && <p className="admin-confirm-error" role="alert">{t(failure)}</p>}
           <div className="admin-header-actions">
             <AlertDialog.Cancel asChild><button type="button" disabled={busy} className="admin-button admin-button-outline"><AdminText text={"Cancel"} /></button></AlertDialog.Cancel>
             <button type="button" disabled={busy} className="admin-button admin-button-danger" onClick={() => void commit()}>
               {busy && <LoaderCircle size={16} aria-hidden="true" className="motion-safe:animate-spin" />}
-              {t(busy ? "Deleting…" : "Delete record")}
+              {busy ? request?.busyLabel ?? t("Deleting…") : request?.confirmLabel ?? t("Delete record")}
             </button>
           </div>
         </AlertDialog.Content>

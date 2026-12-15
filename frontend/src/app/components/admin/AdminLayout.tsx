@@ -76,7 +76,7 @@ export function AdminLayout() {
     <Dialog.Root open={navigationOpen} onOpenChange={setNavigationOpen}>
       <div className="admin-theme admin-shell" data-sidebar-collapsed={collapsed} data-density={density}>
         <a className="admin-skip-link" href="#admin-main" onClick={() => main.current?.focus()}><AdminText text="Skip to content" /></a>
-        <aside className="admin-sidebar"><AdminSidebar collapsed={collapsed} onToggle={toggleSidebar} /></aside>
+        <aside className="admin-sidebar"><AdminSidebar counts={counts} collapsed={collapsed} onToggle={toggleSidebar} /></aside>
         <div className="admin-workspace">
           <AdminNavbar counts={counts} />
           <main id="admin-main" ref={main} tabIndex={-1} className="admin-main">
@@ -98,7 +98,7 @@ export function AdminLayout() {
               <X size={21} aria-hidden="true" />
             </button>
           </Dialog.Close>
-          <AdminSidebar onNavigate={() => {
+          <AdminSidebar counts={counts} onNavigate={() => {
             drawerNavigation.current = true;
             setNavigationOpen(false);
           }} />

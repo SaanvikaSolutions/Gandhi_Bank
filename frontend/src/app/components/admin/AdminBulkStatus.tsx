@@ -2,15 +2,18 @@ import { AdminText, useAdminLanguage } from "./AdminLanguage";
 import { useEffect, useRef, useState, type FormEvent } from "react";
 import { Check, X } from "lucide-react";
 import { toast } from "sonner";
+import { useAdminConfirm } from "./AdminPrimitives";
 
-export function useAdminBulkStatus<Status extends string, Result>({ rows, statuses, rowName, update, onUpdated }: {
+export function useAdminBulkStatus<Status extends string, Result>({ rows, statuses, rowName, update, onUpdated, confirmRejection }: {
   rows: { _id: string; status: string }[];
   statuses: readonly Status[];
   rowName: string;
+  confirmRejection?: boolean;
   update: (id: string, status: Status) => Promise<Result>;
   onUpdated: (results: Map<string, Awaited<Result>>, status: Status) => void;
 }) {
   const { t } = useAdminLanguage();
+  const confirm = useAdminConfirm();
   const [selection, setSelection] = useState<string[]>([]);
   const [nextStatus, setNextStatus] = useState<Status | "">("");
   const [busy, setBusy] = useState(false);
@@ -23,7 +26,7 @@ export function useAdminBulkStatus<Status extends string, Result>({ rows, status
     if (selectedIds.length !== selection.length) setSelection(selectedIds);
   }, [selectedIds, selection.length]);
 
-  async function apply(event: FormEvent<HTMLFormElement>) {
+  function apply(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     if (!nextStatus || !selectedIds.length || busy) return;
     const status = nextStatus;
@@ -33,6 +36,20 @@ export function useAdminBulkStatus<Status extends string, Result>({ rows, status
       return;
     }
 
+    if (confirmRejection && status === "Rejected") {
+      confirm({
+        title: t(updates.length === 1 ? "Reject this applicant?" : "Reject {count} applicants?", { count: updates.length }),
+        description: t("Rejection is final. The hiring stage cannot be changed afterward."),
+        confirmLabel: t("Confirm rejection"),
+        busyLabel: t("Updating…"),
+        action: () => applyUpdates(updates, status),
+      });
+      return;
+    }
+    void applyUpdates(updates, status);
+  }
+
+  async function applyUpdates(updates: typeof rows, status: Status) {
     setBusy(true);
     try {
       const results = await Promise.allSettled(updates.map(async row => {

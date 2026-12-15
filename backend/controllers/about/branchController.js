@@ -1,10 +1,12 @@
 const Branch = require("../../models/about/Branch");
+const { recordAdminActivity } = require("../../utils/adminActivity");
 
 // @desc    Create a new branch
 exports.createBranch = async (req, res) => {
   try {
     const branch = new Branch(req.body);
     await branch.save();
+    await recordAdminActivity(req, "Branches", `Created ${branch.name}`, "/admin/branches");
     res.status(201).json(branch);
   } catch (error) {
     res.status(400).json({ message: error.message });
@@ -40,6 +42,7 @@ exports.updateBranch = async (req, res) => {
       runValidators: true,
     });
     if (!branch) return res.status(404).json({ message: "Branch not found" });
+    await recordAdminActivity(req, "Branches", `Updated ${branch.name}`, "/admin/branches");
     res.json(branch);
   } catch (error) {
     res.status(400).json({ message: error.message });
@@ -51,6 +54,7 @@ exports.deleteBranch = async (req, res) => {
   try {
     const branch = await Branch.findByIdAndDelete(req.params.id);
     if (!branch) return res.status(404).json({ message: "Branch not found" });
+    await recordAdminActivity(req, "Branches", `Deleted ${branch.name}`, "/admin/branches");
     res.json({ message: "Branch deleted successfully" });
   } catch (error) {
     res.status(500).json({ message: error.message });

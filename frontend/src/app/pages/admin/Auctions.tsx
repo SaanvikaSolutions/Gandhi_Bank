@@ -2,13 +2,13 @@ import { AdminText, useAdminLanguage } from "../../components/admin/AdminLanguag
 import { useAdminFilterValue } from "../../components/admin/AdminFilterState";
 import { useEffect, useState, type FormEvent } from "react";
 import * as Dropdown from "@radix-ui/react-dropdown-menu";
-import { CalendarDays, Edit, ExternalLink, FileText, MoreHorizontal, Plus, Trash2 } from "lucide-react";
+import { CalendarDays, Edit, ExternalLink, Eye, FileText, MoreHorizontal, Plus, Trash2 } from "lucide-react";
 import { Link, useSearchParams } from "react-router-dom";
 import { toast } from "sonner";
 import { AdminDialog, AdminEmptyState, AdminLoading, AdminPageHeader, useAdminConfirm, AdminTableScroll, AdminFieldLabel } from "../../components/admin/AdminPrimitives";
 import { AdminListFilter, useAdminRecords, AdminRowLabel } from "../../components/admin/AdminRecords";
 import { AdminValueComparison, type AdminValueChange } from "../../components/admin/AdminWorkflow";
-import { createAuction, deleteAuction, getAuctions, updateAuction } from "../../../services/auctionService";
+import { createAuction, deleteAuction, getAuctions, isAuctionInNextSevenDays, updateAuction } from "../../../services/auctionService";
 import { documentError, getPublicDocuments, type DocumentVersion } from "../../../services/documentProofService";
 
 const statuses = ["Live", "Upcoming", "Completed", "Cancelled"] as const;
@@ -141,13 +141,23 @@ function AuctionEditor({ auction, close, onSaved }: { auction: Auction | null; c
 export function AdminAuctions() {
   const { t } = useAdminLanguage();
   const [params, setParams] = useSearchParams();
+  const nextWeek = params.get("schedule") === "next-seven-days";
+  function clearSchedule() {
+    const next = new URLSearchParams(params);
+    next.delete("schedule");
+    setParams(next, { replace: true });
+  }
   const [auctions, setAuctions] = useState<Auction[]>();
   const [notices, setNotices] = useState<DocumentVersion[]>();
   const [failure, setFailure] = useState(false);
   const [noticeFailure, setNoticeFailure] = useState(false);
   const [attempt, setAttempt] = useState(0);
   const [editor, setEditor] = useState<{ auction: Auction | null }>();
-  const [status, setStatus] = useAdminFilterValue<AuctionStatus | "">("auction-status", "", ["", ...statuses]);
+  const [details, setDetails] = useState<Auction>();
+  const [savedStatus, setSavedStatus] = useAdminFilterValue<AuctionStatus | "">("auction-status", "", ["", ...statuses]);
+  const [scheduleStatus, setScheduleStatus] = useState<AuctionStatus | "">("");
+  const status = nextWeek ? scheduleStatus : savedStatus;
+  const setStatus = nextWeek ? setScheduleStatus : setSavedStatus;
   const confirm = useAdminConfirm();
 
   useEffect(() => {
@@ -179,7 +189,8 @@ export function AdminAuctions() {
     setParams(remaining, { replace: true });
   }, [params, setParams]);
 
-  const scheduled = [...(auctions ?? [])].filter(item => !status || item.status === status).sort((a, b) => {
+  const scheduled = (auctions ?? []).filter(item =>
+    (!status || item.status === status) && (!nextWeek || isAuctionInNextSevenDays(item))).sort((a, b) => {
     const priority = statuses.indexOf(a.status) - statuses.indexOf(b.status);
     if (priority) return priority;
     return a.status === "Upcoming" ? a.auctionDate.localeCompare(b.auctionDate) : b.auctionDate.localeCompare(a.auctionDate);
@@ -198,6 +209,16 @@ export function AdminAuctions() {
   }));
   const list = useAdminRecords(scheduled, columns, {
     name: "auctions",
+    activeFilters: [
+      { label: "Auction status", value: t(status), remove: () => setStatus("") },
+      { label: "Auction date", value: nextWeek ? t("Next 7 days") : "", remove: clearSchedule },
+    ],
+    clearExtraFilters: () => {
+      setSavedStatus("");
+      setScheduleStatus("");
+      if (nextWeek) clearSchedule();
+    },
+    pageScope: nextWeek ? "upcoming-week" : "all-dates",
     filters: resetPage => <AdminListFilter label="Auction status" choices={choices} selected={status} onChange={value => { setStatus(value); resetPage(); }} />,
   });
 
@@ -229,39 +250,32 @@ export function AdminAuctions() {
           <AdminTableScroll label="Auction listings table">
             <table className="admin-data-table admin-auction-table w-full">
               <thead><tr>
-                <th scope="col"><AdminText text={"Property"} /></th>
-                <th scope="col"><AdminText text={"Status"} /></th>
-                <th scope="col"><AdminText text={"Auction date"} /></th>
-                <th scope="col" className="admin-auction-price"><AdminText text={"Reserve price"} /></th>
-                <th scope="col"><AdminText text={"Property type"} /></th>
-                <th scope="col"><AdminText text={"Size"} /></th>
-                <th scope="col"><AdminText text={"Street address"} /></th>
-                <th scope="col"><AdminText text={"District"} /></th>
-                <th scope="col"><AdminText text={"State"} /></th>
-                <th scope="col"><AdminText text={"Description"} /></th>
+                {list.header("Property")}
+                {list.header("Location")}
+                {list.header("Auction date")}
+                {list.header("Reserve price", "admin-auction-price")}
+                {list.header("Status")}
                 <th scope="col" className="admin-table-actions"><AdminText text={"Actions"} /></th>
               </tr></thead>
               <tbody>{list.rows.map((auction, rowIndex) => {
                 const notice = currentNotices.get(auction._id);
                 return <tr key={auction._id}>
                   <th scope="row"><AdminRowLabel number={list.start + rowIndex + 1}>{auction.property}</AdminRowLabel></th>
-                  <td><span className="admin-status" data-status={auction.status.toLowerCase()}>{t(auction.status)}</span></td>
+                  <td className="admin-auction-address"><span className="admin-table-truncate" title={address(auction)}>{address(auction) || "—"}</span></td>
                   <td><time className="admin-auction-date" dateTime={auction.auctionDate}>
                     <CalendarDays size={16} aria-hidden="true" /> {formatDate(auction.auctionDate)}
                   </time></td>
                   <td className="admin-auction-price"><strong>{auction.reservePrice !== "" && Number.isFinite(Number(auction.reservePrice)) ? money.format(Number(auction.reservePrice)) : "Unavailable"}</strong></td>
-                  <td>{auction.propertyType || "—"}</td>
-                  <td className="admin-auction-size">{auction.area || "—"}</td>
-                  <td className="admin-auction-address">{auction.location || "—"}</td>
-                  <td>{auction.district || "—"}</td>
-                  <td>{auction.state || "—"}</td>
-                  <td className="admin-auction-description"><span className="admin-table-truncate" title={auction.description}>{auction.description || "—"}</span></td>
+                  <td><span className="admin-status" data-status={auction.status.toLowerCase()}>{t(auction.status)}</span></td>
                   <td>
                       <Dropdown.Root modal={false}>
                         <Dropdown.Trigger type="button" className="admin-icon-button admin-record-icon" aria-label={"More actions for " + auction.property}>
                           <MoreHorizontal size={18} aria-hidden="true" />
                         </Dropdown.Trigger>
                         <Dropdown.Portal><Dropdown.Content className="admin-theme admin-menu" align="end" sideOffset={6}>
+                          <Dropdown.Item onSelect={() => window.requestAnimationFrame(() => setDetails(auction))}>
+                            <AdminText text={"View details"} /> <Eye size={15} aria-hidden="true" />
+                          </Dropdown.Item>
                           <Dropdown.Item onSelect={() => window.requestAnimationFrame(() => setEditor({ auction }))}>
                             <AdminText text={"Edit"} /> <Edit size={15} aria-hidden="true" />
                           </Dropdown.Item>
@@ -289,6 +303,24 @@ export function AdminAuctions() {
         {list.pagination}
       </section>
     </>}
+    {details && <AdminDialog title={details.property} onClose={() => setDetails(undefined)}>
+      <div className="grid gap-4 p-5 pr-14">
+        <h2 className="admin-page-title">{details.property}</h2>
+        <dl className="grid gap-4 sm:grid-cols-2">
+          {[
+            ["Property type", details.propertyType],
+            ["Size", details.area],
+            ["Location", address(details)],
+            ["Auction date", formatDate(details.auctionDate)],
+            ["Status", t(details.status)],
+            ["Description", details.description],
+          ].map(([label, value]) => <div key={label} className={label === "Description" ? "sm:col-span-2" : undefined}>
+            <dt className="font-semibold">{t(label!)}</dt>
+            <dd className="whitespace-pre-wrap break-words text-[var(--admin-muted)]">{value || "—"}</dd>
+          </div>)}
+        </dl>
+      </div>
+    </AdminDialog>}
     {editor && <AuctionEditor auction={editor.auction} close={() => setEditor(undefined)} onSaved={() => {
       setEditor(undefined);
       setAttempt(value => value + 1);

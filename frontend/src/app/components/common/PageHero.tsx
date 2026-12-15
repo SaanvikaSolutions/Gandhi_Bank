@@ -19,9 +19,10 @@ interface PageHeroProps {
   parent?: { label: string; path?: string };
   /** Extra content shown beside the title on wide screens (below it on phones) */
   aside?: ReactNode;
+  preview?: boolean;
 }
 
-export function PageHero({ image, title, eyebrow, tagline, description, parent, aside }: PageHeroProps) {
+export function PageHero({ image, title, eyebrow, tagline, description, parent, aside, preview = false }: PageHeroProps) {
   return (
     <section className="relative min-h-[300px] md:min-h-[440px] flex overflow-hidden bg-[#0A2342]">
       <img src={image} alt="" className="absolute inset-0 w-full h-full object-cover" />
@@ -35,11 +36,11 @@ export function PageHero({ image, title, eyebrow, tagline, description, parent, 
           aria-label="Breadcrumb"
           className="flex flex-wrap items-center gap-2 text-[11px] font-semibold uppercase tracking-[0.2em] text-white/70 mb-5 md:mb-7"
         >
-          <Link to="/" className="hover:text-[#E2C582] transition-colors">Home</Link>
+          {preview ? <span>Home</span> : <Link to="/" className="hover:text-[#E2C582] transition-colors">Home</Link>}
           <ChevronRight className="w-3.5 h-3.5 text-[#C9A24B]" />
           {parent && (
             <>
-              {parent.path ? (
+              {parent.path && !preview ? (
                 <Link to={parent.path} className="hover:text-[#E2C582] transition-colors">{parent.label}</Link>
               ) : (
                 <span>{parent.label}</span>

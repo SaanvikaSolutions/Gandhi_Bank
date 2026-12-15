@@ -4,7 +4,7 @@ import { AdminDialog, AdminEmptyState, AdminLoading, AdminPageHeader, AdminRecor
 import { useEffect, useRef, useState } from "react";
 import { Check, Copy, Mail, Phone, RotateCcw } from "lucide-react";
 import { toast } from "sonner";
-import { AdminListFilter, useAdminRecords, AdminRowLabel } from "../../components/admin/AdminRecords";
+import { AdminListFilter, useAdminRecords, AdminRowLabel, openAdminRecordRow } from "../../components/admin/AdminRecords";
 import { useAdminBulkStatus } from "../../components/admin/AdminBulkStatus";
 import { activityDateFormat } from "../../components/admin/AdminWorkflow";
 import { documentError } from "../../../services/documentProofService";
@@ -186,6 +186,12 @@ export function Contacts() {
   ];
   const list = useAdminRecords(matching.filter(contact => !status || contact.status === status), columns, {
     name: "contact-enquiries", searchLabel: "Search enquiries",
+    activeFilters: [
+      { label: "Enquiry status", value: t(status), remove: () => setParam("status", "") },
+      { label: "Request type", value: t(requestType), remove: () => setRequestType("") },
+      { label: "Received date", value: selectedDate, remove: () => setSelectedDate("") },
+    ],
+    clearExtraFilters: () => { setParam("status", ""); setRequestType(""); setSelectedDate(""); },
     filters: resetPage => <>
       <AdminListFilter label="Enquiry status" choices={options} selected={status} onChange={value => { setParam("status", value); resetPage(); }} />
       <AdminListFilter label="Request type" selected={requestType} onChange={value => { setRequestType(value); resetPage(); }}
@@ -212,17 +218,20 @@ export function Contacts() {
           <AdminTableScroll label="Enquiries table"><table role="table" className="admin-scroll-table w-full admin-data-table admin-enquiry-table">
             <thead role="rowgroup"><tr role="row">
               <th scope="col" className="admin-selection-cell">{bulk.selectAll}</th>
-              <th scope="col" className="admin-enquiry-subject-col"><AdminText text={"Subject"} /></th>
-              <th scope="col"><AdminText text={"Sender"} /></th>
-              <th scope="col"><AdminText text={"Request type"} /></th>
-              <th scope="col" className="admin-enquiry-date-col"><AdminText text={"Received"} /></th>
-              <th scope="col" className="admin-enquiry-status-col"><AdminText text={"Status"} /></th>
+              {list.header("Subject", "admin-enquiry-subject-col")}
+              {list.header("Sender")}
+              {list.header("Request type")}
+              {list.header("Received", "admin-enquiry-date-col")}
+              {list.header("Status", "admin-enquiry-status-col")}
               <th scope="col" className="admin-queue-actions"><AdminText text={"Actions"} /></th>
             </tr></thead>
-            <tbody role="rowgroup">{list.rows.map((contact, rowIndex) => <tr role="row" key={contact._id}>
+            <tbody role="rowgroup">{list.rows.map((contact, rowIndex) => {
+              const open = () => setParam("id", contact._id);
+              const subject = contact.subject || t("Contact enquiry");
+              return <tr role="row" key={contact._id} className="admin-openable-row" onClick={event => openAdminRecordRow(event, open)}>
               <td role="cell" className="admin-selection-cell">{bulk.checkbox(contact._id, contact.subject || contact.name)}</td>
               <td role="cell"><AdminRowLabel number={list.start + rowIndex + 1}>
-                <strong className="admin-enquiry-text" title={contact.subject || "Contact enquiry"}>{contact.subject || "Contact enquiry"}</strong>
+                <button type="button" className="admin-record-open admin-enquiry-text" title={subject} onClick={open}>{subject}</button>
               </AdminRowLabel></td>
               <td role="cell" data-label="Sender"><span className="admin-enquiry-text" title={contact.name}>{contact.name}</span></td>
               <td role="cell" data-label="Request type"><span className="admin-enquiry-text" title={contact.requestType || undefined}>{contact.requestType || "—"}</span></td>
@@ -230,9 +239,10 @@ export function Contacts() {
               <td role="cell" data-label="Status"><span className="admin-status" data-status={contact.status.toLowerCase()}>{t(contact.status)}</span></td>
               <td role="cell" className="admin-queue-actions">
                 <AdminRecordMenu name={contact.subject || contact.name} disabled={bulk.busy}
-                  onView={() => setParam("id", contact._id)} />
+                  onView={open} />
               </td>
-            </tr>)}</tbody>
+            </tr>;
+            })}</tbody>
           </table></AdminTableScroll>}
         {list.pagination}
       </section>}

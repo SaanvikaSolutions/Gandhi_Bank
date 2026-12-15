@@ -1,9 +1,10 @@
 import { AdminText, useAdminLanguage } from "../../components/admin/AdminLanguage";
+import { LoanPageContent } from "../loans/DynamicLoanPage";
 import { useAdminFilterParams, useAdminFilterValue } from "../../components/admin/AdminFilterState";
-import { AdminRowLabel, useAdminPagination } from "../../components/admin/AdminRecords";
+import { AdminFilterChips, AdminRowLabel, useAdminRecords } from "../../components/admin/AdminRecords";
 import * as Dropdown from "@radix-ui/react-dropdown-menu";
 import { AdminDialog, AdminEmptyState, AdminLoading, useAdminConfirm, AdminTableScroll, AdminFieldLabel } from "../../components/admin/AdminPrimitives";
-import { AdminSearchPreview } from "../../components/admin/AdminEditorTools";
+import { AdminSearchPreview, previewProductDescription } from "../../components/admin/AdminEditorTools";
 import { GripVertical } from "lucide-react";
 import { Link } from "react-router-dom";
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
@@ -110,6 +111,11 @@ export function Loans() {
   // File Upload State
   const [selectedFile, setSelectedFile] = useState<File | null>(null);
   const [previewUrl, setPreviewUrl] = useState<string>("");
+  const [showPagePreview, setShowPagePreview] = useState(false);
+
+  useEffect(() => {
+    if (previewUrl.startsWith("blob:")) return () => URL.revokeObjectURL(previewUrl);
+  }, [previewUrl]);
 
   // Form inputs state
   const [formData, setFormData] = useState({
@@ -416,7 +422,13 @@ export function Loans() {
       && (!statusFilter || loan.isActive === (statusFilter === "published"))
       && [loan.title, loan.slug, category?.name].some(value => value?.toLowerCase().includes(term));
   });
-  const loanList = useAdminPagination(filteredLoans, "Loan pages", JSON.stringify([term, categoryFilter, statusFilter]));
+  const loanList = useAdminRecords(filteredLoans, [
+    { label: "Loan page", read: (loan: Loan) => loan.title },
+    { label: "Category", read: (loan: Loan) => categoryFor(loan)?.name },
+    { label: "Rate", read: (loan: Loan) => Number.parseFloat(loan.highlights?.interestRate) || loan.highlights?.interestRate },
+    { label: "Tenure", read: (loan: Loan) => loan.highlights?.repaymentPeriod },
+    { label: "Status", read: (loan: Loan) => loan.isActive ? "Published" : "Draft" },
+  ], { name: "Loan pages", pageScope: JSON.stringify([term, categoryFilter, statusFilter]) });
 
   return (
     <div className="admin-page space-y-5">
@@ -476,8 +488,12 @@ export function Loans() {
           <label><AdminText text={"Status"} /><select className="admin-control" value={statusFilter} onChange={event => setStatusFilter(event.target.value)}>
             <option value=""><AdminText text={"All"} /></option><option value="published"><AdminText text={"Published"} /></option><option value="draft"><AdminText text={"Draft"} /></option>
           </select></label>
-          {hasFilters && <button type="button" className="admin-button admin-button-outline" onClick={clearFilters}><AdminText text={"Clear filters"} /></button>}
         </div>
+        <AdminFilterChips filters={[
+          { label: "Search loans", value: searchQuery, remove: () => setSearchQuery("") },
+          { label: "Category", value: categoryFilter ? categoryById.get(categoryFilter)?.name ?? translateLabel("Selected category") : "", remove: () => setCategoryFilter("") },
+          { label: "Status", value: statusFilter ? translateLabel(statusFilter === "published" ? "Published" : "Draft") : "", remove: () => setStatusFilter("") },
+        ]} clear={clearFilters} />
         {loading ? <AdminLoading label="Loading loan pages" /> : loadFailed ? <div className="admin-dashboard-unavailable" role="alert">
           <span><AdminText text={"Loan pages couldn’t load."} /></span><button type="button" className="admin-button admin-button-outline" onClick={() => void fetchData()}><AdminText text={"Retry"} /></button>
         </div> : <>
@@ -485,9 +501,8 @@ export function Loans() {
           {filteredLoans.length === 0 ? <AdminEmptyState><AdminText text={hasFilters ? "No loan pages match your filters." : "No loan pages yet."} /></AdminEmptyState> :
             <AdminTableScroll label="Loan pages table"><table role="table" className="admin-scroll-table admin-data-table admin-products-table w-full text-left">
               <thead role="rowgroup"><tr role="row">
-                <th role="columnheader"><AdminText text={"Loan page"} /></th><th role="columnheader"><AdminText text={"Category"} /></th>
-                <th role="columnheader"><AdminText text={"Rate"} /></th><th role="columnheader"><AdminText text={"Tenure"} /></th>
-                <th role="columnheader"><AdminText text={"Status"} /></th><th role="columnheader" className="admin-table-actions"><AdminText text={"Actions"} /></th>
+                {loanList.header("Loan page")}{loanList.header("Category")}{loanList.header("Rate")}{loanList.header("Tenure")}
+                {loanList.header("Status")}<th role="columnheader" className="admin-table-actions"><AdminText text={"Actions"} /></th>
               </tr></thead>
               <tbody role="rowgroup">{loanList.rows.map((loan, index) => {
                 const category = categoryFor(loan);
@@ -569,7 +584,7 @@ export function Loans() {
                     onClick={() => setActiveTab(tab.id)}
                     className={`px-4 py-3 text-xs font-semibold flex items-center gap-2 border-b-2 transition-all outline-none ${
                       activeTab === tab.id
-                        ? "border-blue-600 text-blue-600 bg-white"
+                        ? "border-[var(--admin-gold-text)] text-[var(--admin-navy)] bg-white"
                         : "border-transparent text-slate-500 hover:text-slate-700 hover:bg-slate-200/50"
                     }`}
                   >
@@ -592,7 +607,7 @@ export function Loans() {
                       </label>
                       <select
                         required
-                        className="w-full p-2.5 bg-white border border-slate-300 rounded-xl focus:ring-2 focus:ring-blue-500/20 focus:outline-none transition"
+                        className="admin-control"
                         value={formData.categoryId}
                         onChange={(e) => setFormData({ ...formData, categoryId: e.target.value })}
                       >
@@ -613,7 +628,7 @@ export function Loans() {
                         type="text"
                         required
                         placeholder="e.g. Dairy Loan"
-                        className="w-full p-2.5 border border-slate-300 rounded-xl focus:ring-2 focus:ring-blue-500/20 focus:outline-none transition"
+                        className="admin-control"
                         value={formData.title}
                         onChange={(e) => setFormData({ ...formData, title: e.target.value })}
                       />
@@ -635,7 +650,7 @@ export function Loans() {
                           <input
                             type="text"
                             placeholder={translateLabel("Defaults to Title if blank")}
-                            className="w-full p-2.5 border border-slate-300 rounded-xl focus:ring-2 focus:ring-blue-500/20 focus:outline-none transition"
+                            className="admin-control"
                             value={formData.heroHeading}
                             onChange={(e) => setFormData({ ...formData, heroHeading: e.target.value })}
                           />
@@ -682,7 +697,7 @@ export function Loans() {
                             <label className="cursor-pointer flex flex-col items-center">
                               <ImageIcon className="w-10 h-10 text-slate-300 mb-2" />
                               <span className="text-xs font-semibold text-blue-600 hover:text-blue-700"><AdminText text={"Click to upload banner image"} /></span>
-                              <span className="text-[10px] text-slate-400 mt-1"><AdminText text={"PNG, JPG, JPEG up to 5MB"} /></span>
+                              <span className="text-xs text-[var(--admin-muted)] mt-1"><AdminText text={"PNG, JPG, JPEG up to 5MB"} /></span>
                               <input
                                 type="file"
                                 accept="image/*"
@@ -708,7 +723,7 @@ export function Loans() {
                         onChange={(e) => setFormData({ ...formData, isActive: e.target.checked })}
                         className="sr-only peer"
                       />
-                      <div className="w-11 h-6 bg-slate-200 peer-focus:outline-none rounded-full peer peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:border-slate-300 after:border after:rounded-full after:h-5 after:w-5 after:transition-all peer-checked:bg-blue-600"></div>
+                      <div className="w-11 h-6 bg-slate-200 peer-focus:outline-none rounded-full peer peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:border-slate-300 after:border after:rounded-full after:h-5 after:w-5 after:transition-all peer-checked:bg-[var(--admin-navy)]"></div>
                     </label>
                   </div>
                 </div>
@@ -733,7 +748,7 @@ export function Loans() {
                           type="text"
                           required
                           placeholder="e.g. ₹50 Lakhs"
-                          className="w-full p-2.5 border border-slate-300 rounded-xl focus:ring-2 focus:ring-blue-500/20 focus:outline-none transition"
+                          className="admin-control"
                           value={formData.loanAmount}
                           onChange={(e) => setFormData({ ...formData, loanAmount: e.target.value })}
                         />
@@ -841,7 +856,7 @@ export function Loans() {
                           <button
                             type="button"
                             onClick={() => addListItem(listKey, listConfig.tempVal, listConfig.tempSetter)}
-                            className="px-4 py-2.5 bg-[#0A2342] hover:bg-slate-800 text-white rounded-xl font-semibold text-xs transition"
+                            className="admin-button admin-button-primary"
                           >
                             <AdminText text={"Add Point"} />
                           </button>
@@ -924,7 +939,7 @@ export function Loans() {
                       <button
                         type="button"
                         onClick={addFAQ}
-                        className="flex items-center gap-1 bg-blue-50 text-blue-600 hover:bg-blue-100 px-3 py-1.5 rounded-lg text-xs font-bold transition"
+                        className="admin-button admin-button-outline"
                       >
                         <Plus size={14} /> <AdminText text={"Add FAQ Item"} />
                       </button>
@@ -944,13 +959,13 @@ export function Loans() {
                             </button>
                             
                             <div className="pr-8">
-                              <label className="block text-[10px] font-bold text-slate-400 uppercase tracking-wide mb-1">
+                              <label className="block text-xs font-semibold text-[var(--admin-muted)] mb-1">
                                 <AdminFieldLabel><AdminText text={"Question #"} />{index + 1}</AdminFieldLabel>
                               </label>
                               <input aria-required="true"
                                 type="text"
                                 placeholder={translateLabel("Enter Question text...")}
-                                className="w-full p-2 bg-white border rounded-xl focus:outline-none focus:ring-1 focus:ring-blue-500 text-sm"
+                                className="admin-control"
                                 value={faq.question}
                                 onChange={(e) => updateFAQ(index, "question", e.target.value)}
                               />
@@ -992,7 +1007,7 @@ export function Loans() {
                         </label>
                         <input
                           type="text"
-                          className="w-full p-2.5 border border-slate-300 rounded-xl focus:outline-none focus:ring-1 focus:ring-blue-500 text-sm"
+                          className="admin-control"
                           value={formData.ctaHeading}
                           onChange={(e) => setFormData({ ...formData, ctaHeading: e.target.value })}
                         />
@@ -1085,7 +1100,7 @@ export function Loans() {
                     <textarea
                       rows={3}
                       placeholder="Brief description about the page shown in Google results..."
-                      className="w-full p-2.5 border border-slate-300 rounded-xl focus:ring-2 focus:ring-blue-500/20 focus:outline-none transition"
+                      className="admin-control"
                       value={formData.metaDescription}
                       onChange={(e) => setFormData({ ...formData, metaDescription: e.target.value })}
                     />
@@ -1128,10 +1143,13 @@ export function Loans() {
                 <AdminText text={"* Required Fields"} />
               </span>
               <div className="ml-auto flex flex-wrap justify-end gap-3">
+                <button type="button" className="admin-button admin-button-outline" disabled={submitting} onClick={() => setShowPagePreview(true)}>
+                  <AdminText text={"Preview full page"} />
+                </button>
                 {editorDirty && <button
                   type="button"
                   onClick={closeEditor}
-                  className="px-4 py-2.5 bg-slate-100 hover:bg-slate-200 text-slate-700 rounded-xl transition text-sm font-semibold"
+                  className="admin-button admin-button-outline"
                   disabled={submitting}
                 >
                   <AdminText text={"Cancel"} />
@@ -1139,7 +1157,7 @@ export function Loans() {
                 <button
                   type="submit"
                   form="loan-page-form"
-                  className="px-5 py-2.5 bg-blue-600 hover:bg-blue-700 text-white rounded-xl transition text-sm font-semibold flex items-center gap-1.5 shadow-md shadow-blue-200"
+                  className="admin-button admin-button-primary"
                   disabled={submitting}
                 >
                   {submitting ? (
@@ -1150,7 +1168,7 @@ export function Loans() {
                   ) : (
                     <>
                       <Check size={16} />
-                      <span>{isEditing ? "Save Changes" : "Create Loan"}</span>
+                      <AdminText text={isEditing ? "Save changes" : "Create Loan"} />
                     </>
                   )}
                 </button>
@@ -1160,6 +1178,22 @@ export function Loans() {
           )}
         </AdminDialog>
       )}
+      {showModal && showPagePreview && <AdminDialog title="Full page preview" className="admin-full-page-preview"
+        onClose={() => setShowPagePreview(false)}>
+        <header className="admin-panel-heading pr-14"><h2><AdminText text={"Full page preview"} /></h2>
+          <p className="text-sm font-normal"><AdminText text={"Preview of the current draft."} /></p>
+        </header>
+        <div className="admin-full-page-preview-content" tabIndex={0} aria-label={translateLabel("Full page preview")} role="region">
+          <LoanPageContent preview loan={{
+            ...formData,
+            description: previewProductDescription(formData.description),
+            _id: isEditing ? selectedId : "",
+            hero: { image: previewUrl, heading: formData.heroHeading || formData.title, description: formData.heroDescription },
+            highlights: { loanAmount: formData.loanAmount, interestRate: formData.interestRate, repaymentPeriod: formData.repaymentPeriod },
+            cta: { heading: formData.ctaHeading, description: formData.ctaDescription, buttonText: formData.ctaButtonText, buttonLink: formData.ctaButtonLink },
+          }} />
+        </div>
+      </AdminDialog>}
     </div>
   );
 }

@@ -4,7 +4,7 @@ import { useAdminFilterValue } from "../../components/admin/AdminFilterState";
 import { AdminRowLabel, useAdminPagination } from "../../components/admin/AdminRecords";
 import { AdminDialog, AdminEmptyState, AdminLoading, AdminRowActions, AdminTableScroll, AdminFieldLabel } from "../../components/admin/AdminPrimitives";
 import { useEffect, useState } from "react";
-import { Link, useNavigate } from "react-router-dom";
+import { Link, useBlocker, useNavigate } from "react-router-dom";
 import { toast } from "sonner";
 import {
   Save,
@@ -134,6 +134,7 @@ export function AdminInterestRates() {
   const [showPreview, setShowPreview] = useState(false);
   const [showDiscard, setShowDiscard] = useState(false);
   const [showReview, setShowReview] = useState(false);
+  const [invalidSlab, setInvalidSlab] = useState<{ section: "deposits" | "loans"; index: number }>();
   const [activeTab, setActiveTab] = useAdminFilterValue<string>("rate-section", "general", rateSections.map(section => section.id));
   const [loadError, setLoadError] = useState("");
   const navigate = useNavigate();
@@ -151,6 +152,23 @@ export function AdminInterestRates() {
   const [terms, setTerms] = useState<string[]>([]);
   const draft: RateFields = { savingsRate, savingsDescription, lastUpdated, depositRates, loanRates, terms };
   const dirty = savedRates !== null && JSON.stringify(draft) !== JSON.stringify(savedRates);
+  const departure = useBlocker(({ currentLocation, nextLocation }) =>
+    dirty && currentLocation.pathname !== nextLocation.pathname);
+
+  useEffect(() => {
+    if (!dirty) return;
+    const warn = (event: BeforeUnloadEvent) => {
+      event.preventDefault();
+      event.returnValue = "";
+    };
+    window.addEventListener("beforeunload", warn);
+    return () => window.removeEventListener("beforeunload", warn);
+  }, [dirty]);
+
+  useEffect(() => {
+    if (!invalidSlab) return;
+    document.getElementById("admin-incomplete-rate-slab")?.querySelector<HTMLInputElement>('input[aria-invalid="true"]')?.focus();
+  }, [invalidSlab]);
 
   useEffect(() => {
     fetchRates();
@@ -165,6 +183,7 @@ export function AdminInterestRates() {
   }, []);
 
   function displayRates(rates: RateFields) {
+    setInvalidSlab(undefined);
     setSavedRates(rates);
     setSavingsRate(rates.savingsRate);
     setSavingsDescription(rates.savingsDescription);
@@ -172,6 +191,21 @@ export function AdminInterestRates() {
     setDepositRates(rates.depositRates);
     setLoanRates(rates.loanRates);
     setTerms(rates.terms);
+  }
+
+  function reviewRates() {
+    const deposit = depositRates.findIndex(row => [row.period, row.general, row.senior].some(value => !value?.trim()));
+    const loan = loanRates.findIndex(row => [row.type, row.rate, row.fee].some(value => !value?.trim()));
+    if (deposit === -1 && loan === -1) {
+      setInvalidSlab(undefined);
+      setShowReview(true);
+      return;
+    }
+    const section = deposit === -1 ? "loans" : "deposits";
+    const index = section === "loans" ? loan : deposit;
+    setActiveTab(section);
+    (section === "loans" ? loanList : depositList).showIndex(index);
+    setInvalidSlab({ section, index });
   }
 
   const fetchRates = async () => {
@@ -232,7 +266,7 @@ export function AdminInterestRates() {
     depositList.showIndex(depositRates.length);
     setDepositRates([
       ...depositRates,
-      { period: "1 Year to 2 Years", general: "7.00%", senior: "7.55%", highlight: false }
+      { period: "", general: "", senior: "", highlight: false }
     ]);
   };
 
@@ -240,9 +274,14 @@ export function AdminInterestRates() {
     const updated = [...depositRates];
     updated[index] = { ...updated[index], [key]: value };
     setDepositRates(updated);
+    if (invalidSlab?.section === "deposits" && invalidSlab.index === index &&
+        [updated[index].period, updated[index].general, updated[index].senior].every(field => field?.trim())) {
+      setInvalidSlab(undefined);
+    }
   };
 
   const removeDepositSlab = (index: number) => {
+    setInvalidSlab(undefined);
     setDepositRates(depositRates.filter((_, i) => i !== index));
   };
 
@@ -256,6 +295,7 @@ export function AdminInterestRates() {
     updated[targetIndex] = temp;
     setDepositRates(updated);
     depositList.showIndex(targetIndex);
+    setInvalidSlab(undefined);
   };
 
   // Loan Slab Handlers
@@ -263,7 +303,7 @@ export function AdminInterestRates() {
     loanList.showIndex(loanRates.length);
     setLoanRates([
       ...loanRates,
-      { type: "New Loan Type", rate: "8.50% onwards", fee: "Nil" }
+      { type: "", rate: "", fee: "" }
     ]);
   };
 
@@ -271,9 +311,14 @@ export function AdminInterestRates() {
     const updated = [...loanRates];
     updated[index] = { ...updated[index], [key]: value };
     setLoanRates(updated);
+    if (invalidSlab?.section === "loans" && invalidSlab.index === index &&
+        [updated[index].type, updated[index].rate, updated[index].fee].every(field => field?.trim())) {
+      setInvalidSlab(undefined);
+    }
   };
 
   const removeLoanSlab = (index: number) => {
+    setInvalidSlab(undefined);
     setLoanRates(loanRates.filter((_, i) => i !== index));
   };
 
@@ -287,6 +332,7 @@ export function AdminInterestRates() {
     updated[targetIndex] = temp;
     setLoanRates(updated);
     loanList.showIndex(targetIndex);
+    setInvalidSlab(undefined);
   };
 
   // Terms Handlers
@@ -345,13 +391,13 @@ export function AdminInterestRates() {
           <p className="mt-1 text-sm text-[var(--admin-muted)]"><AdminText text={"Effective date"} /> <strong>{lastUpdated || "Not set"}</strong></p>
         </div>
         <div className="flex flex-wrap items-center gap-3">
-          <span className="admin-status" data-status={dirty ? "pending" : "completed"} role="status">{saveState}</span>
+          <span className="admin-status" data-status={dirty ? "pending" : "completed"} role="status">{t(saveState)}</span>
           <button type="button" onClick={() => setShowPreview(true)} className="admin-button admin-button-outline" aria-haspopup="dialog">
             <Eye size={16} aria-hidden="true" /> <AdminText text={"Preview rates"} />
           </button>
           {dirty && <button type="button" onClick={() => setShowDiscard(true)} disabled={loading}
             className="admin-button admin-button-outline admin-rate-save-desktop" aria-haspopup="dialog"><AdminText text={"Cancel"} /></button>}
-          <button type="button" onClick={() => setShowReview(true)} disabled={!dirty || loading} className="admin-button admin-button-gold admin-rate-save-desktop">
+          <button type="button" onClick={reviewRates} disabled={!dirty || loading} className="admin-button admin-button-gold admin-rate-save-desktop">
             <Save size={16} aria-hidden="true" /> <AdminText text={"Save changes"} />
           </button>
         </div>
@@ -385,6 +431,9 @@ export function AdminInterestRates() {
       <div className="admin-rate-workspace">
       <fieldset disabled={loading} className="admin-surface min-w-0 overflow-hidden p-4 sm:p-6">
         <legend className="sr-only"><AdminText text={"Rate editor"} /></legend>
+        {invalidSlab?.section === activeTab && <p className="admin-confirm-error mb-4" role="alert">
+          {t("Complete the required fields in row {row} before saving.", { row: invalidSlab.index + 1 })}
+        </p>}
         
         {/* PANEL: General & Savings */}
         {activeTab === "general" && (
@@ -400,7 +449,7 @@ export function AdminInterestRates() {
                     type="text"
                     value={lastUpdated}
                     onChange={(e) => setLastUpdated(e.target.value)}
-                    placeholder="e.g. May 15, 2026"
+                    placeholder={translateLabel("e.g. May 15, 2026")}
                     className="admin-control flex-1"
                   />
                   <button
@@ -421,7 +470,7 @@ export function AdminInterestRates() {
                   type="text"
                   value={savingsRate}
                   onChange={(e) => setSavingsRate(e.target.value)}
-                  placeholder="e.g. 3.00%"
+                  placeholder={translateLabel("e.g. 3.00%")}
                   className="admin-control font-semibold"
                 />
                 <p className="text-xs text-slate-400 font-medium"><AdminText text={"Standard savings account interest rate shown in the highlighted banner."} /></p>
@@ -433,7 +482,7 @@ export function AdminInterestRates() {
                   type="text"
                   value={savingsDescription}
                   onChange={(e) => setSavingsDescription(e.target.value)}
-                  placeholder="e.g. Daily balance basis, credited quarterly"
+                  placeholder={translateLabel("e.g. Daily balance basis, credited quarterly")}
                   className="w-full px-4 py-3 bg-slate-50 border border-slate-200 rounded-xl focus:bg-white focus:ring-2 focus:ring-blue-500 focus:border-blue-500 transition-all font-medium text-slate-800 outline-none"
                 />
                 <p className="text-xs text-slate-400 font-medium"><AdminText text={"Subtitle descriptor below the savings account rate."} /></p>
@@ -450,7 +499,7 @@ export function AdminInterestRates() {
               <button
                 type="button"
                 onClick={addDepositSlab}
-                className="flex items-center gap-1.5 px-4 py-2 bg-emerald-50 hover:bg-emerald-100 text-emerald-700 border border-emerald-150 rounded-xl font-bold cursor-pointer transition-all active:scale-95 text-xs"
+                className="admin-button admin-button-outline"
               >
                 <Plus className="w-4 h-4" /> <AdminText text={"Add Maturity Slab"} />
               </button>
@@ -474,33 +523,37 @@ export function AdminInterestRates() {
                 <tbody role="rowgroup" className="divide-y divide-slate-100 font-medium text-slate-700">
                   {depositList.rows.map((row, index) => {
                       const idx = depositList.start + index;
-                      return <tr role="row" key={row._id ?? idx} className={`admin-rate-slab-row hover:bg-slate-50/50 transition-colors ${row.highlight ? 'bg-blue-50/30' : ''}`}>
+                      const invalid = invalidSlab?.section === "deposits" && invalidSlab.index === idx;
+                      return <tr role="row" key={row._id ?? idx} id={invalid ? "admin-incomplete-rate-slab" : undefined} className={`admin-rate-slab-row hover:bg-slate-50/50 transition-colors ${row.highlight ? 'bg-[var(--admin-paper)]' : ''}`}>
                         <td role="cell" data-label="#" className="px-4 py-3 text-center text-slate-400 font-bold text-sm"><span className="admin-rate-slab-index">{idx + 1}</span></td>
                         <td role="cell" data-label="Maturity Period" className="px-4 py-3">
                           <input aria-label={translateLabel("Maturity Period")} aria-required="true"
+                            aria-invalid={invalid && !row.period?.trim()}
                             type="text"
                             value={row.period}
                             onChange={(e) => updateDepositSlab(idx, "period", e.target.value)}
-                            placeholder="e.g. 1 year to 2 years"
-                            className="w-full px-3 py-1.5 border border-slate-200 rounded-lg outline-none font-bold text-slate-800 bg-transparent focus:bg-white focus:border-blue-500"
+                            placeholder={translateLabel("e.g. 1 year to 2 years")}
+                            className="admin-control"
                           />
                         </td>
                         <td role="cell" data-label="General Public Rate" className="px-4 py-3">
                           <input aria-label={translateLabel("General Public Rate")} aria-required="true"
+                            aria-invalid={invalid && !row.general?.trim()}
                             type="text"
                             value={row.general}
                             onChange={(e) => updateDepositSlab(idx, "general", e.target.value)}
-                            placeholder="e.g. 7.10%"
-                            className="w-full px-3 py-1.5 border border-slate-200 rounded-lg outline-none text-blue-600 font-extrabold bg-transparent focus:bg-white focus:border-blue-500"
+                            placeholder={translateLabel("e.g. 7.10%")}
+                            className="admin-control"
                           />
                         </td>
                         <td role="cell" data-label="Senior Citizens Rate" className="px-4 py-3">
                           <input aria-label={translateLabel("Senior Citizens Rate")} aria-required="true"
+                            aria-invalid={invalid && !row.senior?.trim()}
                             type="text"
                             value={row.senior}
                             onChange={(e) => updateDepositSlab(idx, "senior", e.target.value)}
-                            placeholder="e.g. 7.60%"
-                            className="w-full px-3 py-1.5 border border-slate-200 rounded-lg outline-none text-emerald-600 font-extrabold bg-transparent focus:bg-white focus:border-blue-500"
+                            placeholder={translateLabel("e.g. 7.60%")}
+                            className="admin-control"
                           />
                         </td>
                         <td role="cell" data-label="Highlight?" className="px-4 py-3 text-center">
@@ -565,33 +618,37 @@ export function AdminInterestRates() {
                 <tbody role="rowgroup" className="divide-y divide-slate-100 font-medium text-slate-700">
                   {loanList.rows.map((row, index) => {
                       const idx = loanList.start + index;
-                      return <tr role="row" key={row._id ?? idx} className="admin-rate-slab-row hover:bg-slate-50/50 transition-colors">
+                      const invalid = invalidSlab?.section === "loans" && invalidSlab.index === idx;
+                      return <tr role="row" key={row._id ?? idx} id={invalid ? "admin-incomplete-rate-slab" : undefined} className="admin-rate-slab-row hover:bg-slate-50/50 transition-colors">
                         <td role="cell" data-label="#" className="px-4 py-3 text-center text-slate-400 font-bold text-sm"><span className="admin-rate-slab-index">{idx + 1}</span></td>
                         <td role="cell" data-label="Loan Type / Category Name" className="px-4 py-3">
                           <input aria-label={translateLabel("Loan Type / Category Name")} aria-required="true"
+                            aria-invalid={invalid && !row.type?.trim()}
                             type="text"
                             value={row.type}
                             onChange={(e) => updateLoanSlab(idx, "type", e.target.value)}
-                            placeholder="e.g. Home Loan"
+                            placeholder={translateLabel("e.g. Home Loan")}
                             className="w-full px-3 py-1.5 border border-slate-200 rounded-lg outline-none font-bold text-slate-800 bg-transparent focus:bg-white focus:border-blue-500"
                           />
                         </td>
                         <td role="cell" data-label="Interest Rate Text" className="px-4 py-3">
                           <input aria-label={translateLabel("Interest Rate Text")} aria-required="true"
+                            aria-invalid={invalid && !row.rate?.trim()}
                             type="text"
                             value={row.rate}
                             onChange={(e) => updateLoanSlab(idx, "rate", e.target.value)}
-                            placeholder="e.g. 8.40% onwards"
+                            placeholder={translateLabel("e.g. 8.40% onwards")}
                             className="w-full px-3 py-1.5 border border-slate-200 rounded-lg outline-none text-blue-600 font-extrabold bg-transparent focus:bg-white focus:border-blue-500"
                           />
                         </td>
                         <td role="cell" data-label="Processing Fee Details" className="px-4 py-3">
                           <input aria-label={translateLabel("Processing Fee Details")} aria-required="true"
+                            aria-invalid={invalid && !row.fee?.trim()}
                             type="text"
                             value={row.fee}
                             onChange={(e) => updateLoanSlab(idx, "fee", e.target.value)}
-                            placeholder="e.g. 0.50% of loan amt"
-                            className="w-full px-3 py-1.5 border border-slate-200 rounded-lg outline-none text-slate-600 bg-transparent focus:bg-white focus:border-blue-500"
+                            placeholder={translateLabel("e.g. 0.50% of loan amt")}
+                            className="admin-control"
                           />
                         </td>
                         <td role="cell" data-label="Actions" className="px-4 py-3 text-center">
@@ -692,11 +749,11 @@ export function AdminInterestRates() {
       </div>
       {showPreview && <RatePreview rates={draft} dirty={dirty} onClose={() => setShowPreview(false)} />}
       {(dirty || loading) && <div className="admin-rate-save-bar md:hidden">
-        <p className="min-w-0 text-sm font-semibold">{saveState}</p>
+        <p className="min-w-0 text-sm font-semibold">{t(saveState)}</p>
         <div className="admin-rate-save-actions admin-header-actions">
           {dirty && <button type="button" onClick={() => setShowDiscard(true)} disabled={loading}
             className="admin-button admin-button-outline" aria-haspopup="dialog"><AdminText text={"Cancel"} /></button>}
-          <button type="button" onClick={() => setShowReview(true)} disabled={loading} className="admin-button admin-button-gold">
+          <button type="button" onClick={reviewRates} disabled={loading} className="admin-button admin-button-gold">
             <Save size={16} aria-hidden="true" /> <AdminText text={loading ? "Saving…" : "Save changes"} />
           </button>
         </div>
@@ -711,6 +768,16 @@ export function AdminInterestRates() {
             <AdminText text={loading ? "Saving…" : "Confirm and save"} />
           </button>
         </div></footer>
+      </AdminDialog>}
+      {departure.state === "blocked" && <AdminDialog title="Discard interest rate changes?" onClose={departure.reset} closeButton={false}>
+        <div className="grid gap-4 p-5">
+          <h2 className="text-lg font-bold">{t("Discard interest rate changes?")}</h2>
+          <p className="text-sm text-[var(--admin-muted)]">{t("Your edits to interest rates will be lost if you leave this page.")}</p>
+          <div className="admin-header-actions">
+            <button type="button" className="admin-button admin-button-outline" onClick={departure.reset}>{t("Keep editing")}</button>
+            <button type="button" className="admin-button admin-button-danger" onClick={departure.proceed}>{t("Leave page")}</button>
+          </div>
+        </div>
       </AdminDialog>}
       {showDiscard && <AdminDialog title={translateLabel("Discard interest rate changes?")} onClose={() => setShowDiscard(false)}>
         <div className="grid gap-4 p-5 pr-14">

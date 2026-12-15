@@ -1,4 +1,5 @@
 const saveRecordOrder = require("./saveRecordOrder");
+const { recordAdminActivity } = require("../utils/adminActivity");
 const HeroBanner = require("../models/HeroBanner");
 const cloudinary = require("../config/cloudinary");
 
@@ -107,6 +108,7 @@ exports.createHeroBanner = async (req, res) => {
       isActive: isActive !== undefined ? isActive === "true" || isActive === true : true,
     });
 
+    await recordAdminActivity(req, "Hero Banners", `Created ${banner.title}`, "/admin/hero-banners");
     res.status(201).json({
       success: true,
       message: "Hero slide created successfully",
@@ -231,11 +233,14 @@ exports.updateHeroBanner = async (req, res) => {
       banner.autoSlideEnabled = autoSlideEnabled === "true" || autoSlideEnabled === true;
     }
     if (autoSlideDuration !== undefined) banner.autoSlideDuration = Number(autoSlideDuration);
+    const wasActive = banner.isActive;
     if (isActive !== undefined) {
       banner.isActive = isActive === "true" || isActive === true;
     }
 
     await banner.save();
+    const operation = banner.isActive === wasActive ? "Updated" : banner.isActive ? "Visible" : "Hidden";
+    await recordAdminActivity(req, "Hero Banners", `${operation} ${banner.title}`, "/admin/hero-banners");
 
     res.status(200).json({
       success: true,
@@ -262,6 +267,7 @@ exports.deleteHeroBanner = async (req, res) => {
       });
     }
 
+    await recordAdminActivity(req, "Hero Banners", `Deleted ${banner.title}`, "/admin/hero-banners");
     res.status(200).json({
       success: true,
       message: "Hero slide deleted successfully",
@@ -277,7 +283,10 @@ exports.deleteHeroBanner = async (req, res) => {
 // Reorder Banners (Bulk Update)
 exports.reorderBanners = async (req, res) => {
   if (req.body && Object.hasOwn(req.body, "expected")) {
-    return saveRecordOrder(HeroBanner, { records: req.body.expected, field: "displayOrder", tieOrder: -1, label: "banners" }, res);
+    return saveRecordOrder(HeroBanner, {
+      records: req.body.expected, field: "displayOrder", tieOrder: -1, label: "banners",
+      onSaved: () => recordAdminActivity(req, "Hero Banners", "Reordered hero banners", "/admin/hero-banners"),
+    }, res);
   }
   try {
     const { list } = req.body; // array of { _id, displayOrder }
@@ -295,6 +304,7 @@ exports.reorderBanners = async (req, res) => {
     );
     await Promise.all(promises);
 
+    await recordAdminActivity(req, "Hero Banners", "Reordered hero banners", "/admin/hero-banners");
     res.status(200).json({
       success: true,
       message: "Hero slides order updated successfully",

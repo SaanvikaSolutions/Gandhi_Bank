@@ -45,7 +45,7 @@ export function AdminLanguageProvider({ children }: { children: ReactNode }) {
   }, [textSize]);
 
   function t(text: string, values?: MessageValues) {
-    const translation = language !== "en" && Object.hasOwn(adminMessages, text)
+    const translation = language !== "en" && Object.prototype.hasOwnProperty.call(adminMessages, text)
       ? adminMessages[text][language === "hi" ? 0 : 1] : text;
     return formatMessage(translation, values);
   }

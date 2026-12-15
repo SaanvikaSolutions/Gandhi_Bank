@@ -6,7 +6,7 @@ import { Link } from "react-router-dom";
 import { ArrowRight, ChevronDown, Download, Gavel, Mail, Percent, ShieldCheck, UserCheck } from "lucide-react";
 import { Bar, BarChart, CartesianGrid, ResponsiveContainer, Tooltip, XAxis, YAxis } from "recharts";
 import { getApplications } from "../../../services/applicationService";
-import { getAuctions } from "../../../services/auctionService";
+import { getAuctions, isAuctionInNextSevenDays } from "../../../services/auctionService";
 import { getContacts } from "../../../services/contactService";
 import { getDownloads } from "../../../services/downloadService";
 import { getHeroBanners } from "../../../services/heroBannerService";
@@ -18,7 +18,7 @@ import { workItemAge } from "../../components/admin/AdminWorkflow";
 import { EnquiryDetails, type Contact } from "./Contacts";
 
 type ApplicantSummary = { status: string; createdAt?: string };
-type AuctionSummary = { status: string };
+type AuctionSummary = { status: string; auctionDate?: string };
 type ContentSummary = { isActive?: boolean };
 type Request = keyof typeof requests;
 
@@ -180,11 +180,24 @@ export function Dashboard() {
   }
 
   const tasks = data.work ?? [];
+  const now = Date.now();
+  const upcomingAuctions = data.auctions?.filter(auction => isAuctionInNextSevenDays(auction, now)).length;
+  const pendingEnquiries = data.enquiries?.filter(contact => contact.status === "Pending");
+  const oldestEnquiry = pendingEnquiries?.reduce<number | undefined>((oldest, contact) => {
+    const date = Date.parse(contact.createdAt);
+    return Number.isFinite(date) ? Math.min(oldest ?? date, date) : oldest;
+  }, undefined);
+  const newApplicants = data.applications?.filter(item => item.status === "Applied").length;
   const metrics = [
-    { key: "auctions" as const, label: "Auctions", path: "/admin/auctions", icon: Gavel },
-    { key: "enquiries" as const, label: "Contact enquiries", path: "/admin/contacts", icon: Mail },
-    { key: "applications" as const, label: "Applicants", path: "/admin/applicants", icon: UserCheck },
-    { key: "downloads" as const, label: "Public downloads", path: "/admin/downloads", icon: Download },
+    { key: "auctions" as const, label: "Auctions", path: "/admin/auctions?schedule=next-seven-days", icon: Gavel,
+      count: upcomingAuctions, detail: t("Scheduled in the next 7 days") },
+    { key: "enquiries" as const, label: "Contact enquiries", path: "/admin/contacts?status=Pending", icon: Mail,
+      count: pendingEnquiries?.length, detail: oldestEnquiry === undefined ? t("Pending enquiries") :
+        t("Pending · Oldest {age}", { age: workItemAge(new Date(oldestEnquiry).toISOString(), t) }) },
+    { key: "applications" as const, label: "Applicants", path: "/admin/applicants?status=Applied", icon: UserCheck,
+      count: newApplicants, detail: t("New applications") },
+    { key: "downloads" as const, label: "Public downloads", path: "/admin/downloads", icon: Download,
+      count: data.downloads?.length, detail: undefined },
   ];
   const chartData = data.enquiries && data.applications ? activity(data.enquiries, data.applications, locale, dayLabel) : undefined;
   const activityFailed = data.enquiries === null || data.applications === null;
@@ -194,12 +207,13 @@ export function Dashboard() {
   return <div className="admin-page admin-operations">
     <AdminPageHeader title="Dashboard" description={<p><AdminText text={"Website operations and incoming requests"} /></p>} />
     <section aria-label={t("Website totals")} className="admin-metrics">
-      {metrics.map(({ key, label, path, icon: Icon }) => <div className="admin-metric" key={key}>
+      {metrics.map(({ key, label, path, icon: Icon, count, detail }) => <div className="admin-metric" key={key}>
         <Link to={path} className="admin-metric-link">
           <span className="admin-metric-icon" aria-hidden="true"><Icon size={18} /></span>
           <span className="admin-metric-copy">
             <span className="admin-metric-label">{t(label)}</span>
-            <strong data-unavailable={data[key] === null}>{data[key]?.length ?? (data[key] === null ? t("Unavailable") : "…")}</strong>
+            <strong data-unavailable={data[key] === null}>{count ?? (data[key] === null ? t("Unavailable") : "…")}</strong>
+            {count !== undefined && detail && <small>{detail}</small>}
           </span>
           <ArrowRight className="admin-metric-arrow" size={15} aria-hidden="true" />
         </Link>

@@ -74,3 +74,18 @@ export function AdminSearchPreview({ title, description, url }: { title: string;
     <p className="text-sm line-clamp-3">{description || "Add a meta description to preview it here."}</p>
   </section>;
 }
+export function previewProductDescription(html: string) {
+  const template = document.createElement("template");
+  template.innerHTML = html;
+  const formatting = new Set(["P", "BR", "H2", "H3", "H4", "B", "STRONG", "I", "EM", "U", "S", "UL", "OL", "LI", "BLOCKQUOTE", "DIV", "SPAN", "HR"]);
+  for (const element of template.content.querySelectorAll("*")) {
+    if (element.tagName === "A") {
+      element.replaceWith(document.createTextNode(element.textContent ?? ""));
+    } else if (!formatting.has(element.tagName)) {
+      element.remove();
+    } else {
+      for (const attribute of Array.from(element.attributes)) element.removeAttribute(attribute.name);
+    }
+  }
+  return template.innerHTML;
+}

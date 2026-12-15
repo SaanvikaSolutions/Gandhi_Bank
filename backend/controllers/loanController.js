@@ -1,4 +1,5 @@
 const Loan = require("../models/Loan");
+const { recordAdminActivity } = require("../utils/adminActivity");
 const LoanCategory = require("../models/LoanCategory");
 const cloudinary = require("../config/cloudinary");
 
@@ -145,6 +146,7 @@ exports.createLoan = async (req, res) => {
       isActive: isActive !== undefined ? isActive === "true" || isActive === true : true,
     });
 
+    await recordAdminActivity(req, "Loan Management", `Created ${loan.title}`, "/admin/loans");
     res.status(201).json({
       success: true,
       message: "Loan page created successfully",
@@ -338,11 +340,14 @@ exports.updateLoan = async (req, res) => {
     if (faqs !== undefined) loan.faqs = parsedFaqs;
     if (cta !== undefined) loan.cta = parsedCta;
     if (seo !== undefined) loan.seo = parsedSeo;
+    const wasActive = loan.isActive;
     if (isActive !== undefined) {
       loan.isActive = isActive === "true" || isActive === true;
     }
 
     await loan.save();
+    const operation = loan.isActive === wasActive ? "Updated" : loan.isActive ? "Published" : "Unpublished";
+    await recordAdminActivity(req, "Loan Management", `${operation} ${loan.title}`, "/admin/loans");
 
     res.status(200).json({
       success: true,
@@ -369,6 +374,7 @@ exports.deleteLoan = async (req, res) => {
       });
     }
 
+    await recordAdminActivity(req, "Loan Management", `Deleted ${loan.title}`, "/admin/loans");
     res.status(200).json({
       success: true,
       message: "Loan page deleted successfully",
