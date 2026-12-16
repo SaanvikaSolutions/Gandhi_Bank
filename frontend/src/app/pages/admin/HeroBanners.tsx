@@ -1,4 +1,5 @@
 import { AdminText, useAdminLanguage } from "../../components/admin/AdminLanguage";
+import { AdminPublicationButtons } from "../../components/admin/AdminEditorTools";
 import * as Dropdown from "@radix-ui/react-dropdown-menu";
 import { AdminDialog, AdminEmptyState, AdminLoading, AdminPageHeader, useAdminConfirm, AdminTableScroll, AdminFieldLabel } from "../../components/admin/AdminPrimitives";
 import { AdminFileDrop } from "../../components/admin/AdminFileDrop";
@@ -18,7 +19,6 @@ import {
   X,
   FileText,
   Image as ImageIcon,
-  Check,
   GripVertical,
   Eye,
   MoreHorizontal,
@@ -145,7 +145,7 @@ export function HeroBanners() {
     displayOrder: 0,
     autoSlideEnabled: true,
     autoSlideDuration: 6000,
-    isActive: true,
+    isActive: false,
     buttons: [] as ButtonConfig[],
   });
 
@@ -337,6 +337,8 @@ export function HeroBanners() {
 
   const handleSave = async (e: React.FormEvent) => {
     e.preventDefault();
+    if (submitting) return;
+    const publish = isEditing ? formData.isActive : (e.nativeEvent as SubmitEvent).submitter?.getAttribute("value") === "publish";
     if (!formData.title || !formData.subtitle) {
       toast.error("Title and description are required");
       return;
@@ -358,7 +360,7 @@ export function HeroBanners() {
       payload.append("displayOrder", String(formData.displayOrder));
       payload.append("autoSlideEnabled", String(formData.autoSlideEnabled));
       payload.append("autoSlideDuration", String(formData.autoSlideDuration));
-      payload.append("isActive", String(formData.isActive));
+      payload.append("isActive", String(publish));
       payload.append("buttons", JSON.stringify(formData.buttons));
 
       if (selectedDesktop) {
@@ -374,7 +376,7 @@ export function HeroBanners() {
         toast.success("Hero slide updated successfully");
       } else {
         await createHeroBanner(payload);
-        toast.success("Hero slide created successfully");
+        toast.success(translateLabel(publish ? "Published on the website." : "Draft saved."));
       }
 
       setShowModal(false);
@@ -424,7 +426,7 @@ export function HeroBanners() {
               displayOrder: Math.max(0, ...banners.map(banner => banner.displayOrder ?? 0)) + 1,
               autoSlideEnabled: true,
               autoSlideDuration: 6000,
-              isActive: true,
+              isActive: false,
               buttons: [],
             });
             setShowModal(true);
@@ -442,7 +444,7 @@ export function HeroBanners() {
         </div> : <section className="admin-surface" aria-label={translateLabel("Hero banners")}>
           {banners.length ? <AdminTableScroll label="Hero banner slides"><table role="table" className="admin-scroll-table admin-data-table admin-hero-table w-full">
             <thead role="rowgroup"><tr role="row">
-              <th scope="col"><AdminText text={"Banner"} /></th><th scope="col"><AdminText text={"Slide order"} /></th><th scope="col"><AdminText text={"Visibility"} /></th><th scope="col" className="admin-table-actions"><AdminText text={"Actions"} /></th>
+              <th scope="col"><AdminText text={"Banner"} /></th><th scope="col" className="admin-table-center"><AdminText text={"Slide order"} /></th><th scope="col"><AdminText text={"Visibility"} /></th><th scope="col" className="admin-table-actions"><AdminText text={"Actions"} /></th>
             </tr></thead>
             <tbody role="rowgroup" aria-busy={savingOrder}>{bannerList.rows.map((banner, rowIndex) => {
               const index = bannerList.start + rowIndex;
@@ -475,13 +477,13 @@ export function HeroBanners() {
                   </AdminRowLabel>
                 </div>
               </div></td>
-              <td role="cell" data-label="Slide order">
+              <td role="cell" data-label="Slide order" className="admin-table-center">
                 {banner.isActive ? <span className="admin-hero-position">{positions.get(banner._id)}</span> : "—"}
               </td>
               <td role="cell" data-label="Visibility"><span className="admin-status" data-status={banner.isActive ? "live" : "draft"}>
                 <AdminText text={banner.isActive ? "Visible" : "Hidden"} />
               </span></td>
-              <td role="cell"><div className="admin-hero-actions">
+              <td role="cell" className="admin-table-actions"><div className="admin-hero-actions">
                 <Dropdown.Root modal={false}>
                   <Dropdown.Trigger type="button" className="admin-icon-button" aria-label={"More actions for " + banner.title} title={translateLabel("More actions")}>
                     <MoreHorizontal size={20} aria-hidden="true" />
@@ -583,11 +585,11 @@ export function HeroBanners() {
               <section className="grid gap-3 sm:grid-cols-2" aria-label={translateLabel("Banner images")}>
                 <div className="space-y-2">
                   <AdminFileDrop label="Desktop image" required={!isEditing} kind="image" value={selectedDesktop} onChange={selectDesktop} disabled={submitting} />
-                  <p className="text-sm text-[var(--admin-muted)]">Recommended 1920 ? 680 px. Keep important content near the centre.</p>
+                  <p className="text-sm text-[var(--admin-muted)]"><AdminText text={"Recommended 1920 × 680 px. Keep important content near the centre."} /></p>
                 </div>
                 <div className="space-y-2">
                   <AdminFileDrop label="Mobile image (optional)" kind="image" value={selectedMobile} onChange={selectMobile} disabled={submitting} />
-                  <p className="text-sm text-[var(--admin-muted)]">Recommended 1080 ? 1350 px. The desktop image is used when no mobile image is set.</p>
+                  <p className="text-sm text-[var(--admin-muted)]"><AdminText text={"Recommended 1080 × 1350 px. The desktop image is used when no mobile image is set."} /></p>
                   {mobilePreview && <button type="button" className="admin-button admin-button-outline" onClick={() => {
                     setSelectedMobile(null); setMobilePreview(""); setRemoveMobileImage(true);
                   }}><AdminText text={"Use desktop image on phones"} /></button>}
@@ -785,7 +787,7 @@ export function HeroBanners() {
               </div>
 
               {/* Status Switch */}
-              <div className="bg-slate-50 p-4 border rounded-xl flex items-center justify-between border-t border-slate-100 pt-5">
+              {isEditing && <div className="bg-slate-50 p-4 border rounded-xl flex items-center justify-between border-t border-slate-100 pt-5">
                 <div>
                   <div className="text-sm font-semibold text-slate-800"><AdminText text={"Status"} /></div>
                   <div className="text-xs text-slate-500 mt-0.5"><AdminText text={"Toggle to publish or draft this slide in home page banner list"} /></div>
@@ -799,15 +801,15 @@ export function HeroBanners() {
                   />
                   <div className="w-11 h-6 bg-slate-200 peer-focus:outline-none rounded-full peer peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:border-slate-300 after:border after:rounded-full after:h-5 after:w-5 after:transition-all peer-checked:bg-blue-600"></div>
                 </label>
-              </div>
+              </div>}
             </form>
 
             {/* Modal Footer */}
-            <div className="px-6 py-4 bg-slate-50 border-t flex items-center justify-between flex-shrink-0">
+            <div className="px-4 py-4 sm:px-6 bg-slate-50 border-t flex flex-wrap items-center justify-between gap-2 flex-shrink-0">
               <span className="text-xs text-slate-400 font-medium">
                 <AdminText text={"* Required Fields"} />
               </span>
-              <div className="flex gap-3">
+              <div className="ml-auto flex flex-wrap justify-end gap-3">
                 {editorDirty && <button
                   type="button"
                   onClick={closeEditor}
@@ -816,24 +818,7 @@ export function HeroBanners() {
                 >
                   <AdminText text={"Cancel"} />
                 </button>}
-                <button
-                  type="submit"
-                  form="hero-slide-form"
-                  className="px-5 py-2.5 bg-blue-600 hover:bg-blue-700 text-white rounded-xl transition text-sm font-semibold flex items-center gap-1.5 shadow-md shadow-blue-200"
-                  disabled={submitting}
-                >
-                  {submitting ? (
-                    <>
-                      <div className="animate-spin rounded-full h-4 w-4 border-b-2 border-white"></div>
-                      <span><AdminText text={"Saving Slide..."} /></span>
-                    </>
-                  ) : (
-                    <>
-                      <Check size={16} />
-                      <span>{isEditing ? "Save Changes" : "Create Slide"}</span>
-                    </>
-                  )}
-                </button>
+                <AdminPublicationButtons form="hero-slide-form" editing={isEditing} busy={submitting} />
               </div>
             </div>
           </div>

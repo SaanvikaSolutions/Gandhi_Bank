@@ -118,6 +118,7 @@ export function AdminManagement() {
       } else {
         await createMember(uploadData);
       }
+      toast.success(translateLabel(isEditing ? "Team member updated." : "Team member added."));
 
       setShowModal(false);
       setFormData({ name: "", position: "", experience: "" });
@@ -167,7 +168,7 @@ export function AdminManagement() {
               </AdminRowLabel></td>
               <td role="cell">{member.position}</td>
               <td role="cell">{member.experience}</td>
-              <td role="cell">
+              <td role="cell" className="admin-table-actions">
                 <div className="admin-management-actions">
                   <AdminRecordMenu name={member.name} onEdit={() => handleEditClick(member)} onDelete={() => handleDelete(member._id)} />
                 </div>

@@ -159,7 +159,7 @@ export function AdminBranches() {
                 <td className="admin-branch-address">{branch.address || "—"}</td>
                 <td>{branch.workingDays || "—"}</td>
                 <td>{branch.timings || "—"}</td>
-                <td>{branch._id && <AdminRecordMenu name={branch.name} onEdit={() => handleEdit(branch)} onDelete={() => handleDelete(branch._id!)} />}</td>
+                <td className="admin-table-actions">{branch._id && <AdminRecordMenu name={branch.name} onEdit={() => handleEdit(branch)} onDelete={() => handleDelete(branch._id!)} />}</td>
               </tr>)}</tbody>
             </table>
           </AdminTableScroll> : <AdminEmptyState><AdminText text={branches.length ? "No branches match your filters." : "No branches yet."} /></AdminEmptyState>}
@@ -196,6 +196,11 @@ export function AdminBranches() {
               <div>
                 <label className="block text-sm font-medium text-slate-700 mb-1"><AdminFieldLabel><AdminText text={"Email Address"} /></AdminFieldLabel></label>
                 <input required type="email" className="w-full p-2 border rounded-lg" value={formData.mail} onChange={(e) => setFormData({...formData, mail: e.target.value})} />
+              </div>
+              <div>
+                <label className="block text-sm font-medium text-slate-700 mb-1" htmlFor="branch-working-days"><AdminText text={"Working days"} /></label>
+                <input id="branch-working-days" type="text" className="w-full p-2 border rounded-lg" value={formData.workingDays ?? ""}
+                  onChange={event => setFormData({ ...formData, workingDays: event.target.value })} />
               </div>
               <div>
                 <label className="block text-sm font-medium text-slate-700 mb-1"><AdminFieldLabel><AdminText text={"Timings"} /></AdminFieldLabel></label>

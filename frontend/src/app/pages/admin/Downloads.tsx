@@ -1,5 +1,5 @@
 import { AdminDocumentArchive, type ArchiveConfig } from "../../components/admin/AdminDocumentArchive";
-import { getDownloads, createDownload, deleteDownload } from "../../../services/downloadService";
+import { getDownloads, createDownload, updateDownload, deleteDownload } from "../../../services/downloadService";
 
 const config: ArchiveConfig = {
   title: "Downloads",
@@ -7,6 +7,7 @@ const config: ArchiveConfig = {
   publicPath: "/investor-info/downloads",
   load: getDownloads,
   upload: createDownload,
+  update: updateDownload,
   remove: deleteDownload,
 };
 

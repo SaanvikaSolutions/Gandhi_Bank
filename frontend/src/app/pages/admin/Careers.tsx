@@ -12,7 +12,7 @@ import { getCareerApplicationCounts } from "../../../services/applicationService
 import { createCareer, deleteCareer, getCareers, updateCareer } from "../../../services/careerService";
 
 type CareerStatus = "Active" | "Inactive";
-const statusLabels: Record<CareerStatus, string> = { Active: "Active", Inactive: "Deactive" };
+const statusLabels: Record<CareerStatus, string> = { Active: "Active", Inactive: "Inactive" };
 type PostingFields = { position: string; location: string; experience: string; description: string; status: CareerStatus };
 type Career = Omit<PostingFields, "description"> & { _id: string; description?: string };
 const emptyPosting: PostingFields = { position: "", location: "", experience: "", description: "", status: "Active" };
@@ -158,12 +158,12 @@ export function AdminCareers() {
               <td role="cell"><AdminRowLabel number={list.start + rowIndex + 1}><strong>{career.position}</strong></AdminRowLabel></td>
               <td role="cell">{career.location}</td>
               <td role="cell">{career.experience}</td>
-              <td role="cell" data-label="Status"><span className="admin-status" data-status={career.status === "Active" ? "live" : "draft"}>{statusLabels[career.status]}</span></td>
+              <td role="cell" data-label="Status"><span className="admin-status" data-status={career.status === "Active" ? "live" : "draft"}>{translateLabel(statusLabels[career.status])}</span></td>
               <td role="cell"><Link className="admin-category-count" to={"/admin/applicants?" + new URLSearchParams({ career: career._id })}>
                 {counts ? count + (count === 1 ? " applicant" : " applicants") : "View applicants"}
                 <span className="sr-only"> for {career.position}</span>
               </Link></td>
-              <td role="cell">
+              <td role="cell" className="admin-table-actions">
                 {moreActions}
               </td>
             </tr>;

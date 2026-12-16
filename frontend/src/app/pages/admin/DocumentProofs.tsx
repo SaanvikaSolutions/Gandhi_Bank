@@ -465,7 +465,7 @@ function DocumentProofAdminSection({ category, subject, status, query, version, 
                 <thead><tr>
                   {documentList.header("Document title")}
                   {!category && documentList.header("Website section", "admin-proof-section-col")}
-                  {documentList.header("Version", "admin-proof-version-col")}
+                  {documentList.header("Version", "admin-proof-version-col admin-table-center")}
                   {documentList.header("Issue date", "admin-proof-date-col")}
                   {documentList.header("Proof status", "admin-proof-status-col")}
                   <th scope="col" className="admin-table-actions"><AdminText text={"Actions"} /></th>
@@ -482,13 +482,13 @@ function DocumentProofAdminSection({ category, subject, status, query, version, 
                         </a>
                       </AdminRowLabel></td>
                       {!category && <td className="admin-proof-list-meta">{t(documentCategories[document.category])}</td>}
-                      <td><span className="admin-proof-version"><span className="sr-only"><AdminText text={"Version"} /> </span>{document.version}</span></td>
+                      <td className="admin-table-center"><span className="admin-proof-version"><span className="sr-only"><AdminText text={"Version"} /> </span>{document.version}</span></td>
                       <td><time className="admin-proof-list-meta" dateTime={document.issueDate}>
                         {Number.isFinite(Date.parse(document.issueDate)) ? issueDateFormat.format(new Date(document.issueDate)) : t("Date unavailable")}
                       </time></td>
                       <td><ProofProgress key={document.transactionHash ?? ""} version={document} networkAvailable={Boolean(data.network)}
                         phase={working === document._id ? transactionPhase : undefined} onStage={onProofStage} /></td>
-                      <td><AdminRowActions name={document.title}>
+                      <td className="admin-table-actions"><AdminRowActions name={document.title}>
                         {document.status === "pending" && <Dropdown.Item disabled={!data.network || Boolean(working)}
                           onSelect={() => void updateDocument(document, "refresh")}>
                           {readyProofs[document._id + ":" + (document.transactionHash ?? "")] ? t("Confirm and publish") : t("Check confirmation")}

@@ -2,7 +2,7 @@ import { AdminText, useAdminLanguage } from "./AdminLanguage";
 import { useAdminFilterValue } from "./AdminFilterState";
 import { useEffect, useState, type FormEvent } from "react";
 import * as Dropdown from "@radix-ui/react-dropdown-menu";
-import { ExternalLink, MoreHorizontal, Plus, ShieldCheck, Trash2 } from "lucide-react";
+import { Edit, ExternalLink, FileUp, MoreHorizontal, Plus, ShieldCheck, Trash2 } from "lucide-react";
 import { Link } from "react-router-dom";
 import { toast } from "sonner";
 import { AdminDialog, AdminEmptyState, AdminLoading, AdminPageHeader, AdminRowActions, useAdminConfirm, AdminTableScroll, AdminFieldLabel } from "./AdminPrimitives";
@@ -31,6 +31,7 @@ export interface ArchiveConfig {
   publicPath: string;
   load: () => Promise<{ data: { data: ArchiveReport[] } }>;
   upload: (data: FormData) => Promise<unknown>;
+  update: (id: string, data: FormData) => Promise<unknown>;
   remove: (id: string) => Promise<unknown>;
 }
 
@@ -54,75 +55,99 @@ function PdfLink({ href, title }: { href?: string; title: string }) {
   </a></Dropdown.Item>;
 }
 
-function ArchiveUpload({ config, onClose, onUploaded }: { config: ArchiveConfig; onClose: () => void; onUploaded: () => void }) {
-  const { t: translateLabel } = useAdminLanguage();
+type ArchiveEdit = { mode: "upload" } | { mode: "details" | "replace"; report: ArchiveReport };
+
+function ArchiveEditor({ config, editor, onClose, onSaved }: {
+  config: ArchiveConfig; editor: ArchiveEdit; onClose: () => void; onSaved: () => void;
+}) {
+  const { t } = useAdminLanguage();
   const downloads = config.category === "download-forms";
   const auditor = config.category === "auditors-reports";
+  const report = editor.mode === "upload" ? undefined : editor.report;
+  const needsFile = editor.mode !== "details";
+  const showFields = editor.mode !== "replace";
+  const title = editor.mode === "details" ? "Edit details" : editor.mode === "replace" ? "Replace file" : "Upload to public archive";
+  const submitLabel = editor.mode === "details" ? "Save changes" : editor.mode === "replace" ? "Replace PDF" : downloads ? "Upload PDF" : "Upload report";
   const [file, setFile] = useState<File | null>(null);
   const [fieldsDirty, setFieldsDirty] = useState(false);
   const dirty = fieldsDirty || Boolean(file);
   const [busy, setBusy] = useState(false);
   const [failure, setFailure] = useState("");
+  const fields: ("title" | "category" | "year" | "published" | "description")[] = downloads
+    ? ["title", "category"] : ["year", "title", auditor ? "published" : "description"];
+  const initial = (field: typeof fields[number]) => report?.[field] ?? (field === "category" && !report ? downloadCategories[0] : "");
+  const categoryOptions = initial("category") && !downloadCategories.includes(initial("category"))
+    ? [initial("category"), ...downloadCategories] : downloadCategories;
 
   async function save(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
-    if (busy) return;
-    if (!file) {
+    if (busy || !dirty) return;
+    if (needsFile && !file) {
       setFailure("Choose a PDF before uploading.");
       return;
     }
-    const form = new FormData(event.currentTarget);
-    const fields = downloads ? ["title", "category"] : ["year", "title", auditor ? "published" : "description"];
-    for (const field of fields) {
-      const value = String(form.get(field) ?? "").trim();
-      if (!value) {
-        setFailure("Complete all required document details.");
-        return;
+    const current = new FormData(event.currentTarget);
+    const payload = new FormData();
+    if (showFields) {
+      for (const field of fields) {
+        const value = String(current.get(field) ?? "").trim();
+        if (report && value === initial(field).trim()) continue;
+        if (!value) {
+          setFailure("Complete all required document details.");
+          return;
+        }
+        payload.set(field, value);
       }
-      form.set(field, value);
     }
-    form.set("file", file);
+    if (file && needsFile) payload.set("file", file);
     setBusy(true);
     setFailure("");
     try {
-      await config.upload(form);
-      toast.success("PDF added to the public archive.");
-      onUploaded();
+      if (report) await config.update(report._id, payload);
+      else await config.upload(payload);
+      toast.success(t(editor.mode === "details" ? "Archive details updated." : editor.mode === "replace" ? "Archive PDF replaced." : "PDF added to the public archive."));
+      onSaved();
     } catch (error) {
-      setFailure(documentError(error, "The PDF couldn’t be uploaded. Try again."));
+      setFailure(documentError(error, report ? "The archive record could not be updated. Try again." : "The PDF couldn’t be uploaded. Try again."));
     } finally {
       setBusy(false);
     }
   }
 
-  return <AdminDialog title={translateLabel("Upload to public archive")} className="admin-upload-dialog" busy={busy} dirty={dirty} onClose={onClose}>
+  return <AdminDialog title={title} className="admin-upload-dialog" busy={busy} dirty={dirty} onClose={onClose}>
     {closeEditor => <>
     <header className="admin-upload-dialog-heading">
-      <h2 className="admin-page-title"><AdminText text={"Upload to public archive"} /></h2>
-      <p className="mt-1 text-sm text-[var(--admin-muted)]">The PDF will appear on the public {config.title} page after upload.</p>
+      <h2 className="admin-page-title"><AdminText text={title} /></h2>
+      {report ? <p className="mt-1 text-sm text-[var(--admin-muted)]">{report.title}</p>
+        : <p className="mt-1 text-sm text-[var(--admin-muted)]">The PDF will appear on the public {config.title} page after upload.</p>}
     </header>
     <form className="admin-upload-dialog-form" onSubmit={save} onChange={event => {
+      if (!showFields) return;
       const form = new FormData(event.currentTarget);
-      setFieldsDirty(["title", "year", "published", "description"].some(field => Boolean(form.get(field)))
-        || (downloads && form.get("category") !== downloadCategories[0]));
+      setFieldsDirty(fields.some(field => String(form.get(field) ?? "").trim() !== initial(field).trim()));
     }}>
       <div className="admin-upload-dialog-fields">
         <fieldset className="grid min-w-0 gap-3" disabled={busy}>
-          {!downloads && <label className="admin-field"><AdminFieldLabel><AdminText text={"Financial year"} /></AdminFieldLabel><input className="admin-control" name="year" placeholder="e.g. 2025–26" required /></label>}
-          <label className="admin-field"><AdminFieldLabel><AdminText text={downloads ? "File title" : "Report title"} /></AdminFieldLabel><input className="admin-control" name="title" required /></label>
-          {downloads ? <label className="admin-field"><AdminFieldLabel><AdminText text={"Category"} /></AdminFieldLabel><select className="admin-control" name="category" required>
-            {downloadCategories.map(category => <option key={category}>{category}</option>)}
-          </select></label> : auditor
-            ? <label className="admin-field"><AdminFieldLabel><AdminText text={"Publication date"} /></AdminFieldLabel><input className="admin-control" name="published" placeholder="e.g. 31 May 2025" required /></label>
-            : <label className="admin-field"><AdminFieldLabel><AdminText text={"Description"} /></AdminFieldLabel><textarea className="admin-control" name="description" rows={3} required /></label>}
-          <AdminFileDrop label="Select PDF file" required value={file} disabled={busy} onChange={setFile} />
+          {showFields && <>
+            {!downloads && <label className="admin-field"><AdminFieldLabel required={!report || Boolean(initial("year"))}><AdminText text={"Financial year"} /></AdminFieldLabel><input className="admin-control" name="year" defaultValue={initial("year")} placeholder="e.g. 2025–26" required={!report || Boolean(initial("year"))} /></label>}
+            <label className="admin-field"><AdminFieldLabel><AdminText text={downloads ? "File title" : "Report title"} /></AdminFieldLabel><input className="admin-control" name="title" defaultValue={initial("title")} required /></label>
+            {downloads ? <label className="admin-field"><AdminFieldLabel required={!report || Boolean(initial("category"))}><AdminText text={"Category"} /></AdminFieldLabel><select className="admin-control" name="category" defaultValue={initial("category")} required={!report || Boolean(initial("category"))}>
+              {!initial("category") && <option value="">{t("Unspecified")}</option>}
+              {categoryOptions.map(category => <option key={category} value={category}>{t(category)}</option>)}
+            </select></label> : auditor
+              ? <label className="admin-field"><AdminFieldLabel required={!report || Boolean(initial("published"))}><AdminText text={"Publication date"} /></AdminFieldLabel><input className="admin-control" name="published" defaultValue={initial("published")} placeholder="e.g. 31 May 2025" required={!report || Boolean(initial("published"))} /></label>
+              : <label className="admin-field"><AdminFieldLabel required={!report || Boolean(initial("description"))}><AdminText text={"Description"} /></AdminFieldLabel><textarea className="admin-control" name="description" defaultValue={initial("description")} rows={3} required={!report || Boolean(initial("description"))} /></label>}
+          </>}
+          {needsFile && <AdminFileDrop label={t(report ? "Choose a replacement PDF" : "Select PDF file")} required value={file} disabled={busy} onChange={setFile} />}
         </fieldset>
       </div>
       <footer className="admin-upload-dialog-footer">
-        {failure && <p role="alert" className="w-full text-sm text-red-900">{failure}</p>}
+        {failure && <p role="alert" className="w-full text-sm text-red-900">{t(failure)}</p>}
         <div className="admin-header-actions">
           {dirty && <button type="button" className="admin-button admin-button-outline" disabled={busy} onClick={closeEditor}><AdminText text={"Cancel"} /></button>}
-          <button type="submit" className="admin-button admin-button-primary" disabled={busy}>{busy ? "Uploading…" : downloads ? "Upload PDF" : "Upload report"}</button>
+          <button type="submit" className="admin-button admin-button-primary" disabled={busy || !dirty || (needsFile && !file)}>
+            <AdminText text={busy ? "Saving…" : submitLabel} />
+          </button>
         </div>
       </footer>
     </form>
@@ -144,7 +169,7 @@ export function AdminDocumentArchive({ config }: { config: ArchiveConfig }) {
   ];
   const confirm = useAdminConfirm();
   const [view, setView] = useAdminFilterValue("archive-view", "archive", ["archive", "proofs"] as const);
-  const [uploadOpen, setUploadOpen] = useState(false);
+  const [editor, setEditor] = useState<ArchiveEdit>();
   const [details, setDetails] = useState<ArchiveReport>();
   const [archive, setArchive] = useState<ArchiveReport[]>();
   const [proofs, setProofs] = useState<DocumentVersion[]>();
@@ -200,7 +225,7 @@ export function AdminDocumentArchive({ config }: { config: ArchiveConfig }) {
 
   return <div className="admin-page">
     <AdminPageHeader title={config.title} description={<p><AdminText text={"Manage public PDFs and track blockchain proofs."} /></p>} actions={<>
-      <button type="button" className="admin-button admin-button-primary" onClick={() => setUploadOpen(true)}><Plus size={17} aria-hidden="true" /> <AdminText text={"Upload to public archive"} /></button>
+      <button type="button" className="admin-button admin-button-primary" onClick={() => setEditor({ mode: "upload" })}><Plus size={17} aria-hidden="true" /> <AdminText text={"Upload to public archive"} /></button>
       <Link to={section + "&create=1"} className="admin-button admin-button-outline"><ShieldCheck size={17} aria-hidden="true" /> <AdminText text={"Publish with blockchain verification"} /></Link>
     </>} />
     <div className="admin-header-actions mb-3" role="group" aria-label={config.title + " views"}>
@@ -233,14 +258,14 @@ export function AdminDocumentArchive({ config }: { config: ArchiveConfig }) {
               <span className="admin-status" data-status={report.status}><AdminText text={proofLabels[report.status]} /></span>
               {report._id === latestVerified && <span className="admin-status" data-status="confirmed"><AdminText text={"Latest published proof"} /></span>}
             </div></td>
-            <td role="cell" data-label="Actions"><AdminRowActions name={report.title}>
+            <td role="cell" data-label="Actions" className="admin-table-actions"><AdminRowActions name={report.title}>
               <PdfLink href={report.fileUrl} title={report.title} />
               <Dropdown.Item asChild><Link to={section + "&version=" + encodeURIComponent(report._id)}><AdminText text={"View proof"} /></Link></Dropdown.Item>
             </AdminRowActions></td>
           </tr>)}</tbody>
         </table></AdminTableScroll> : <AdminTableScroll label="Public archive records"><table role="table" className="admin-scroll-table admin-data-table admin-archive-table w-full">
           <thead role="rowgroup"><tr role="row">{archiveList.header(groupColumn.label)}{archiveList.header("Title")}<th scope="col"><AdminText text={"Status"} /></th>
-            {(downloads || auditor) && archiveList.header(downloads ? "File size" : "Publication date")}
+            {(downloads || auditor) && archiveList.header(downloads ? "File size" : "Publication date", downloads ? "admin-table-number" : undefined)}
             <th scope="col" className="admin-table-actions"><AdminText text={"Actions"} /></th></tr></thead>
           <tbody role="rowgroup">{archiveList.rows.map((report, rowIndex) => <tr role="row" key={report._id} data-latest={report._id === latestPublic}>
             <td role="cell" data-label={groupColumn.label}><AdminRowLabel number={archiveList.start + rowIndex + 1}><strong>{groupColumn.read(report) || <AdminText text="Unspecified" />}</strong></AdminRowLabel></td>
@@ -249,10 +274,16 @@ export function AdminDocumentArchive({ config }: { config: ArchiveConfig }) {
             <td role="cell" data-label="Status"><span className="admin-status" data-status="confirmed">
               {report._id === latestPublic ? (downloads ? "Latest archive upload" : "Latest public archive report") : "Public archive"}
             </span></td>
-            {(downloads || auditor) && <td role="cell">{(downloads ? report.fileSize || report.size : report.published) || <AdminText text="Unavailable" />}</td>}
-            <td role="cell" data-label="Actions">
+            {(downloads || auditor) && <td role="cell" className={downloads ? "admin-table-number" : undefined}>{(downloads ? report.fileSize || report.size : report.published) || <AdminText text="Unavailable" />}</td>}
+            <td role="cell" data-label="Actions" className="admin-table-actions">
               <AdminRowActions name={report.title}>
                 <PdfLink href={report.fileUrl || report.pdf} title={report.title} />
+                <Dropdown.Item onSelect={() => window.requestAnimationFrame(() => setEditor({ mode: "details", report }))}>
+                  <AdminText text={"Edit details"} /> <Edit size={15} aria-hidden="true" />
+                </Dropdown.Item>
+                <Dropdown.Item onSelect={() => window.requestAnimationFrame(() => setEditor({ mode: "replace", report }))}>
+                  <AdminText text={"Replace file"} /> <FileUp size={15} aria-hidden="true" />
+                </Dropdown.Item>
                 {(report.description || (!downloads && (report.fileSize || report.size))) && <Dropdown.Item
                   onSelect={() => window.requestAnimationFrame(() => setDetails(report))}><AdminText text={"View details"} /></Dropdown.Item>}
                 <Dropdown.Item onSelect={() => window.requestAnimationFrame(() => remove(report))}>
@@ -273,8 +304,8 @@ export function AdminDocumentArchive({ config }: { config: ArchiveConfig }) {
         {(details.fileSize || details.size) && <p><AdminText text={"File size"} /> {details.fileSize || details.size}</p>}
       </div>
     </AdminDialog>}
-    {uploadOpen && <ArchiveUpload config={config} onClose={() => setUploadOpen(false)} onUploaded={() => {
-      setUploadOpen(false);
+    {editor && <ArchiveEditor config={config} editor={editor} onClose={() => setEditor(undefined)} onSaved={() => {
+      setEditor(undefined);
       setView("archive");
       setArchiveAttempt(value => value + 1);
     }} />}

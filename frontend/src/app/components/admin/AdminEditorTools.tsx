@@ -6,6 +6,17 @@ import {
   ShieldCheck, Smartphone, Sprout, Tractor, Users, Wallet,
 } from "lucide-react";
 
+export function AdminPublicationButtons({ form, editing, busy }: { form: string; editing: boolean; busy: boolean }) {
+  return <>
+    <button type="submit" form={form} className="admin-button admin-button-primary" disabled={busy}>
+      <AdminText text={busy ? "Saving…" : editing ? "Save changes" : "Save draft"} />
+    </button>
+    {!editing && <button type="submit" form={form} value="publish" className="admin-button admin-button-outline" disabled={busy}>
+      <AdminText text={"Publish"} />
+    </button>}
+  </>;
+}
+
 const icons = {
   Banknote, Bell, Briefcase, Building2, Car, Coins, CreditCard, FileText, GraduationCap,
   HandCoins, HeartHandshake, House, Landmark, LockKeyhole, Mail, MapPin, Percent, PiggyBank,

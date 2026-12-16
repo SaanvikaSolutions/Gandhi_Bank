@@ -96,6 +96,7 @@ export function AdminHistory() {
       } else {
         await createHistory(formData);
       }
+      toast.success(translateLabel(isEditing ? "Milestone updated." : "Milestone added."));
       setShowModal(false);
       setFormData({ year: "", event: "" });
       fetchMilestones();

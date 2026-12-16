@@ -129,7 +129,7 @@ exports.createServicePage = async (req, res) => {
       faqs: parsedFaqs,
       cta: parsedCta,
       seo: parsedSeo,
-      isActive: isActive !== undefined ? isActive === "true" || isActive === true : true,
+      isActive: isActive === "true" || isActive === true,
     });
 
     await recordAdminActivity(req, "Service Management", `Created ${servicePage.title}`, "/admin/service-pages");

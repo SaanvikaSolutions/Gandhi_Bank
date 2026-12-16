@@ -10,6 +10,7 @@ const upload = require("../middleware/documentUpload");
 const {
   createDownload,
   getDownloads,
+  updateDownload,
   deleteDownload,
 } = require("../controllers/downloadController");
 
@@ -28,6 +29,8 @@ router.get(
   "/",
   getDownloads
 );
+
+router.put("/:id", auth, adminAuth, upload.single("file"), updateDownload);
 
 router.delete(
   "/:id",

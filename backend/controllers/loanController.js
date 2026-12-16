@@ -143,7 +143,7 @@ exports.createLoan = async (req, res) => {
       faqs: parsedFaqs,
       cta: parsedCta,
       seo: parsedSeo,
-      isActive: isActive !== undefined ? isActive === "true" || isActive === true : true,
+      isActive: isActive === "true" || isActive === true,
     });
 
     await recordAdminActivity(req, "Loan Management", `Created ${loan.title}`, "/admin/loans");

@@ -4,6 +4,7 @@ const upload = require("../middleware/documentUpload");
 const {
   createReport,
   getReports,
+  updateReport,
   deleteReport,
 } = require("../controllers/auditorsReportController");
 
@@ -15,6 +16,7 @@ router.get("/", getReports);
 
 // Admin-only routes to add and delete reports
 router.post("/", auth, adminAuth, upload.single("file"), createReport);
+router.put("/:id", auth, adminAuth, upload.single("file"), updateReport);
 router.delete("/:id", auth, adminAuth, deleteReport);
 
 module.exports = router;

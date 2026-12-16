@@ -12,6 +12,9 @@ export const createAnnualReport = (data: FormData) =>
     },
   });
 
+export const updateAnnualReport = (id: string, data: FormData) =>
+  API.put(`/annual-reports/${id}`, data, { headers: { "Content-Type": "multipart/form-data" } });
+
 // Delete an annual report by ID (Requires Admin Auth)
 export const deleteAnnualReport = (id: string) =>
   API.delete(`/annual-reports/${id}`);

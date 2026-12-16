@@ -184,7 +184,7 @@ export function AdminCategoryManager({ kind, pagesPath, api }: {
       {list.toolbar}
       {list.rows.length ? <AdminTableScroll label="Category records"><table role="table" className="admin-scroll-table admin-data-table admin-categories-table w-full">
         <thead role="rowgroup"><tr role="row">
-          {list.header("Name", undefined, "Category")}{list.header(columns[4].label)}{list.header("Display order")}{list.header("Status")}<th scope="col" className="admin-table-actions"><AdminText text={"Actions"} /></th>
+          {list.header("Name", undefined, "Category")}{list.header(columns[4].label)}{list.header("Display order", "admin-table-center")}{list.header("Status")}<th scope="col" className="admin-table-actions"><AdminText text={"Actions"} /></th>
         </tr></thead>
         <tbody role="rowgroup">{list.rows.map((category, rowIndex) => {
           const pages = pagesFor(category._id);
@@ -196,9 +196,9 @@ export function AdminCategoryManager({ kind, pagesPath, api }: {
             <td role="cell" data-label={columns[4].label}>{pages ? <Link className="admin-category-count" to={pagesPath + "?" + new URLSearchParams({ category: category._id })}>
               <Link2 size={15} aria-hidden="true" /> {pages.length} {kind}{pages.length !== 1 && "s"}
             </Link> : "Unavailable"}</td>
-            <td role="cell" data-label="Display order">{category.order ?? 0}</td>
+            <td role="cell" data-label="Display order" className="admin-table-center">{category.order ?? 0}</td>
             <td role="cell" data-label="Status"><span className="admin-status" data-status={category.isActive ? "live" : "draft"}><AdminText text={category.isActive ? "Active" : "Inactive"} /></span></td>
-            <td role="cell" data-label="Actions">
+            <td role="cell" data-label="Actions" className="admin-table-actions">
               <Dropdown.Root modal={false}>
                 <Dropdown.Trigger type="button" className="admin-icon-button admin-record-icon" aria-label={"More actions for " + category.name}>
                   <MoreHorizontal size={18} aria-hidden="true" />

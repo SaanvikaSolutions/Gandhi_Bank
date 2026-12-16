@@ -186,6 +186,7 @@ export function AdminMedia() {
       } else {
         await createMedia(uploadData);
       }
+      toast.success(translateLabel(isEditing ? "Media item updated." : "Media item added."));
 
       setShowModal(false);
       setFormData({ title: "", description: "", videoUrl: "" });

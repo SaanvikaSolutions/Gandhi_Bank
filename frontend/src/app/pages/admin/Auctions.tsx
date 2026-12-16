@@ -253,7 +253,7 @@ export function AdminAuctions() {
                 {list.header("Property")}
                 {list.header("Location")}
                 {list.header("Auction date")}
-                {list.header("Reserve price", "admin-auction-price")}
+                {list.header("Reserve price", "admin-table-number")}
                 {list.header("Status")}
                 <th scope="col" className="admin-table-actions"><AdminText text={"Actions"} /></th>
               </tr></thead>
@@ -265,9 +265,9 @@ export function AdminAuctions() {
                   <td><time className="admin-auction-date" dateTime={auction.auctionDate}>
                     <CalendarDays size={16} aria-hidden="true" /> {formatDate(auction.auctionDate)}
                   </time></td>
-                  <td className="admin-auction-price"><strong>{auction.reservePrice !== "" && Number.isFinite(Number(auction.reservePrice)) ? money.format(Number(auction.reservePrice)) : "Unavailable"}</strong></td>
+                  <td className="admin-table-number"><strong>{auction.reservePrice !== "" && Number.isFinite(Number(auction.reservePrice)) ? money.format(Number(auction.reservePrice)) : "Unavailable"}</strong></td>
                   <td><span className="admin-status" data-status={auction.status.toLowerCase()}>{t(auction.status)}</span></td>
-                  <td>
+                  <td className="admin-table-actions">
                       <Dropdown.Root modal={false}>
                         <Dropdown.Trigger type="button" className="admin-icon-button admin-record-icon" aria-label={"More actions for " + auction.property}>
                           <MoreHorizontal size={18} aria-hidden="true" />

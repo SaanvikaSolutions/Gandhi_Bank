@@ -4,6 +4,7 @@ import { useEffect, useState, type FormEvent } from "react";
 import { Link } from "react-router-dom";
 import { toast } from "sonner";
 import { AdminDialog, AdminLoading, AdminPageHeader, AdminFieldLabel } from "../../components/admin/AdminPrimitives";
+import { AdminUnsavedNavigation } from "../../components/admin/AdminUnsavedNavigation";
 import {
   getContactSettings, getPublicContactDetails, updateContactSettings, type ContactSettings as ContactData,
 } from "../../../services/contactSettingsService";
@@ -275,5 +276,7 @@ export function ContactSettings() {
         </div>
       </div>
     </AdminDialog>}
+    <AdminUnsavedNavigation dirty={dirty} title="Discard contact settings changes?"
+      description="Your edits to contact settings will be lost if you leave this page." />
   </div>;
 }

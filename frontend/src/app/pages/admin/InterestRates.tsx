@@ -4,7 +4,8 @@ import { useAdminFilterValue } from "../../components/admin/AdminFilterState";
 import { AdminRowLabel, useAdminPagination } from "../../components/admin/AdminRecords";
 import { AdminDialog, AdminEmptyState, AdminLoading, AdminRowActions, AdminTableScroll, AdminFieldLabel } from "../../components/admin/AdminPrimitives";
 import { useEffect, useState } from "react";
-import { Link, useBlocker, useNavigate } from "react-router-dom";
+import { Link, useNavigate } from "react-router-dom";
+import { AdminUnsavedNavigation } from "../../components/admin/AdminUnsavedNavigation";
 import { toast } from "sonner";
 import {
   Save,
@@ -152,19 +153,6 @@ export function AdminInterestRates() {
   const [terms, setTerms] = useState<string[]>([]);
   const draft: RateFields = { savingsRate, savingsDescription, lastUpdated, depositRates, loanRates, terms };
   const dirty = savedRates !== null && JSON.stringify(draft) !== JSON.stringify(savedRates);
-  const departure = useBlocker(({ currentLocation, nextLocation }) =>
-    dirty && currentLocation.pathname !== nextLocation.pathname);
-
-  useEffect(() => {
-    if (!dirty) return;
-    const warn = (event: BeforeUnloadEvent) => {
-      event.preventDefault();
-      event.returnValue = "";
-    };
-    window.addEventListener("beforeunload", warn);
-    return () => window.removeEventListener("beforeunload", warn);
-  }, [dirty]);
-
   useEffect(() => {
     if (!invalidSlab) return;
     document.getElementById("admin-incomplete-rate-slab")?.querySelector<HTMLInputElement>('input[aria-invalid="true"]')?.focus();
@@ -564,7 +552,7 @@ export function AdminInterestRates() {
                             className="w-4 h-4 text-blue-600 border-slate-300 rounded focus:ring-blue-500 cursor-pointer"
                           />
                         </td>
-                        <td role="cell" data-label="Actions" className="px-4 py-3 text-center">
+                        <td role="cell" data-label="Actions" className="admin-table-actions px-4 py-3">
                           <AdminRowActions name={row.period || "Deposit slab " + (idx + 1)}>
                             <Dropdown.Item disabled={idx === 0} onSelect={() => moveDepositSlab(idx, "up")}>
                               <AdminText text={"Move up"} /> <ChevronUp size={15} aria-hidden="true" />
@@ -651,7 +639,7 @@ export function AdminInterestRates() {
                             className="admin-control"
                           />
                         </td>
-                        <td role="cell" data-label="Actions" className="px-4 py-3 text-center">
+                        <td role="cell" data-label="Actions" className="admin-table-actions px-4 py-3">
                           <AdminRowActions name={row.type || "Loan slab " + (idx + 1)}>
                             <Dropdown.Item disabled={idx === 0} onSelect={() => moveLoanSlab(idx, "up")}>
                               <AdminText text={"Move up"} /> <ChevronUp size={15} aria-hidden="true" />
@@ -769,16 +757,6 @@ export function AdminInterestRates() {
           </button>
         </div></footer>
       </AdminDialog>}
-      {departure.state === "blocked" && <AdminDialog title="Discard interest rate changes?" onClose={departure.reset} closeButton={false}>
-        <div className="grid gap-4 p-5">
-          <h2 className="text-lg font-bold">{t("Discard interest rate changes?")}</h2>
-          <p className="text-sm text-[var(--admin-muted)]">{t("Your edits to interest rates will be lost if you leave this page.")}</p>
-          <div className="admin-header-actions">
-            <button type="button" className="admin-button admin-button-outline" onClick={departure.reset}>{t("Keep editing")}</button>
-            <button type="button" className="admin-button admin-button-danger" onClick={departure.proceed}>{t("Leave page")}</button>
-          </div>
-        </div>
-      </AdminDialog>}
       {showDiscard && <AdminDialog title={translateLabel("Discard interest rate changes?")} onClose={() => setShowDiscard(false)}>
         <div className="grid gap-4 p-5 pr-14">
           <h2 className="text-lg font-bold"><AdminText text={"Discard interest rate changes?"} /></h2>
@@ -790,6 +768,8 @@ export function AdminInterestRates() {
           </div>
         </div>
       </AdminDialog>}
+      <AdminUnsavedNavigation dirty={dirty} title="Discard interest rate changes?"
+        description="Your edits to interest rates will be lost if you leave this page." />
     </div>
   );
 }

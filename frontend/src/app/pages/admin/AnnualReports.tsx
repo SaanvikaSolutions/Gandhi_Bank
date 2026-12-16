@@ -1,5 +1,5 @@
 import { AdminDocumentArchive, type ArchiveConfig } from "../../components/admin/AdminDocumentArchive";
-import { getAnnualReports, createAnnualReport, deleteAnnualReport } from "../../../services/annualReportService";
+import { getAnnualReports, createAnnualReport, updateAnnualReport, deleteAnnualReport } from "../../../services/annualReportService";
 
 const config: ArchiveConfig = {
   title: "Annual Reports",
@@ -7,6 +7,7 @@ const config: ArchiveConfig = {
   publicPath: "/investor-info/annual-reports",
   load: getAnnualReports,
   upload: createAnnualReport,
+  update: updateAnnualReport,
   remove: deleteAnnualReport,
 };
 

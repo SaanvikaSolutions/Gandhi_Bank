@@ -105,7 +105,7 @@ exports.createHeroBanner = async (req, res) => {
       displayOrder: displayOrder !== undefined ? Number(displayOrder) : 0,
       autoSlideEnabled: autoSlideEnabled !== undefined ? autoSlideEnabled === "true" || autoSlideEnabled === true : true,
       autoSlideDuration: autoSlideDuration !== undefined ? Number(autoSlideDuration) : 6000,
-      isActive: isActive !== undefined ? isActive === "true" || isActive === true : true,
+      isActive: isActive === "true" || isActive === true,
     });
 
     await recordAdminActivity(req, "Hero Banners", `Created ${banner.title}`, "/admin/hero-banners");

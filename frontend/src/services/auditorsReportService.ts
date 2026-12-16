@@ -12,6 +12,9 @@ export const createAuditorsReport = (data: FormData) =>
     },
   });
 
+export const updateAuditorsReport = (id: string, data: FormData) =>
+  API.put(`/auditors-reports/${id}`, data, { headers: { "Content-Type": "multipart/form-data" } });
+
 // Delete an auditor report by ID (Requires Admin Auth)
 export const deleteAuditorsReport = (id: string) =>
   API.delete(`/auditors-reports/${id}`);

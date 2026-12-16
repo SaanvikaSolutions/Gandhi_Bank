@@ -5,7 +5,7 @@ import { AdminFilterChips, AdminRowLabel, useAdminRecords } from "../../componen
 import * as Dropdown from "@radix-ui/react-dropdown-menu";
 import { Link } from "react-router-dom";
 import { AdminDialog, AdminEmptyState, AdminLoading, AdminPageHeader, useAdminConfirm, AdminTableScroll, AdminFieldLabel } from "../../components/admin/AdminPrimitives";
-import { AdminSearchPreview, previewProductDescription } from "../../components/admin/AdminEditorTools";
+import { AdminPublicationButtons, AdminSearchPreview, previewProductDescription } from "../../components/admin/AdminEditorTools";
 import { GripVertical } from "lucide-react";
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { getCategories } from "../../../services/serviceCategoryService";
@@ -23,7 +23,6 @@ import {
   X,
   FileText,
   Image as ImageIcon,
-  Check,
   ArrowUp,
   ArrowDown,
   Info,
@@ -118,7 +117,7 @@ export function Services() {
     heroHeading: "",
     heroDescription: "",
     description: "",
-    isActive: true,
+    isActive: false,
     
     // Lists
     features: [] as string[],
@@ -280,6 +279,7 @@ export function Services() {
 
   const handleSave = async (e: React.FormEvent) => {
     e.preventDefault();
+    const publish = isEditing ? formData.isActive : (e.nativeEvent as SubmitEvent).submitter?.getAttribute("value") === "publish";
     if (submitting) return;
     if (!formData.categoryId) {
       setActiveTab("general");
@@ -303,7 +303,7 @@ export function Services() {
       payload.append("categoryId", formData.categoryId);
       payload.append("title", formData.title);
       payload.append("description", formData.description);
-      payload.append("isActive", String(formData.isActive));
+      payload.append("isActive", String(publish));
 
       payload.append(
         "hero",
@@ -347,7 +347,7 @@ export function Services() {
         toast.success("Service page updated successfully");
       } else {
         await createServicePage(payload);
-        toast.success("Service page created successfully");
+        toast.success(translateLabel(publish ? "Published on the website." : "Draft saved."));
       }
 
       setShowModal(false);
@@ -406,7 +406,7 @@ export function Services() {
               heroHeading: "",
               heroDescription: "",
               description: "",
-              isActive: true,
+              isActive: false,
               features: [],
               requirements: [],
               faqs: [],
@@ -466,7 +466,7 @@ export function Services() {
                   <td role="cell" className="admin-product-name"><AdminRowLabel number={serviceList.start + index + 1}><strong>{page.title}</strong></AdminRowLabel></td>
                   <td role="cell">{category?.name || "Uncategorized"}</td>
                   <td role="cell">{status}{hiddenByCategory && <small className="admin-table-secondary"><AdminText text={"Category inactive"} /></small>}</td>
-                  <td role="cell">
+                  <td role="cell" className="admin-table-actions">
                     <div className="admin-header-actions">
                       <Dropdown.Root modal={false}>
                         <Dropdown.Trigger className="admin-icon-button admin-record-icon" aria-label={"More actions for " + page.title}><MoreHorizontal size={18} aria-hidden="true" /></Dropdown.Trigger>
@@ -670,7 +670,7 @@ export function Services() {
                     </div>
                   </div>
 
-                  <div className="bg-slate-50 p-4 border rounded-xl flex items-center justify-between">
+                  {isEditing && <div className="bg-slate-50 p-4 border rounded-xl flex items-center justify-between">
                     <div>
                       <div className="text-sm font-semibold text-slate-800"><AdminText text={"Status"} /></div>
                       <div className="text-xs text-slate-500 mt-0.5"><AdminText text={"Toggle to Draft or Publish this service page dynamically"} /></div>
@@ -684,7 +684,7 @@ export function Services() {
                       />
                       <div className="w-11 h-6 bg-slate-200 peer-focus:outline-none rounded-full peer peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:border-slate-300 after:border after:rounded-full after:h-5 after:w-5 after:transition-all peer-checked:bg-[var(--admin-navy)]"></div>
                     </label>
-                  </div>
+                  </div>}
                 </div>
               )}
 
@@ -1047,24 +1047,7 @@ export function Services() {
                 >
                   <AdminText text={"Cancel"} />
                 </button>}
-                <button
-                  type="submit"
-                  form="service-page-form"
-                  className="admin-button admin-button-primary"
-                  disabled={submitting}
-                >
-                  {submitting ? (
-                    <>
-                      <div className="animate-spin rounded-full h-4 w-4 border-b-2 border-white"></div>
-                      <span><AdminText text={"Saving Layout..."} /></span>
-                    </>
-                  ) : (
-                    <>
-                      <Check size={16} />
-                      <AdminText text={isEditing ? "Save changes" : "Create Service"} />
-                    </>
-                  )}
-                </button>
+                <AdminPublicationButtons form="service-page-form" editing={isEditing} busy={submitting} />
               </div>
             </div>
           </div>

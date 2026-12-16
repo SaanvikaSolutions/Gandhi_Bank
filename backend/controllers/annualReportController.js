@@ -1,5 +1,6 @@
 const AnnualReport = require("../models/AnnualReport");
 const cloudinary = require("../config/cloudinary");
+const updateArchiveDocument = require("../utils/updateArchiveDocument");
 
 // Helper to upload a buffer stream to Cloudinary
 const uploadToCloudinary = (fileBuffer, originalName) => {
@@ -33,6 +34,8 @@ const uploadToCloudinary = (fileBuffer, originalName) => {
     uploadStream.end(fileBuffer);
   });
 };
+
+exports.updateReport = updateArchiveDocument(AnnualReport, ["year", "title", "description"], uploadToCloudinary);
 
 exports.createReport = async (req, res) => {
   try {

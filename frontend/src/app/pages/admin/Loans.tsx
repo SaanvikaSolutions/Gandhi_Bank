@@ -4,7 +4,7 @@ import { useAdminFilterParams, useAdminFilterValue } from "../../components/admi
 import { AdminFilterChips, AdminRowLabel, useAdminRecords } from "../../components/admin/AdminRecords";
 import * as Dropdown from "@radix-ui/react-dropdown-menu";
 import { AdminDialog, AdminEmptyState, AdminLoading, useAdminConfirm, AdminTableScroll, AdminFieldLabel } from "../../components/admin/AdminPrimitives";
-import { AdminSearchPreview, previewProductDescription } from "../../components/admin/AdminEditorTools";
+import { AdminPublicationButtons, AdminSearchPreview, previewProductDescription } from "../../components/admin/AdminEditorTools";
 import { GripVertical } from "lucide-react";
 import { Link } from "react-router-dom";
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
@@ -23,7 +23,6 @@ import {
   X,
   FileText,
   Image as ImageIcon,
-  Check,
   ArrowUp,
   ArrowDown,
   Info,
@@ -127,7 +126,7 @@ export function Loans() {
     interestRate: "",
     repaymentPeriod: "",
     description: "",
-    isActive: true,
+    isActive: false,
     
     // Lists
     eligibility: [] as string[],
@@ -299,6 +298,7 @@ export function Loans() {
 
   const handleSave = async (e: React.FormEvent) => {
     e.preventDefault();
+    const publish = isEditing ? formData.isActive : (e.nativeEvent as SubmitEvent).submitter?.getAttribute("value") === "publish";
     if (submitting) return;
     if (!formData.categoryId) {
       setActiveTab("general");
@@ -327,7 +327,7 @@ export function Loans() {
       payload.append("categoryId", formData.categoryId);
       payload.append("title", formData.title);
       payload.append("description", formData.description);
-      payload.append("isActive", String(formData.isActive));
+      payload.append("isActive", String(publish));
 
       // Pack Sub-Objects
       payload.append(
@@ -383,7 +383,7 @@ export function Loans() {
         toast.success("Loan page updated successfully");
       } else {
         await createLoan(payload);
-        toast.success("Loan page created successfully");
+        toast.success(translateLabel(publish ? "Published on the website." : "Draft saved."));
       }
 
       setShowModal(false);
@@ -451,7 +451,7 @@ export function Loans() {
               interestRate: "",
               repaymentPeriod: "",
               description: "",
-              isActive: true,
+              isActive: false,
               eligibility: [],
               documents: [],
               features: [],
@@ -519,7 +519,7 @@ export function Loans() {
                   <td role="cell">{rate}</td>
                   <td role="cell">{tenure}</td>
                   <td role="cell">{status}{loan.isActive && category?.isActive === false && <small className="admin-table-secondary"><AdminText text={"Category inactive"} /></small>}</td>
-                  <td role="cell">
+                  <td role="cell" className="admin-table-actions">
                     <div className="flex items-center gap-2">
                       <Dropdown.Root modal={false}>
                         <Dropdown.Trigger className="admin-icon-button admin-record-icon" aria-label={"More actions for " + loan.title}><MoreHorizontal size={18} aria-hidden="true" /></Dropdown.Trigger>
@@ -711,7 +711,7 @@ export function Loans() {
                     </div>
                   </div>
 
-                  <div className="bg-slate-50 p-4 border rounded-xl flex items-center justify-between">
+                  {isEditing && <div className="bg-slate-50 p-4 border rounded-xl flex items-center justify-between">
                     <div>
                       <div className="text-sm font-semibold text-slate-800"><AdminText text={"Status"} /></div>
                       <div className="text-xs text-slate-500 mt-0.5"><AdminText text={"Toggle to Draft or Publish this loan page layout instantly"} /></div>
@@ -725,7 +725,7 @@ export function Loans() {
                       />
                       <div className="w-11 h-6 bg-slate-200 peer-focus:outline-none rounded-full peer peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:border-slate-300 after:border after:rounded-full after:h-5 after:w-5 after:transition-all peer-checked:bg-[var(--admin-navy)]"></div>
                     </label>
-                  </div>
+                  </div>}
                 </div>
               )}
 
@@ -1154,24 +1154,7 @@ export function Loans() {
                 >
                   <AdminText text={"Cancel"} />
                 </button>}
-                <button
-                  type="submit"
-                  form="loan-page-form"
-                  className="admin-button admin-button-primary"
-                  disabled={submitting}
-                >
-                  {submitting ? (
-                    <>
-                      <div className="animate-spin rounded-full h-4 w-4 border-b-2 border-white"></div>
-                      <span><AdminText text={"Saving Layout..."} /></span>
-                    </>
-                  ) : (
-                    <>
-                      <Check size={16} />
-                      <AdminText text={isEditing ? "Save changes" : "Create Loan"} />
-                    </>
-                  )}
-                </button>
+                <AdminPublicationButtons form="loan-page-form" editing={isEditing} busy={submitting} />
               </div>
             </div>
           </div>

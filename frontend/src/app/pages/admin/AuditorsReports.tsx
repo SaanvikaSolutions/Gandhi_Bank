@@ -1,5 +1,5 @@
 import { AdminDocumentArchive, type ArchiveConfig } from "../../components/admin/AdminDocumentArchive";
-import { getAuditorsReports, createAuditorsReport, deleteAuditorsReport } from "../../../services/auditorsReportService";
+import { getAuditorsReports, createAuditorsReport, updateAuditorsReport, deleteAuditorsReport } from "../../../services/auditorsReportService";
 
 const config: ArchiveConfig = {
   title: "Auditor’s Reports",
@@ -7,6 +7,7 @@ const config: ArchiveConfig = {
   publicPath: "/auditors-report",
   load: getAuditorsReports,
   upload: createAuditorsReport,
+  update: updateAuditorsReport,
   remove: deleteAuditorsReport,
 };
 
