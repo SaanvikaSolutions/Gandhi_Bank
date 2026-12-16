@@ -14,6 +14,7 @@ const fallbackPhone = "0866-2433379";
 export default function QuickActions({ hidden }: { hidden?: boolean }) {
   const [phone, setPhone] = useState(fallbackPhone);
   const [open, setOpen] = useState(false);
+  const [isFooterVisible, setIsFooterVisible] = useState(false);
   const panelRef = useRef<HTMLElement>(null);
   const location = useLocation();
 
@@ -29,6 +30,33 @@ export default function QuickActions({ hidden }: { hidden?: boolean }) {
   useEffect(() => {
     setOpen(false);
   }, [location.pathname]);
+
+  useEffect(() => {
+    const updateFooterOverlap = () => {
+      const footer = document.querySelector("footer");
+      if (!footer) return;
+
+      const footerBounds = footer.getBoundingClientRect();
+      const bottomInset = window.innerWidth >= 768 ? 24 : 16;
+      const panelHeight = open
+        ? Math.min(window.innerHeight * 0.6, 300) + 48
+        : 64;
+      const panelTop = window.innerHeight - bottomInset - panelHeight;
+      const overlapsFooter =
+        footerBounds.top < window.innerHeight - bottomInset &&
+        footerBounds.bottom > panelTop;
+
+      setIsFooterVisible(overlapsFooter);
+    };
+
+    updateFooterOverlap();
+    window.addEventListener("scroll", updateFooterOverlap, { passive: true });
+    window.addEventListener("resize", updateFooterOverlap);
+    return () => {
+      window.removeEventListener("scroll", updateFooterOverlap);
+      window.removeEventListener("resize", updateFooterOverlap);
+    };
+  }, [open]);
 
   // While open: a tap outside the panel or the Escape key closes it
   useEffect(() => {
@@ -59,13 +87,13 @@ export default function QuickActions({ hidden }: { hidden?: boolean }) {
   const itemClass =
     "group flex items-center gap-3 w-full pl-3.5 pr-5 py-2.5 md:py-3 outline-none transition-colors hover:bg-white/[0.07] focus-visible:bg-white/[0.07]";
 
-  if (hidden) return null;
+  if (hidden || isFooterVisible) return null;
 
   return (
     <aside
       ref={panelRef}
       aria-label="Quick actions"
-      className="fixed right-3.5 md:right-5 top-[42%] z-40 flex flex-col items-stretch rounded-md overflow-hidden border border-[#C9A24B]/60 bg-[#0A2342] shadow-[0_20px_50px_-18px_rgba(6,23,45,0.8)] print:hidden"
+      className="fixed right-[78px] md:right-[92px] bottom-4 md:bottom-6 z-40 flex flex-col-reverse items-stretch w-[min(17rem,calc(100vw-5.625rem))] md:w-[min(17rem,calc(100vw-7rem))] rounded-md overflow-hidden border border-[#C9A24B]/60 bg-[#0A2342] shadow-[0_20px_50px_-18px_rgba(6,23,45,0.8)] print:hidden"
     >
       {/* The tab: a horizontal pill, always visible, opens and closes the list */}
       <button
@@ -74,17 +102,17 @@ export default function QuickActions({ hidden }: { hidden?: boolean }) {
         aria-expanded={open}
         aria-controls="quick-actions-panel"
         aria-label={open ? "Close quick actions" : "Open quick actions"}
-        className="group flex items-center justify-between gap-3 px-3.5 py-2.5 cursor-pointer transition-colors hover:bg-[#C9A24B]"
+        className="group flex items-center justify-between gap-2 md:gap-3 px-2.5 md:px-3.5 py-2.5 cursor-pointer bg-[#C9A24B] transition-colors hover:bg-[#B08D3C] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-[#0A2342]"
       >
-        <span className="flex items-center gap-2.5">
-          <Headset strokeWidth={1.6} className="w-4 h-4 text-[#E2C582] transition-colors group-hover:text-[#0A2342]" />
-          <span className="text-[10px] md:text-[11px] font-semibold uppercase tracking-[0.2em] text-white whitespace-nowrap transition-colors group-hover:text-[#0A2342]">
+        <span className="flex items-center gap-2 md:gap-2.5">
+          <Headset strokeWidth={1.6} className="w-4 h-4 text-[#0A2342]" />
+          <span className="text-[10px] md:text-[11px] font-semibold uppercase tracking-[0.2em] text-[#0A2342] whitespace-nowrap">
             Quick Help
           </span>
         </span>
         <ChevronDown
           strokeWidth={2}
-          className={`w-3.5 h-3.5 text-[#E2C582] transition-all duration-300 group-hover:text-[#0A2342] ${open ? "rotate-180" : ""}`}
+          className={`w-3.5 h-3.5 text-[#0A2342] transition-transform duration-300 ${open ? "rotate-180" : ""}`}
         />
       </button>
 
@@ -98,7 +126,7 @@ export default function QuickActions({ hidden }: { hidden?: boolean }) {
             animate={{ height: "auto", opacity: 1 }}
             exit={{ height: 0, opacity: 0 }}
             transition={{ type: "spring", stiffness: 300, damping: 32 }}
-            className="overflow-hidden"
+            className="max-h-[60vh] overflow-y-auto"
           >
             <div className="flex flex-col divide-y divide-white/10 border-t border-[#C9A24B]/40">
               {actions.map((action, index) => {

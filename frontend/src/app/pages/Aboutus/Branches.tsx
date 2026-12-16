@@ -1,6 +1,7 @@
 import { useState, useEffect } from 'react';
 import { motion } from 'motion/react';
-import { MapPin, Phone, Clock, File, Mail, Loader2, Search, X, Navigation } from 'lucide-react';
+import { MapPin, Phone, Clock, File, Mail, Loader2, Search, X, Navigation, AlertCircle } from 'lucide-react';
+import { Link } from 'react-router-dom';
 import headerBanner from "../../../assets/headerbanner.jpg";
 import { PageHero, SectionHeading, serif } from '../../components/common/PageHero';
 import { getBranches } from '../../../services/branchService'; // Import the service
@@ -26,6 +27,7 @@ const mapQuery = (branch: Branch) =>
 export function Branches() {
   const [branches, setBranches] = useState<Branch[]>([]);
   const [loading, setLoading] = useState(true);
+  const [loadError, setLoadError] = useState(false);
   const [search, setSearch] = useState('');
 
   // Match the search text against every field shown on the card
@@ -42,9 +44,23 @@ export function Branches() {
     const fetchBranches = async () => {
       try {
         const response = await getBranches();
-        setBranches(response.data);
+        const payload = response.data;
+        const branchList = Array.isArray(payload)
+          ? payload
+          : Array.isArray(payload?.data)
+            ? payload.data
+            : null;
+
+        if (!branchList) {
+          throw new Error("Branch response did not contain a list");
+        }
+
+        setBranches(branchList);
+        setLoadError(false);
       } catch (error) {
         console.error("Error fetching branches:", error);
+        setBranches([]);
+        setLoadError(true);
       } finally {
         setLoading(false);
       }
@@ -121,6 +137,17 @@ export function Branches() {
             <div className="flex flex-col items-center justify-center py-20">
               <Loader2 className="w-10 h-10 animate-spin text-[#C9A24B]" />
               <p className="mt-4 text-slate-500">Locating branches...</p>
+            </div>
+          ) : loadError ? (
+            <div role="alert" className="flex flex-col items-center gap-3 border border-[#0A2342]/10 bg-white px-5 py-12 text-center">
+              <AlertCircle className="h-9 w-9 text-[#A07C2C]" />
+              <h3 className={`${serif} text-xl font-medium text-[#0A2342]`}>Branch details are temporarily unavailable</h3>
+              <p className="max-w-lg text-sm leading-relaxed text-slate-600">
+                Please try again later, or contact the bank for branch information.
+              </p>
+              <Link to="/contact" className="mt-1 inline-flex min-h-11 items-center justify-center border border-[#C9A24B] bg-[#0A2342] px-5 text-sm font-semibold text-white transition-colors hover:bg-[#C9A24B] hover:text-[#0A2342]">
+                Contact the bank
+              </Link>
             </div>
           ) : branches.length > 0 && filteredBranches.length === 0 ? (
             <div className="text-center py-16 md:py-20 bg-white rounded-sm border border-[#0A2342]/10">

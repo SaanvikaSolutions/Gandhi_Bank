@@ -3,6 +3,7 @@ import { ChevronDown, ChevronUp } from "lucide-react";
 
 export default function ScrollButton({ isMenuOpen = false }) {
   const [showTop, setShowTop] = useState(false);
+  const [isFooterVisible, setIsFooterVisible] = useState(false);
 
   useEffect(() => {
     const handleScroll = () => {
@@ -14,6 +15,17 @@ export default function ScrollButton({ isMenuOpen = false }) {
     return () => {
       window.removeEventListener("scroll", handleScroll);
     };
+  }, []);
+
+  useEffect(() => {
+    const footer = document.querySelector("footer");
+    if (!footer) return;
+
+    const observer = new IntersectionObserver(([entry]) => {
+      setIsFooterVisible(entry.isIntersecting);
+    });
+    observer.observe(footer);
+    return () => observer.disconnect();
   }, []);
 
   const handleClick = () => {
@@ -29,7 +41,7 @@ export default function ScrollButton({ isMenuOpen = false }) {
       });
     }
   };
-  if (isMenuOpen) return null;
+  if (isMenuOpen || isFooterVisible) return null;
 
   return (
     <>

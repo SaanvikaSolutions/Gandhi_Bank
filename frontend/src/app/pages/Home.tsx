@@ -4,6 +4,7 @@ import { Smartphone, Monitor, ShieldCheck, Newspaper, Landmark } from 'lucide-re
 import hero from '../../assets/home/home.png';
 import savings from '../../assets/home/savings.png';
 import investment from '../../assets/home/investment.png';
+import goldLoanHero from '../../assets/loans/gold.png';
 import impsLogo from '../../assets/payments/imps.svg';
 import rupayLogo from '../../assets/payments/rupay.svg';
 import upiLogo from '../../assets/payments/upi.svg';
@@ -149,6 +150,13 @@ export function Home() {
       badgeBorder: "border-l-4 border-[#C9A24B]",
       btnAlign: "justify-center md:justify-start"
     };
+  };
+
+  const getHeroFallbackImage = (slide: any) => {
+    const badge = (slide.badge || '').toLowerCase();
+    if (badge.includes('gold')) return goldLoanHero;
+    if (badge.includes('saving') || badge.includes('deposit')) return savings;
+    return hero;
   };
 
   const getButtonStyle = (style: string) => {
@@ -322,7 +330,7 @@ export function Home() {
                     <span className="w-1.5 h-1.5 rotate-45 bg-[#C9A24B] flex-shrink-0" />
                     <span className="text-[10px] font-semibold uppercase tracking-[0.2em] text-[#A07C2C]">{news.category}</span>
                     <span className="text-sm font-medium text-[#0A2342] group-hover:underline group-focus-visible:underline underline-offset-4 decoration-[#C9A24B]">{news.title}</span>
-                    <span className="text-xs text-slate-500">{news.date}</span>
+                    <span className="text-xs text-[#334155]">{news.date}</span>
                   </Link>
                 ))}
               </div>
@@ -353,6 +361,10 @@ export function Home() {
                 <img
                   src={heroSlides[currentSlide].desktopImage}
                   alt={heroSlides[currentSlide].title}
+                  onError={(event) => {
+                    event.currentTarget.onerror = null;
+                    event.currentTarget.src = getHeroFallbackImage(heroSlides[currentSlide]);
+                  }}
                   className={`w-full h-full object-cover object-center ${
                     heroSlides[currentSlide].mobileImage ? "hidden md:block" : "block"
                   }`}
@@ -363,6 +375,10 @@ export function Home() {
                   <img
                     src={heroSlides[currentSlide].mobileImage}
                     alt={heroSlides[currentSlide].title}
+                    onError={(event) => {
+                      event.currentTarget.onerror = null;
+                      event.currentTarget.src = getHeroFallbackImage(heroSlides[currentSlide]);
+                    }}
                     className="w-full h-full object-cover object-center block md:hidden"
                     loading="eager"
                   />
@@ -380,7 +396,9 @@ export function Home() {
             {/* Content Container */}
             <div className="relative z-10 h-full max-w-7xl mx-auto px-6 md:px-24 pb-24 md:pb-32 flex flex-col justify-center">
               {(() => {
-                const alignStyles = getAlignmentClasses(heroSlides[currentSlide].textAlignment);
+                const slide = heroSlides[currentSlide];
+                const hasGoldPromo = /gold/i.test(slide.badge || '');
+                const alignStyles = getAlignmentClasses(hasGoldPromo ? 'Left' : slide.textAlignment);
                 return (
                   <div className={`flex flex-col w-full ${alignStyles.parent}`}>
                     <motion.div
@@ -388,7 +406,7 @@ export function Home() {
                       initial={{ y: 20, opacity: 0 }}
                       animate={{ y: 0, opacity: 1 }}
                       transition={{ delay: 0.2, duration: 0.6 }}
-                      className={`max-w-2xl flex flex-col ${alignStyles.inner}`}
+                      className={`max-w-2xl flex flex-col ${alignStyles.inner} ${hasGoldPromo ? 'lg:w-[48%]' : ''}`}
                     >
                       {heroSlides[currentSlide].badge && (
                         <span className="inline-block mb-5 md:mb-6 px-4 py-1.5 rounded-full bg-[#C9A24B] text-[10px] md:text-xs tracking-[0.16em] font-bold uppercase text-[#0A2342] w-fit shadow-md">
@@ -1063,6 +1081,55 @@ export function Home() {
         </div>
       </section>
 
+      {/* --- PERSONAL AND CORPORATE BANKING --- */}
+      <section className="py-10 md:py-14 bg-[#FBF8F0] border-y border-[#C9A24B]/30">
+        <div className="max-w-7xl mx-auto px-4 md:px-8">
+          <div className="mb-6 md:mb-8">
+            <span className="inline-flex items-center gap-3 text-[#A07C2C] font-semibold uppercase tracking-[0.24em] text-[10px] md:text-[11px]">
+              <span className="w-8 h-px bg-[#C9A24B]" />
+              Banking for every need
+            </span>
+            <h2 className={`${serif} text-3xl md:text-4xl font-medium text-[#0A2342] mt-3`}>Choose your banking</h2>
+          </div>
+
+          <div className="grid md:grid-cols-2 gap-4 md:gap-6">
+            <Link
+              to="/deposits/savings-account"
+              className="group flex items-center justify-between gap-5 min-h-36 p-5 md:p-7 bg-[#0A2342] text-white border border-[#0A2342] rounded-sm transition-colors hover:border-[#C9A24B]"
+            >
+              <span className="flex items-start gap-4 min-w-0">
+                <span className="flex-shrink-0 w-11 h-11 flex items-center justify-center border border-[#C9A24B]/70 rounded-full text-[#E2C582]">
+                  <Users strokeWidth={1.5} className="w-5 h-5" />
+                </span>
+                <span>
+                  <span className="block text-[10px] font-semibold uppercase tracking-[0.2em] text-[#E2C582]">For individuals and families</span>
+                  <span className={`${serif} block text-xl md:text-2xl mt-2`}>Personal Banking</span>
+                  <span className="block text-sm text-slate-200 mt-1">Savings accounts and everyday banking services.</span>
+                </span>
+              </span>
+              <ArrowRight className="w-5 h-5 flex-shrink-0 text-[#E2C582] transition-transform group-hover:translate-x-1" />
+            </Link>
+
+            <Link
+              to="/deposits/current-account"
+              className="group flex items-center justify-between gap-5 min-h-36 p-5 md:p-7 bg-white text-[#0A2342] border border-[#0A2342]/20 border-t-2 border-t-[#C9A24B] rounded-sm transition-colors hover:border-[#C9A24B]"
+            >
+              <span className="flex items-start gap-4 min-w-0">
+                <span className="flex-shrink-0 w-11 h-11 flex items-center justify-center border border-[#C9A24B]/70 rounded-full text-[#A07C2C]">
+                  <Building2 strokeWidth={1.5} className="w-5 h-5" />
+                </span>
+                <span>
+                  <span className="block text-[10px] font-semibold uppercase tracking-[0.2em] text-[#A07C2C]">For businesses and institutions</span>
+                  <span className={`${serif} block text-xl md:text-2xl mt-2`}>Corporate Banking</span>
+                  <span className="block text-sm text-slate-600 mt-1">Current accounts and business banking services.</span>
+                </span>
+              </span>
+              <ArrowRight className="w-5 h-5 flex-shrink-0 text-[#A07C2C] transition-transform group-hover:translate-x-1" />
+            </Link>
+          </div>
+        </div>
+      </section>
+
       {/* --- DIGITAL BANKING SPOTLIGHT --- */}
       <section className="py-12 md:py-16 overflow-hidden">
         <div className="max-w-7xl mx-auto px-4 md:px-8">
@@ -1156,7 +1223,7 @@ export function Home() {
                 <span className="text-[10px] font-semibold text-[#A07C2C] uppercase tracking-[0.22em]">{news.category}</span>
                 <h4 className={`${serif} text-xl md:text-2xl font-medium text-[#0A2342] mt-3 mb-5 leading-snug`}>{news.title}</h4>
                 <div className="mt-auto flex justify-between items-center">
-                  <span className="text-sm text-slate-500">{news.date}</span>
+                  <span className="text-sm text-[#334155]">{news.date}</span>
                   <ArrowRight className="w-4 h-4 text-[#A07C2C] -translate-x-2 opacity-0 group-hover:translate-x-0 group-hover:opacity-100 transition-all duration-300" />
                 </div>
               </Link>
