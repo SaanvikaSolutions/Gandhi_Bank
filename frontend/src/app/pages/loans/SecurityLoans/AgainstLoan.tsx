@@ -51,13 +51,13 @@ export function AgainstLoan() {
                 whileInView={{ opacity: 1, y: 0 }}
                 viewport={{ once: true }}
                 transition={{ delay: index * 0.1 }}
-                className="group relative bg-white rounded-sm border border-[#0A2342]/10 p-7 md:p-9 overflow-hidden transition-all duration-300 hover:border-[#C9A24B]/50 hover:shadow-[0_30px_60px_-34px_rgba(10,35,66,0.55)]"
+                className="group relative bg-white rounded-sm border border-brand-navy/10 p-7 md:p-9 overflow-hidden transition-all duration-300 hover:border-brand-gold/50 hover:shadow-[0_30px_60px_-34px_rgba(10,35,66,0.55)]"
               >
-                <span className="absolute left-0 top-0 h-[2px] w-0 bg-[#C9A24B] transition-all duration-500 group-hover:w-full" />
-                <div className="w-12 h-12 rounded-full border border-[#C9A24B]/60 flex items-center justify-center mb-6 transition-colors duration-300 group-hover:bg-[#0A2342] group-hover:border-[#0A2342]">
-                  <Check strokeWidth={1.8} className="w-5 h-5 text-[#A07C2C] transition-colors duration-300 group-hover:text-[#C9A24B]" />
+                <span className="absolute left-0 top-0 h-[2px] w-0 bg-brand-gold transition-all duration-500 group-hover:w-full" />
+                <div className="w-12 h-12 rounded-full border border-brand-gold/60 flex items-center justify-center mb-6 transition-colors duration-300 group-hover:bg-brand-navy group-hover:border-brand-navy">
+                  <Check strokeWidth={1.8} className="w-5 h-5 text-brand-gold-dark transition-colors duration-300 group-hover:text-brand-gold" />
                 </div>
-                <h3 className={`${serif} text-xl md:text-2xl font-medium text-[#0A2342] mb-3`}>{benefit.title}</h3>
+                <h3 className={`${serif} text-xl md:text-2xl font-medium text-brand-navy mb-3`}>{benefit.title}</h3>
                 <p className="text-slate-600 leading-relaxed">{benefit.description}</p>
               </motion.div>
             ))}
@@ -71,7 +71,7 @@ export function AgainstLoan() {
           <div className="grid lg:grid-cols-12 gap-8 lg:gap-12 items-start">
             <SectionHeading eyebrow="The Fine Print" title="Loan Details" className="lg:col-span-4 lg:sticky lg:top-28" />
 
-            <div className="lg:col-span-8 bg-white rounded-sm border border-[#0A2342]/10 divide-y divide-[#0A2342]/10 px-5 md:px-9">
+            <div className="lg:col-span-8 bg-white rounded-sm border border-brand-navy/10 divide-y divide-brand-navy/10 px-5 md:px-9">
               {details.map((detail, index) => (
                 <motion.div
                   key={detail.title}
@@ -80,8 +80,8 @@ export function AgainstLoan() {
                   viewport={{ once: true }}
                   className="py-6 md:py-7"
                 >
-                  <h4 className={`${serif} flex items-baseline gap-4 md:gap-5 text-xl md:text-2xl font-medium text-[#0A2342] mb-2.5`}>
-                    <span className="flex-shrink-0 w-7 md:w-9 text-lg md:text-xl text-[#C9A24B] tabular-nums">
+                  <h4 className={`${serif} flex items-baseline gap-4 md:gap-5 text-xl md:text-2xl font-medium text-brand-navy mb-2.5`}>
+                    <span className="flex-shrink-0 w-7 md:w-9 text-lg md:text-xl text-brand-gold tabular-nums">
                       {String(index + 1).padStart(2, '0')}
                     </span>
                     {detail.title}

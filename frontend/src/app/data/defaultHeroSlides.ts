@@ -1,11 +1,15 @@
 // Shown on the homepage when no hero banners exist in the database (or the API fails).
 // Same content as backend/seedHeroBanners.js.
+import savingsHero from '../../assets/home/savings.png';
+import homeHero from '../../assets/home/home.png';
+import goldHero from '../../assets/loans/gold.png';
+
 export const defaultHeroSlides: any[] = [
   {
     badge: "SAVINGS & DEPOSITS",
     title: "Secure Your Future with High-Interest Savings",
     subtitle: "Grow your wealth systematically with competitive interest rates on deposits and seamless banking experience.",
-    desktopImage: "https://images.unsplash.com/photo-1579621970563-ebec7560ff3e?auto=format&fit=crop&w=1920&q=80",
+    desktopImage: savingsHero,
     overlayColor: "Blue",
     overlayOpacity: 50,
     textAlignment: "Left",
@@ -32,7 +36,7 @@ export const defaultHeroSlides: any[] = [
     badge: "HOME LOANS",
     title: "Your Dream Home is Now Within Reach",
     subtitle: "Avail Home Construction and Renovation loans at attractive interest rates starting from 8.5% p.a. with minimal documentation.",
-    desktopImage: "https://images.unsplash.com/photo-1560518883-ce09059eeffa?auto=format&fit=crop&w=1920&q=80",
+    desktopImage: homeHero,
     overlayColor: "Black",
     overlayOpacity: 60,
     textAlignment: "Center",
@@ -59,7 +63,7 @@ export const defaultHeroSlides: any[] = [
     badge: "GOLD & PERSONAL LOANS",
     title: "Instant Liquidity Against Your Valuables",
     subtitle: "Get immediate funding with low-interest gold loans. Quick disbursement and flexible repayment options.",
-    desktopImage: "https://images.unsplash.com/photo-1610375228911-c4bb02f38e76?auto=format&fit=crop&w=1920&q=80",
+    desktopImage: goldHero,
     overlayColor: "Gold",
     overlayOpacity: 45,
     textAlignment: "Right",

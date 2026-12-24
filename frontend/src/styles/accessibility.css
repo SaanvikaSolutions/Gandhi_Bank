@@ -1,0 +1,86 @@
+/* Site-wide accessibility and print rules (Chervi's requirements G6, A2, A9 and print styles). */
+
+/* A visible focus ring on every control, even where a component removed the outline.
+   var(--color-brand-gold-dark) has at least 3:1 contrast on both white and the navy brand colour. */
+:focus-visible {
+  outline: 3px solid var(--color-brand-gold-dark) !important;
+  outline-offset: 2px !important;
+}
+
+/* Visitors who ask their device to reduce motion get no animations, transitions or smooth scrolling. */
+@media (prefers-reduced-motion: reduce) {
+  html {
+    scroll-behavior: auto !important;
+  }
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}
+
+/* Printing a page (for example the interest-rate chart) prints the content only. */
+@media print {
+  @page {
+    margin: 15mm;
+  }
+  html {
+    font-size: 12pt !important;
+  }
+  body {
+    background: #fff !important;
+    color: #000 !important;
+  }
+  header,
+  nav,
+  footer,
+  [aria-label="Fraud alert"],
+  [aria-label="Cookie notice"],
+  #google_translate_element {
+    display: none !important;
+  }
+  /* Floating buttons and popups are not needed on paper; sticky parts would repeat on every page */
+  .fixed,
+  .scroll-btn {
+    display: none !important;
+  }
+  .sticky {
+    position: static !important;
+  }
+  /* Page banners: drop the photo and print the title in black */
+  .page-hero {
+    min-height: 0 !important;
+    background: none !important;
+  }
+  .page-hero > img,
+  .page-hero > div.absolute {
+    display: none !important;
+  }
+  .page-hero,
+  .page-hero * {
+    color: #000 !important;
+    padding-top: 0 !important;
+    padding-bottom: 0 !important;
+  }
+  .shadow-lg,
+  .shadow-xl,
+  .shadow-2xl {
+    box-shadow: none !important;
+  }
+  a[href^="http"]::after {
+    content: " (" attr(href) ")";
+    font-size: 0.8em;
+  }
+  table {
+    page-break-inside: auto;
+  }
+  tr {
+    page-break-inside: avoid;
+  }
+  thead {
+    display: table-header-group;
+  }
+}

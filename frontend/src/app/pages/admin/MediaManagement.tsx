@@ -236,7 +236,7 @@ export function AdminMedia() {
                       alt={item.title}
                       className="w-full h-full object-cover"
                     />
-                    <div className="absolute top-3 left-3 bg-[#0A2342]/90 text-white rounded-full p-2">
+                    <div className="absolute top-3 left-3 bg-brand-navy/90 text-white rounded-full p-2">
                       <VideoIcon size={16} />
                     </div>
                   </div>
@@ -318,7 +318,7 @@ export function AdminMedia() {
 
       {/* Modal */}
       {showModal && (
-        <div className="fixed inset-0 bg-[#0A2342]/50 flex items-center justify-center z-50">
+        <div className="fixed inset-0 bg-brand-navy/50 flex items-center justify-center z-50">
           <div className="bg-white w-full max-w-lg rounded-2xl p-6 shadow-xl mx-4 max-h-[90vh] overflow-y-auto">
             <div className="flex items-center justify-between mb-6">
               <h2 className="text-2xl font-bold text-slate-800">

@@ -42,7 +42,7 @@ export function Management() {
   const displayTeam = team.length > 0 ? team : fallbackTeam;
 
   return (
-    <div className="min-h-screen selection:bg-[#C9A24B]/30 selection:text-[#0A2342]">
+    <div className="min-h-screen selection:bg-brand-gold/30 selection:text-brand-navy">
       <PageHero
         image={managementbg}
         title="Management Team"
@@ -68,36 +68,36 @@ export function Management() {
                 whileInView={{ opacity: 1, y: 0 }}
                 viewport={{ once: true }}
                 transition={{ delay: Math.min(index * 0.1, 0.5) }}
-                className="group relative bg-white rounded-sm border border-[#0A2342]/10 overflow-hidden transition-all duration-300 hover:border-[#C9A24B]/50 hover:shadow-[0_30px_60px_-34px_rgba(10,35,66,0.55)]"
+                className="group relative bg-white rounded-sm border border-brand-navy/10 overflow-hidden transition-all duration-300 hover:border-brand-gold/50 hover:shadow-[0_30px_60px_-34px_rgba(10,35,66,0.55)]"
               >
                 {member.img ? (
-                  <div className="relative aspect-[4/3] md:aspect-[5/4] bg-gradient-to-br from-[#0A2342] to-[#16396a] overflow-hidden">
+                  <div className="relative aspect-[4/3] md:aspect-[5/4] bg-gradient-to-br from-brand-navy to-brand-navy-light overflow-hidden">
                     <img
                       src={member.img}
                       alt={member.name}
                       className="absolute inset-0 w-full h-full object-cover object-top transition-transform duration-700 group-hover:scale-105"
                       loading="lazy"
                     />
-                    <span className="absolute left-0 bottom-0 h-[3px] w-0 bg-[#C9A24B] transition-all duration-500 group-hover:w-full" />
+                    <span className="absolute left-0 bottom-0 h-[3px] w-0 bg-brand-gold transition-all duration-500 group-hover:w-full" />
                   </div>
                 ) : (
                   /* No photo: a simple text card with a gold top line and a small emblem */
                   <>
-                    <div className="h-[3px] bg-gradient-to-r from-[#C9A24B] via-[#E8D29C] to-[#C9A24B]" />
+                    <div className="h-[3px] bg-gradient-to-r from-brand-gold via-brand-gold-pale to-brand-gold" />
                     <div className="px-4 pt-6 md:px-7 md:pt-8">
-                      <div className="w-12 h-12 md:w-14 md:h-14 rounded-full border border-[#C9A24B]/60 flex items-center justify-center transition-colors duration-300 group-hover:bg-[#0A2342] group-hover:border-[#0A2342]">
-                        <User strokeWidth={1.4} className="w-5 h-5 md:w-6 md:h-6 text-[#A07C2C] transition-colors duration-300 group-hover:text-[#C9A24B]" />
+                      <div className="w-12 h-12 md:w-14 md:h-14 rounded-full border border-brand-gold/60 flex items-center justify-center transition-colors duration-300 group-hover:bg-brand-navy group-hover:border-brand-navy">
+                        <User strokeWidth={1.4} className="w-5 h-5 md:w-6 md:h-6 text-brand-gold-dark transition-colors duration-300 group-hover:text-brand-gold" />
                       </div>
                     </div>
                   </>
                 )}
                 <div className="p-4 md:p-7">
-                  <div className="flex items-center gap-2 text-[#A07C2C] mb-2.5">
+                  <div className="flex items-center gap-2 text-brand-gold-dark mb-2.5">
                     <Briefcase strokeWidth={1.6} className="w-3.5 h-3.5 md:w-4 md:h-4 flex-shrink-0" />
-                    <span className="text-[10px] md:text-[11px] font-semibold uppercase tracking-[0.18em]">{member.position}</span>
+                    <span className="text-sm font-semibold uppercase tracking-[0.12em]">{member.position}</span>
                   </div>
-                  <h3 className={`${serif} text-lg md:text-2xl font-medium text-[#0A2342] leading-snug mb-2`}>{member.name}</h3>
-                  <p className="text-slate-600 text-xs md:text-sm">{member.experience}</p>
+                  <h3 className={`${serif} text-lg md:text-2xl font-medium text-brand-navy leading-snug mb-2`}>{member.name}</h3>
+                  <p className="text-slate-600 text-sm">{member.experience}</p>
                 </div>
               </motion.div>
             ))}

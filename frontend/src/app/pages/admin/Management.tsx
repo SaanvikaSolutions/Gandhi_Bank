@@ -174,7 +174,7 @@ export function AdminManagement() {
             >
               <div>
                 {/* Header Profile Photo */}
-                <div className="bg-[#0A2342] p-6 text-white text-center relative">
+                <div className="bg-brand-navy p-6 text-white text-center relative">
                   <div className="w-24 h-24 bg-white/20 rounded-full flex items-center justify-center mx-auto mb-4 overflow-hidden border-2 border-white/40">
                     {member.img ? (
                       <img
@@ -229,7 +229,7 @@ export function AdminManagement() {
 
       {/* Modal */}
       {showModal && (
-        <div className="fixed inset-0 bg-[#0A2342]/50 flex items-center justify-center z-50">
+        <div className="fixed inset-0 bg-brand-navy/50 flex items-center justify-center z-50">
           <div className="bg-white w-full max-w-lg rounded-2xl p-6 shadow-xl mx-4 max-h-[90vh] overflow-y-auto">
             <div className="flex items-center justify-between mb-6">
               <h2 className="text-2xl font-bold text-slate-800">

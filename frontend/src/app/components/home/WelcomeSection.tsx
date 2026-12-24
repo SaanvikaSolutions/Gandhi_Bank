@@ -65,12 +65,12 @@ const quickLinks: { icon: LucideIcon; label: string; link: string }[] = [
   { icon: MessageSquareWarning, label: 'Lodge a Complaint', link: '/contact' },
 ];
 
-const eyebrowClass = 'text-[11px] font-semibold uppercase tracking-[0.28em] text-[#A07C2C]';
-const cardClass = 'relative bg-white rounded-sm border border-[#0A2342]/10 shadow-[0_24px_50px_-34px_rgba(10,35,66,0.45)]';
+const eyebrowClass = 'text-sm font-semibold uppercase tracking-[0.12em] text-brand-gold-dark';
+const cardClass = 'relative bg-white rounded-sm border border-brand-navy/10 shadow-[0_24px_50px_-34px_rgba(10,35,66,0.45)]';
 const selectClass =
-  'w-full px-3.5 py-2.5 bg-[#FBFAF6] border border-[#0A2342]/15 rounded-sm text-sm text-[#0A2342] outline-none transition-colors cursor-pointer focus:border-[#C9A24B] disabled:opacity-50 disabled:cursor-not-allowed';
+  'w-full px-3.5 py-2.5 bg-brand-cream-50 border border-brand-navy/15 rounded-sm text-sm text-brand-navy outline-none transition-colors cursor-pointer focus:border-brand-gold disabled:opacity-50 disabled:cursor-not-allowed';
 const arrowClass =
-  'w-9 h-9 rounded-full border border-[#0A2342]/15 bg-white flex items-center justify-center text-[#0A2342] transition-colors hover:bg-[#0A2342] hover:text-white hover:border-[#0A2342] cursor-pointer';
+  'w-9 h-9 rounded-full border border-brand-navy/15 bg-white flex items-center justify-center text-brand-navy transition-colors hover:bg-brand-navy hover:text-white hover:border-brand-navy cursor-pointer';
 
 /** Home page introduction below the banner: welcome text with key figures and
     the deposit schemes on the left, a product finder and quick links on the right. */
@@ -103,10 +103,10 @@ export default function WelcomeSection() {
             >
               <div className="md:col-span-3">
                 <p className={eyebrowClass}>Our Legacy</p>
-                <h2 className={`${serif} mt-3 text-2xl md:text-[2rem] text-[#0A2342] leading-[1.2]`}>
+                <h2 className={`${serif} mt-3 text-2xl md:text-[2rem] text-brand-navy leading-[1.2]`}>
                   Welcome to The Gandhi Co-operative Urban Bank Ltd.
                 </h2>
-                <div className="mt-4 h-[3px] w-14 bg-[#C9A24B]" />
+                <div className="mt-4 h-[3px] w-14 bg-brand-gold" />
                 <p className="mt-5 text-[15px] md:text-base text-slate-600 leading-relaxed">
                   We are a co-operative urban bank headquartered in Vijayawada, serving individuals,
                   families and businesses since 1928. Across our branch network we offer deposits, loans
@@ -114,7 +114,7 @@ export default function WelcomeSection() {
                 </p>
                 <Link
                   to="/history"
-                  className="group mt-5 inline-flex items-center gap-2 text-sm font-semibold text-[#A07C2C] hover:text-[#0A2342] transition-colors"
+                  className="group mt-5 inline-flex items-center gap-2 text-sm font-semibold text-brand-gold-dark hover:text-brand-navy transition-colors"
                 >
                   Read Our Story
                   <ArrowRight className="w-4 h-4 transition-transform group-hover:translate-x-1" />
@@ -124,8 +124,8 @@ export default function WelcomeSection() {
               <div className="md:col-span-2 grid grid-cols-2 gap-3">
                 {stats.map((stat) => (
                   <div key={stat.label} className={`${cardClass} px-3 py-4 text-center`}>
-                    <p className={`${serif} text-xl md:text-2xl text-[#0A2342] tabular-nums whitespace-nowrap`}>{stat.value}</p>
-                    <p className="mt-1 text-[10px] font-semibold uppercase tracking-[0.16em] text-slate-500">{stat.label}</p>
+                    <p className={`${serif} text-xl md:text-2xl text-brand-navy tabular-nums whitespace-nowrap`}>{stat.value}</p>
+                    <p className="mt-1 text-sm font-semibold uppercase tracking-[0.12em] text-slate-500">{stat.label}</p>
                   </div>
                 ))}
               </div>
@@ -136,7 +136,7 @@ export default function WelcomeSection() {
               <div className="flex items-end justify-between gap-4 mb-6">
                 <div>
                   <p className={eyebrowClass}>Your Growth</p>
-                  <h2 className={`${serif} mt-2 text-2xl md:text-[1.75rem] text-[#0A2342]`}>Premium Deposit Schemes</h2>
+                  <h2 className={`${serif} mt-2 text-2xl md:text-[1.75rem] text-brand-navy`}>Premium Deposit Schemes</h2>
                 </div>
                 <div className="flex gap-2">
                   <button type="button" onClick={() => scrollSchemes(-1)} aria-label="Previous deposit schemes" className={arrowClass}>
@@ -156,9 +156,9 @@ export default function WelcomeSection() {
                   <Link
                     key={scheme.title}
                     to={scheme.link}
-                    className={`${cardClass} group flex-shrink-0 snap-start w-[78%] sm:w-[calc((100%-1.25rem)/2)] lg:w-[calc((100%-2.5rem)/3)] overflow-hidden transition-colors hover:border-[#C9A24B]/60`}
+                    className={`${cardClass} group flex-shrink-0 snap-start w-[78%] sm:w-[calc((100%-1.25rem)/2)] lg:w-[calc((100%-2.5rem)/3)] overflow-hidden transition-colors hover:border-brand-gold/60`}
                   >
-                    <div className="aspect-[16/10] overflow-hidden bg-[#F1EEE6]">
+                    <div className="aspect-[16/10] overflow-hidden bg-brand-cream-200">
                       <img
                         src={scheme.image}
                         alt=""
@@ -167,7 +167,7 @@ export default function WelcomeSection() {
                       />
                     </div>
                     <div className="p-5">
-                      <h3 className="text-base font-semibold text-[#0A2342] transition-colors group-hover:text-[#A07C2C]">{scheme.title}</h3>
+                      <h3 className="text-base font-semibold text-brand-navy transition-colors group-hover:text-brand-gold-dark">{scheme.title}</h3>
                       <p className="mt-1.5 text-sm text-slate-600 leading-relaxed">{scheme.text}</p>
                     </div>
                   </Link>
@@ -185,8 +185,8 @@ export default function WelcomeSection() {
               }}
               className={`${cardClass} p-6`}
             >
-              <h3 className={`${serif} text-lg text-[#0A2342]`}>Find Products</h3>
-              <label htmlFor="finder-category" className="mt-5 mb-1.5 block text-[10px] font-semibold uppercase tracking-[0.16em] text-slate-500">
+              <h3 className={`${serif} text-lg text-brand-navy`}>Find Products</h3>
+              <label htmlFor="finder-category" className="mt-5 mb-1.5 block text-sm font-semibold uppercase tracking-[0.12em] text-slate-500">
                 I am looking for
               </label>
               <select
@@ -201,7 +201,7 @@ export default function WelcomeSection() {
                 ))}
               </select>
 
-              <label htmlFor="finder-product" className="mt-4 mb-1.5 block text-[10px] font-semibold uppercase tracking-[0.16em] text-slate-500">
+              <label htmlFor="finder-product" className="mt-4 mb-1.5 block text-sm font-semibold uppercase tracking-[0.12em] text-slate-500">
                 Specific product
               </label>
               <select
@@ -220,21 +220,21 @@ export default function WelcomeSection() {
               <button
                 type="submit"
                 disabled={!product}
-                className="mt-5 w-full py-3 bg-[#0A2342] text-white rounded-sm text-[11px] font-semibold uppercase tracking-[0.16em] transition-colors hover:bg-[#C9A24B] hover:text-[#0A2342] cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed disabled:hover:bg-[#0A2342] disabled:hover:text-white"
+                className="mt-5 w-full py-3 bg-brand-navy text-white rounded-sm text-sm font-semibold uppercase tracking-[0.12em] transition-colors hover:bg-brand-gold hover:text-brand-navy cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed disabled:hover:bg-brand-navy disabled:hover:text-white"
               >
                 Go
               </button>
             </form>
 
             <div className={`${cardClass} p-6`}>
-              <h3 className={`${serif} text-lg text-[#0A2342] pb-3 border-b border-[#0A2342]/10`}>Quick Links</h3>
-              <ul className="mt-1 divide-y divide-[#0A2342]/[0.07]">
+              <h3 className={`${serif} text-lg text-brand-navy pb-3 border-b border-brand-navy/10`}>Quick Links</h3>
+              <ul className="mt-1 divide-y divide-brand-navy/[0.07]">
                 {quickLinks.map((item) => (
                   <li key={item.label}>
-                    <Link to={item.link} className="group flex items-center gap-3 py-3 text-sm font-medium text-[#0A2342] transition-colors hover:text-[#A07C2C]">
-                      <item.icon strokeWidth={1.6} className="w-4 h-4 flex-shrink-0 text-[#A07C2C]" />
+                    <Link to={item.link} className="group flex items-center gap-3 py-3 text-sm font-medium text-brand-navy transition-colors hover:text-brand-gold-dark">
+                      <item.icon strokeWidth={1.6} className="w-4 h-4 flex-shrink-0 text-brand-gold-dark" />
                       {item.label}
-                      <ChevronRight className="ml-auto w-4 h-4 text-[#0A2342]/30 transition-transform group-hover:translate-x-0.5" />
+                      <ChevronRight className="ml-auto w-4 h-4 text-brand-navy/30 transition-transform group-hover:translate-x-0.5" />
                     </Link>
                   </li>
                 ))}

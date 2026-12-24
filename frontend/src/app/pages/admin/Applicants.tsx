@@ -289,7 +289,7 @@ export function Applicants() {
 
       {/* View Modal */}
       {selectedApplicant && (
-        <div className="fixed inset-0 bg-[#0A2342]/50 flex items-center justify-center z-50">
+        <div className="fixed inset-0 bg-brand-navy/50 flex items-center justify-center z-50">
 
           <div className="bg-white p-6 rounded-xl w-full max-w-lg">
 
@@ -394,7 +394,7 @@ export function Applicants() {
                   null
                 )
               }
-              className="mt-6 w-full bg-[#0A2342] text-white py-2 rounded-lg"
+              className="mt-6 w-full bg-brand-navy text-white py-2 rounded-lg"
             >
               Close
             </button>
@@ -404,4 +404,4 @@ export function Applicants() {
       )}
     </div>
   );
-}
+}

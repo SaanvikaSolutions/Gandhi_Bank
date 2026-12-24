@@ -86,7 +86,7 @@ export function AdminAnnualReports() {
 
       {/* Upload Card */}
       <div className="bg-white rounded-2xl shadow-sm border border-gray-200 overflow-hidden mb-8">
-        <div className="bg-[#0A2342] px-6 py-4">
+        <div className="bg-brand-navy px-6 py-4">
           <h3 className="text-white font-semibold flex items-center gap-2">
             <PlusCircle size={20} />
             Upload New Annual Report

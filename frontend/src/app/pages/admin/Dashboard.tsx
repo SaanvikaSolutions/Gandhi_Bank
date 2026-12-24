@@ -76,7 +76,7 @@ export function Dashboard() {
       {/* Header */}
       <div className="flex justify-between items-end">
         <div>
-          <h1 className="text-3xl font-extrabold text-[#0A2342] tracking-tight">Dashboard</h1>
+          <h1 className="text-3xl font-extrabold text-brand-navy tracking-tight">Dashboard</h1>
           <p className="text-slate-500 font-medium mt-1">Welcome back to Gandhi Bank Admin Panel</p>
         </div>
       </div>
@@ -118,7 +118,7 @@ export function Dashboard() {
               recentContacts.map((contact) => (
                 <div key={contact._id} className="p-5 flex justify-between items-center hover:bg-slate-50 transition-colors">
                   <div>
-                    <p className="font-bold text-[#0A2342]">{contact.name}</p>
+                    <p className="font-bold text-brand-navy">{contact.name}</p>
                     <p className="text-xs text-slate-400 font-medium">{contact.subject}</p>
                   </div>
                   <div className="text-right">
@@ -160,4 +160,4 @@ export function Dashboard() {
       </div>
     </div>
   );
-}
+}

@@ -38,7 +38,7 @@ export function FinancialStatement() {
   ];
 
   return (
-    <div className="min-h-screen selection:bg-[#C9A24B]/30 selection:text-[#0A2342]">
+    <div className="min-h-screen selection:bg-brand-gold/30 selection:text-brand-navy">
       <PageHero
         image={galleryBanner}
         title="Financial Statements"
@@ -65,17 +65,17 @@ export function FinancialStatement() {
               viewport={{ once: true }}
               transition={{ delay: Math.min(index * 0.06, 0.4) }}
               whileHover={{ y: -4 }}
-              className="group relative bg-white rounded-sm border border-[#0A2342]/10 p-6 md:p-8 overflow-hidden transition-all duration-300 hover:border-[#C9A24B]/50 hover:shadow-[0_30px_60px_-34px_rgba(10,35,66,0.55)]"
+              className="group relative bg-white rounded-sm border border-brand-navy/10 p-6 md:p-8 overflow-hidden transition-all duration-300 hover:border-brand-gold/50 hover:shadow-[0_30px_60px_-34px_rgba(10,35,66,0.55)]"
             >
-              <span className="absolute left-0 top-0 h-[2px] w-0 bg-[#C9A24B] transition-all duration-500 group-hover:w-full" />
+              <span className="absolute left-0 top-0 h-[2px] w-0 bg-brand-gold transition-all duration-500 group-hover:w-full" />
               <div className="flex items-start justify-between gap-4 mb-7">
-                <div className="w-12 h-12 flex-shrink-0 rounded-full border border-[#C9A24B]/60 flex items-center justify-center transition-colors duration-300 group-hover:bg-[#0A2342] group-hover:border-[#0A2342]">
-                  <FileText strokeWidth={1.4} size={20} className="text-[#A07C2C] transition-colors duration-300 group-hover:text-[#C9A24B]" />
+                <div className="w-12 h-12 flex-shrink-0 rounded-full border border-brand-gold/60 flex items-center justify-center transition-colors duration-300 group-hover:bg-brand-navy group-hover:border-brand-navy">
+                  <FileText strokeWidth={1.4} size={20} className="text-brand-gold-dark transition-colors duration-300 group-hover:text-brand-gold" />
                 </div>
-                <span className="mt-1.5 text-[10px] font-semibold uppercase tracking-[0.2em] text-slate-500">PDF</span>
+                <span className="mt-1.5 text-sm font-semibold uppercase tracking-[0.2em] text-slate-500">PDF</span>
               </div>
 
-              <h3 className={`${serif} text-2xl md:text-3xl font-medium text-[#0A2342] mb-2`}>
+              <h3 className={`${serif} text-2xl md:text-3xl font-medium text-brand-navy mb-2`}>
                 {report.year}
               </h3>
 
@@ -88,7 +88,7 @@ export function FinancialStatement() {
                   href={report.pdf}
                   target="_blank"
                   rel="noopener noreferrer"
-                  className="flex-1 text-center bg-[#0A2342] text-white py-3 rounded-sm text-xs font-semibold uppercase tracking-[0.16em] hover:bg-[#C9A24B] hover:text-[#0A2342] transition-colors duration-300"
+                  className="flex-1 text-center bg-brand-navy text-white py-3 rounded-sm text-sm font-semibold uppercase tracking-[0.12em] hover:bg-brand-gold hover:text-brand-navy transition-colors duration-300"
                 >
                   View
                 </a>
@@ -97,7 +97,7 @@ export function FinancialStatement() {
                   href={report.pdf}
                   download
                   aria-label={`Download ${report.year} ${report.title}`}
-                  className="px-3.5 flex items-center border border-[#0A2342]/25 text-[#0A2342] rounded-sm hover:bg-[#0A2342] hover:text-white hover:border-[#0A2342] transition-colors duration-300"
+                  className="px-3.5 flex items-center border border-brand-navy/25 text-brand-navy rounded-sm hover:bg-brand-navy hover:text-white hover:border-brand-navy transition-colors duration-300"
                 >
                   <Download size={18} />
                 </a>

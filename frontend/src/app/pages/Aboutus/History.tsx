@@ -49,7 +49,7 @@ export function History() {
   const displayTimeline = timeline.length > 0 ? timeline : fallbackTimeline;
 
   return (
-    <div className="min-h-screen selection:bg-[#C9A24B]/30 selection:text-[#0A2342]">
+    <div className="min-h-screen selection:bg-brand-gold/30 selection:text-brand-navy">
       <PageHero
         image={historyBg}
         title="Our History"
@@ -68,7 +68,7 @@ export function History() {
           />
 
           <ol className="relative max-w-4xl mx-auto">
-            <span className="absolute left-[7px] md:left-[151px] top-3 bottom-3 w-px bg-[#C9A24B]/40" />
+            <span className="absolute left-[7px] md:left-[151px] top-3 bottom-3 w-px bg-brand-gold/40" />
             {displayTimeline.map((item, index) => (
               <motion.li
                 key={index}
@@ -78,11 +78,11 @@ export function History() {
                 transition={{ delay: Math.min(index * 0.08, 0.4) }}
                 className="relative grid md:grid-cols-[120px_1fr] gap-x-16 gap-y-3 pl-10 md:pl-0 pb-10 md:pb-12 last:pb-0"
               >
-                <span className="absolute left-0 md:left-[144px] top-2.5 w-[15px] h-[15px] rounded-full border-2 border-[#C9A24B] bg-[#F5F3EF]" />
-                <div className={`${serif} md:text-right text-3xl md:text-4xl font-medium text-[#0A2342] leading-none md:pt-0.5`}>
+                <span className="absolute left-0 md:left-[144px] top-2.5 w-[15px] h-[15px] rounded-full border-2 border-brand-gold bg-brand-cream-100" />
+                <div className={`${serif} md:text-right text-3xl md:text-4xl font-medium text-brand-navy leading-none md:pt-0.5`}>
                   {item.year}
                 </div>
-                <div className="bg-white rounded-sm border border-[#0A2342]/10 border-l-2 border-l-[#C9A24B] px-5 py-4 md:px-7 md:py-5 shadow-[0_18px_40px_-28px_rgba(10,35,66,0.45)]">
+                <div className="bg-white rounded-sm border border-brand-navy/10 border-l-2 border-l-brand-gold px-5 py-4 md:px-7 md:py-5 shadow-[0_18px_40px_-28px_rgba(10,35,66,0.45)]">
                   <p className="text-slate-700 text-base md:text-lg leading-relaxed">{item.event}</p>
                 </div>
               </motion.li>

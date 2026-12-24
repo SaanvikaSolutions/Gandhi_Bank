@@ -14,7 +14,7 @@ export function VisionMission() {
   ];
 
   return (
-    <div className="min-h-screen selection:bg-[#C9A24B]/30 selection:text-[#0A2342]">
+    <div className="min-h-screen selection:bg-brand-gold/30 selection:text-brand-navy">
       <PageHero
         image={headerBanner}
         title="Vision & Mission"
@@ -31,13 +31,13 @@ export function VisionMission() {
               initial={{ opacity: 0, y: 20 }}
               whileInView={{ opacity: 1, y: 0 }}
               viewport={{ once: true }}
-              className="relative bg-white rounded-sm border border-[#0A2342]/10 p-8 md:p-12 shadow-[0_30px_70px_-40px_rgba(10,35,66,0.45)]"
+              className="relative bg-white rounded-sm border border-brand-navy/10 p-8 md:p-12 shadow-[0_30px_70px_-40px_rgba(10,35,66,0.45)]"
             >
-              <div className="absolute inset-x-0 top-0 h-[3px] bg-gradient-to-r from-[#C9A24B] via-[#E8D29C] to-[#C9A24B]" />
-              <div className="w-14 h-14 rounded-full border border-[#C9A24B]/60 flex items-center justify-center mb-7">
-                <Eye strokeWidth={1.4} className="w-6 h-6 text-[#A07C2C]" />
+              <div className="absolute inset-x-0 top-0 h-[3px] bg-gradient-to-r from-brand-gold via-brand-gold-pale to-brand-gold" />
+              <div className="w-14 h-14 rounded-full border border-brand-gold/60 flex items-center justify-center mb-7">
+                <Eye strokeWidth={1.4} className="w-6 h-6 text-brand-gold-dark" />
               </div>
-              <h2 className={`${serif} text-3xl md:text-4xl font-medium text-[#0A2342] mb-5`}>Our Vision</h2>
+              <h2 className={`${serif} text-3xl md:text-4xl font-medium text-brand-navy mb-5`}>Our Vision</h2>
               <p className="text-slate-600 text-base md:text-lg leading-relaxed">
                 To be the most trusted and preferred urban cooperative bank, delivering innovative financial solutions and exceptional customer service while maintaining the highest standards of integrity and social responsibility.
               </p>
@@ -49,13 +49,13 @@ export function VisionMission() {
               whileInView={{ opacity: 1, y: 0 }}
               viewport={{ once: true }}
               transition={{ delay: 0.2 }}
-              className="relative bg-white rounded-sm border border-[#0A2342]/10 p-8 md:p-12 shadow-[0_30px_70px_-40px_rgba(10,35,66,0.45)]"
+              className="relative bg-white rounded-sm border border-brand-navy/10 p-8 md:p-12 shadow-[0_30px_70px_-40px_rgba(10,35,66,0.45)]"
             >
-              <div className="absolute inset-x-0 top-0 h-[3px] bg-gradient-to-r from-[#C9A24B] via-[#E8D29C] to-[#C9A24B]" />
-              <div className="w-14 h-14 rounded-full border border-[#C9A24B]/60 flex items-center justify-center mb-7">
-                <Target strokeWidth={1.4} className="w-6 h-6 text-[#A07C2C]" />
+              <div className="absolute inset-x-0 top-0 h-[3px] bg-gradient-to-r from-brand-gold via-brand-gold-pale to-brand-gold" />
+              <div className="w-14 h-14 rounded-full border border-brand-gold/60 flex items-center justify-center mb-7">
+                <Target strokeWidth={1.4} className="w-6 h-6 text-brand-gold-dark" />
               </div>
-              <h2 className={`${serif} text-3xl md:text-4xl font-medium text-[#0A2342] mb-5`}>Our Mission</h2>
+              <h2 className={`${serif} text-3xl md:text-4xl font-medium text-brand-navy mb-5`}>Our Mission</h2>
               <p className="text-slate-600 text-base md:text-lg leading-relaxed">
                 To provide accessible, efficient, and technology-driven banking services that empower individuals and businesses to achieve their financial goals while contributing to the economic development of our community.
               </p>
@@ -65,12 +65,12 @@ export function VisionMission() {
       </section>
 
       {/* Values */}
-      <section className="relative bg-[#0A2342] py-16 md:py-24 overflow-hidden">
-        <div className="absolute -top-48 -right-40 w-[36rem] h-[36rem] rounded-full bg-[#C9A24B]/10 blur-3xl pointer-events-none" />
+      <section className="relative bg-brand-navy py-16 md:py-24 overflow-hidden">
+        <div className="absolute -top-48 -right-40 w-[36rem] h-[36rem] rounded-full bg-brand-gold/10 blur-3xl pointer-events-none" />
         <div className="relative max-w-7xl mx-auto px-4 md:px-8">
           <div className="flex items-center gap-5 mb-10 md:mb-14">
-            <div className="w-14 h-14 flex-shrink-0 rounded-full border border-[#C9A24B]/60 flex items-center justify-center">
-              <Heart strokeWidth={1.4} className="w-6 h-6 text-[#C9A24B]" />
+            <div className="w-14 h-14 flex-shrink-0 rounded-full border border-brand-gold/60 flex items-center justify-center">
+              <Heart strokeWidth={1.4} className="w-6 h-6 text-brand-gold" />
             </div>
             <h2 className={`${serif} text-3xl md:text-4xl font-medium text-white`}>Our Values</h2>
             <div className="h-px flex-grow bg-white/15" />
@@ -86,7 +86,7 @@ export function VisionMission() {
                 transition={{ delay: index * 0.08 }}
                 className="border-t border-white/15 pt-5"
               >
-                <span className={`${serif} block text-3xl text-[#C9A24B] mb-3`}>{String(index + 1).padStart(2, '0')}</span>
+                <span className={`${serif} block text-3xl text-brand-gold mb-3`}>{String(index + 1).padStart(2, '0')}</span>
                 <span className="text-base md:text-lg text-slate-100 leading-snug">{value}</span>
               </motion.li>
             ))}
@@ -104,11 +104,11 @@ export function VisionMission() {
             viewport={{ once: true }}
             className="relative md:mx-5"
           >
-            <div className="absolute -top-4 -left-4 w-full h-full border border-[#C9A24B]/70 rounded-sm hidden md:block" />
+            <div className="absolute -top-4 -left-4 w-full h-full border border-brand-gold/70 rounded-sm hidden md:block" />
             <img
               src={visionMissionBg}
               alt="Vision & Mission"
-              className="relative w-full rounded-sm border border-[#0A2342]/10 shadow-[0_30px_60px_-30px_rgba(10,35,66,0.5)]"
+              className="relative w-full rounded-sm border border-brand-navy/10 shadow-[0_30px_60px_-30px_rgba(10,35,66,0.5)]"
               loading="lazy"
             />
           </motion.div>

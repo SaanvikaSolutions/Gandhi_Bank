@@ -145,7 +145,7 @@ export function AdminSidebar({
     <>
       {open && (
         <div
-          className="fixed inset-0 bg-[#0A2342]/40 z-40 lg:hidden"
+          className="fixed inset-0 bg-brand-navy/40 z-40 lg:hidden"
           onClick={() => setOpen(false)}
         />
       )}
@@ -153,7 +153,7 @@ export function AdminSidebar({
       <aside
         className={`
           fixed left-0 top-0 z-50 h-screen w-64
-          bg-[#0A2342] text-white shadow-xl
+          bg-brand-navy text-white shadow-xl
           transform transition-transform duration-300
           ${open ? "translate-x-0" : "-translate-x-full"}
           lg:translate-x-0
@@ -195,7 +195,7 @@ export function AdminSidebar({
           })}
         </nav>
 
-        <div className="absolute bottom-0 w-full border-t border-slate-800 p-4 bg-[#0A2342]">
+        <div className="absolute bottom-0 w-full border-t border-slate-800 p-4 bg-brand-navy">
           <div className="flex items-center gap-3">
             <div className="w-10 h-10 rounded-full bg-blue-600 flex items-center justify-center text-white font-bold">
               {user?.name?.charAt(0)?.toUpperCase() || "A"}
@@ -211,4 +211,4 @@ export function AdminSidebar({
       </aside>
     </>
   );
-}
+}

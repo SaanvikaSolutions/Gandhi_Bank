@@ -58,7 +58,7 @@ export function Downloads() {
     );
 
   return (
-    <div className="min-h-screen selection:bg-[#C9A24B]/30 selection:text-[#0A2342]">
+    <div className="min-h-screen selection:bg-brand-gold/30 selection:text-brand-navy">
       {/* Hero Section */}
       <PageHero
         image={bannerbg}
@@ -74,17 +74,17 @@ export function Downloads() {
           {/* Search */}
           <div className="flex flex-col md:flex-row md:items-end justify-between gap-5 mb-10 md:mb-14">
             <div>
-              <span className="inline-flex items-center gap-3 text-[#A07C2C] font-semibold uppercase tracking-[0.28em] text-[11px] mb-5">
-                <span className="w-10 h-px bg-[#C9A24B]" />
+              <span className="inline-flex items-center gap-3 text-brand-gold-dark font-semibold uppercase tracking-[0.12em] text-sm mb-5">
+                <span className="w-10 h-px bg-brand-gold" />
                 Document Library
               </span>
-              <h2 className={`${serif} text-3xl md:text-[2.6rem] font-medium text-[#0A2342] leading-[1.2]`}>
+              <h2 className={`${serif} text-3xl md:text-[2.6rem] font-medium text-brand-navy leading-[1.2]`}>
                 Find a Document
               </h2>
             </div>
 
             <div className="relative w-full md:max-w-md">
-              <Search strokeWidth={1.6} className="absolute left-4 top-1/2 -translate-y-1/2 w-5 h-5 text-[#A07C2C]" />
+              <Search strokeWidth={1.6} className="absolute left-4 top-1/2 -translate-y-1/2 w-5 h-5 text-brand-gold-dark" />
 
               <input
                 type="text"
@@ -96,7 +96,7 @@ export function Downloads() {
                     e.target.value
                   )
                 }
-                className="w-full pl-12 pr-11 py-3.5 bg-white border border-[#0A2342]/15 rounded-sm text-[#0A2342] placeholder:text-slate-400 outline-none transition-colors focus:border-[#C9A24B]"
+                className="w-full pl-12 pr-11 py-3.5 bg-white border border-brand-navy/15 rounded-sm text-brand-navy placeholder:text-slate-400 outline-none transition-colors focus:border-brand-gold"
               />
 
               {searchTerm && (
@@ -104,7 +104,7 @@ export function Downloads() {
                   type="button"
                   onClick={() => setSearchTerm("")}
                   aria-label="Clear search"
-                  className="absolute right-3 top-1/2 -translate-y-1/2 p-1 rounded-full text-slate-400 hover:text-[#0A2342] hover:bg-[#0A2342]/5 cursor-pointer"
+                  className="absolute right-3 top-1/2 -translate-y-1/2 p-1 rounded-full text-slate-400 hover:text-brand-navy hover:bg-brand-navy/5 cursor-pointer"
                 >
                   <X className="w-4 h-4" />
                 </button>
@@ -114,7 +114,7 @@ export function Downloads() {
 
           {loading ? (
             <div className="text-center py-16 md:py-20">
-              <div className="animate-spin rounded-full h-10 w-10 border-b-2 border-[#C9A24B] mx-auto mb-4"></div>
+              <div className="animate-spin rounded-full h-10 w-10 border-b-2 border-brand-gold mx-auto mb-4"></div>
               <h4 className="text-slate-500">
                 Loading Documents...
               </h4>
@@ -151,28 +151,28 @@ export function Downloads() {
                           Math.min(index *
                           0.05, 0.4),
                       }}
-                      className="group relative flex flex-col bg-white rounded-sm border border-[#0A2342]/10 p-6 overflow-hidden transition-all duration-300 hover:border-[#C9A24B]/50 hover:shadow-[0_30px_60px_-34px_rgba(10,35,66,0.55)]"
+                      className="group relative flex flex-col bg-white rounded-sm border border-brand-navy/10 p-6 overflow-hidden transition-all duration-300 hover:border-brand-gold/50 hover:shadow-[0_30px_60px_-34px_rgba(10,35,66,0.55)]"
                     >
-                      <span className="absolute left-0 top-0 h-[2px] w-0 bg-[#C9A24B] transition-all duration-500 group-hover:w-full" />
+                      <span className="absolute left-0 top-0 h-[2px] w-0 bg-brand-gold transition-all duration-500 group-hover:w-full" />
                       <div className="flex items-start gap-4">
-                        <div className="w-12 h-12 rounded-full border border-[#C9A24B]/60 flex items-center justify-center flex-shrink-0 transition-colors duration-300 group-hover:bg-[#0A2342] group-hover:border-[#0A2342]">
-                          <FileText strokeWidth={1.4} className="w-5 h-5 text-[#A07C2C] transition-colors duration-300 group-hover:text-[#C9A24B]" />
+                        <div className="w-12 h-12 rounded-full border border-brand-gold/60 flex items-center justify-center flex-shrink-0 transition-colors duration-300 group-hover:bg-brand-navy group-hover:border-brand-navy">
+                          <FileText strokeWidth={1.4} className="w-5 h-5 text-brand-gold-dark transition-colors duration-300 group-hover:text-brand-gold" />
                         </div>
 
                         <div className="flex-1 min-w-0">
-                          <p className="text-[10px] font-semibold uppercase tracking-[0.18em] text-[#A07C2C] mb-1.5">
+                          <p className="text-sm font-semibold uppercase tracking-[0.12em] text-brand-gold-dark mb-1.5">
                             {
                               file.category
                             }
                           </p>
 
-                          <h3 className={`${serif} text-lg md:text-xl font-medium text-[#0A2342] leading-snug`}>
+                          <h3 className={`${serif} text-lg md:text-xl font-medium text-brand-navy leading-snug`}>
                             {
                               file.title
                             }
                           </h3>
 
-                          <p className="text-xs text-slate-500 mt-1.5 tabular-nums">
+                          <p className="text-sm text-slate-500 mt-1.5 tabular-nums">
                             {file.fileSize}
                           </p>
                         </div>
@@ -183,7 +183,7 @@ export function Downloads() {
                         target="_blank"
                         rel="noreferrer"
                         download
-                        className="mt-6 w-full px-4 py-3 bg-[#0A2342] text-white rounded-sm text-xs font-semibold uppercase tracking-[0.16em] hover:bg-[#C9A24B] hover:text-[#0A2342] transition-colors flex items-center justify-center gap-2.5"
+                        className="mt-6 w-full px-4 py-3 bg-brand-navy text-white rounded-sm text-sm font-semibold uppercase tracking-[0.12em] hover:bg-brand-gold hover:text-brand-navy transition-colors flex items-center justify-center gap-2.5"
                       >
                         <Download className="w-4 h-4" />
                         Download
@@ -194,8 +194,8 @@ export function Downloads() {
               </div>
             </>
           ) : (
-            <div className="text-center py-16 md:py-20 bg-white rounded-sm border border-[#0A2342]/10">
-              <FileText strokeWidth={1.2} className="w-10 h-10 text-[#C9A24B] mx-auto mb-4" />
+            <div className="text-center py-16 md:py-20 bg-white rounded-sm border border-brand-navy/10">
+              <FileText strokeWidth={1.2} className="w-10 h-10 text-brand-gold mx-auto mb-4" />
               <h4 className="text-slate-500">
                 No Documents
                 Found
@@ -204,7 +204,7 @@ export function Downloads() {
                 <button
                   type="button"
                   onClick={() => setSearchTerm("")}
-                  className="mt-5 text-[11px] font-semibold uppercase tracking-[0.18em] text-[#0A2342] underline underline-offset-4 decoration-[#C9A24B] hover:text-[#A07C2C] cursor-pointer"
+                  className="mt-5 text-sm font-semibold uppercase tracking-[0.12em] text-brand-navy underline underline-offset-4 decoration-brand-gold hover:text-brand-gold-dark cursor-pointer"
                 >
                   Clear search
                 </button>

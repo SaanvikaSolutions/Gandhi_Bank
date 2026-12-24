@@ -116,7 +116,7 @@ export function Contacts() {
 
                     <td className="px-6 py-4">
                       {contact.requestType && (
-                        <div className="text-[10px] font-bold uppercase tracking-wider text-[#A07C2C] mb-1">{contact.requestType}</div>
+                        <div className="text-[10px] font-bold uppercase tracking-wider text-brand-gold-dark mb-1">{contact.requestType}</div>
                       )}
                       <div className="text-sm font-bold text-gray-800 mb-1">{contact.subject}</div>
                       <p className="text-sm text-gray-600 max-w-xs line-clamp-2 leading-relaxed">
@@ -180,4 +180,4 @@ export function Contacts() {
       </div>
     </div>
   );
-}
+}

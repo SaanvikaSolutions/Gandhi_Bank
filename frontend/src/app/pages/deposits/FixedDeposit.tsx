@@ -34,9 +34,9 @@ export function FixedDeposit() {
             className="mb-10 md:mb-14"
           />
 
-          <div className="relative bg-white rounded-sm border border-[#0A2342]/10 overflow-hidden shadow-[0_30px_70px_-45px_rgba(10,35,66,0.45)]">
-            <div className="absolute inset-x-0 top-0 h-[3px] bg-gradient-to-r from-[#C9A24B] via-[#E8D29C] to-[#C9A24B]" />
-            <div className="grid grid-cols-2 md:grid-cols-5 md:divide-x divide-[#0A2342]/10">
+          <div className="relative bg-white rounded-sm border border-brand-navy/10 overflow-hidden shadow-[0_30px_70px_-45px_rgba(10,35,66,0.45)]">
+            <div className="absolute inset-x-0 top-0 h-[3px] bg-gradient-to-r from-brand-gold via-brand-gold-pale to-brand-gold" />
+            <div className="grid grid-cols-2 md:grid-cols-5 md:divide-x divide-brand-navy/10">
               {tenures.map((tenure, index) => (
                 <motion.div
                   key={index}
@@ -44,11 +44,11 @@ export function FixedDeposit() {
                   whileInView={{ opacity: 1, y: 0 }}
                   viewport={{ once: true }}
                   transition={{ delay: index * 0.08 }}
-                  className="px-4 py-7 md:py-10 text-center border-b border-[#0A2342]/10 md:border-b-0 last:col-span-2 md:last:col-span-1 last:border-b-0"
+                  className="px-4 py-7 md:py-10 text-center border-b border-brand-navy/10 md:border-b-0 last:col-span-2 md:last:col-span-1 last:border-b-0"
                 >
-                  <h3 className="text-[11px] font-semibold uppercase tracking-[0.2em] text-[#A07C2C] mb-3">{tenure.period}</h3>
-                  <p className={`${serif} text-3xl md:text-4xl font-medium text-[#0A2342] tabular-nums`}>{tenure.rate}</p>
-                  <p className="mt-2 text-xs text-slate-500">per annum</p>
+                  <h3 className="text-sm font-semibold uppercase tracking-[0.2em] text-brand-gold-dark mb-3">{tenure.period}</h3>
+                  <p className={`${serif} text-3xl md:text-4xl font-medium text-brand-navy tabular-nums`}>{tenure.rate}</p>
+                  <p className="mt-2 text-sm text-slate-500">per annum</p>
                 </motion.div>
               ))}
             </div>

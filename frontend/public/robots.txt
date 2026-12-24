@@ -1,0 +1,10 @@
+# robots.txt for The Gandhi Co-operative Urban Bank Ltd.
+User-agent: *
+Allow: /
+
+# Staff area, backend API and uploaded applicant files are not for search engines
+Disallow: /admin
+Disallow: /api/
+Disallow: /uploads/
+
+Sitemap: https://gandhicub.bank.in/sitemap.xml

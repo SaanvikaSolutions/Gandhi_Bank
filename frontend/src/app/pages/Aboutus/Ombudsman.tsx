@@ -43,7 +43,7 @@ export default function Ombudsman() {
 
   const displayImages = galleryImages.length > 0 ? galleryImages : fallbackImages;
   return (
-    <div className="min-h-screen selection:bg-[#C9A24B]/30 selection:text-[#0A2342]">
+    <div className="min-h-screen selection:bg-brand-gold/30 selection:text-brand-navy">
       <PageHero
         image={ombudsmanBanner}
         eyebrow="Customer Grievance Redressal"
@@ -71,7 +71,7 @@ export default function Ombudsman() {
                 whileInView={{ opacity: 1, y: 0 }}
                 viewport={{ once: true }}
                 transition={{ delay: Math.min(index * 0.08, 0.4) }}
-                className="group relative overflow-hidden rounded-sm bg-white border border-[#0A2342]/10 shadow-[0_24px_50px_-30px_rgba(10,35,66,0.5)] transition-colors duration-300 hover:border-[#C9A24B]/60"
+                className="group relative overflow-hidden rounded-sm bg-white border border-brand-navy/10 shadow-[0_24px_50px_-30px_rgba(10,35,66,0.5)] transition-colors duration-300 hover:border-brand-gold/60"
               >
                 <img
                   src={image}
@@ -79,7 +79,7 @@ export default function Ombudsman() {
                   className="w-full h-full object-cover transition-transform duration-700 group-hover:scale-105"
                   loading="lazy"
                 />
-                <span className="absolute left-0 bottom-0 h-[3px] w-0 bg-[#C9A24B] transition-all duration-500 group-hover:w-full" />
+                <span className="absolute left-0 bottom-0 h-[3px] w-0 bg-brand-gold transition-all duration-500 group-hover:w-full" />
               </motion.div>
             ))}
           </div>
