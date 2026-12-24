@@ -4,6 +4,7 @@ import { Smartphone, Monitor, ShieldCheck, Newspaper, Landmark } from 'lucide-re
 import hero from '../../assets/home/home.png';
 import savings from '../../assets/home/savings.png';
 import investment from '../../assets/home/investment.png';
+import goldLoanHero from '../../assets/loans/gold.png';
 import impsLogo from '../../assets/payments/imps.svg';
 import rupayLogo from '../../assets/payments/rupay.svg';
 import upiLogo from '../../assets/payments/upi.svg';
@@ -16,54 +17,31 @@ import {
 } from 'lucide-react';
 import { useState, useEffect } from 'react';
 import { getHeroBanners } from '../../services/heroBannerService';
-import { getFeaturedDepositRate, getInterestRates, type InterestRatesData } from '../../services/interestRateService';
+import { formatRateDate, getFeaturedDepositRate } from '../../services/interestRateService';
 import { defaultHeroSlides } from '../data/defaultHeroSlides';
 import WelcomeSection from '../components/home/WelcomeSection';
+import { usePrefersReducedMotion } from '../hooks/usePrefersReducedMotion';
+import { bankDownloadsUrl } from '../data/publicDocumentLinks';
+import { usePublicUpdates } from '../hooks/usePublicUpdates';
+import { goldLoanTerms } from '../data/goldLoanTerms';
+import { usePublicBranches } from '../hooks/usePublicBranches';
+import { usePublicInterestRates } from '../hooks/usePublicInterestRates';
 
 export function Home() {
   const [heroSlides, setHeroSlides] = useState<any[]>([]);
   const [loading, setLoading] = useState(true);
   const [currentSlide, setCurrentSlide] = useState(0);
-  const [interestRates, setInterestRates] = useState<InterestRatesData | null>();
+  const interestRates = usePublicInterestRates(true);
+  const branchCount = usePublicBranches()?.length;
+  const updates = usePublicUpdates();
+  const prefersReducedMotion = usePrefersReducedMotion();
+  const [heroHovered, setHeroHovered] = useState(false);
+  const [heroFocused, setHeroFocused] = useState(false);
   const [counts, setCounts] = useState({
     customers: 0,
-    branches: 0,
     deposits: 0,
     loans: 0,
   });
-
-  useEffect(() => {
-    let activeRequest: AbortController | undefined;
-
-    async function refreshRates() {
-      if (document.hidden) return;
-      activeRequest?.abort();
-      const request = new AbortController();
-      activeRequest = request;
-      try {
-        const { data } = await getInterestRates(request.signal);
-        if (!request.signal.aborted) setInterestRates(data?.success ? data.data ?? null : null);
-      } catch {
-        if (!request.signal.aborted) setInterestRates(null);
-      }
-    }
-
-    void refreshRates();
-    window.addEventListener('focus', refreshRates);
-    const refreshTimer = window.setInterval(refreshRates, 60_000);
-    return () => {
-      activeRequest?.abort();
-      window.removeEventListener('focus', refreshRates);
-      window.clearInterval(refreshTimer);
-    };
-  }, []);
-
-  const featuredDeposit = getFeaturedDepositRate(interestRates?.depositRates);
-  const quickRates = [
-    { label: 'Savings Account', rate: interestRates?.savingsRate, note: interestRates?.savingsDescription },
-    { label: 'Fixed Deposit', rate: featuredDeposit?.general, note: featuredDeposit?.period, highlight: true },
-    { label: 'Senior Citizen FD', rate: featuredDeposit?.senior, note: featuredDeposit?.period },
-  ];
 
   // Fetch dynamic Hero Banners
   useEffect(() => {
@@ -110,21 +88,24 @@ export function Home() {
     const duration = 2000;
     const steps = 60;
     const interval = duration / steps;
-    const targets = { customers: 50000, branches: 25, deposits: 5000, loans: 10000 };
+    const targets = { customers: 50000, deposits: 5000, loans: 10000 };
+    if (prefersReducedMotion) {
+      setCounts(targets);
+      return;
+    }
 
     let step = 0;
     const timer = setInterval(() => {
       step++;
       setCounts({
         customers: Math.floor((targets.customers / steps) * step),
-        branches: Math.floor((targets.branches / steps) * step),
         deposits: Math.floor((targets.deposits / steps) * step),
         loans: Math.floor((targets.loans / steps) * step),
       });
       if (step >= steps) { clearInterval(timer); setCounts(targets); }
     }, interval);
     return () => clearInterval(timer);
-  }, []);
+  }, [prefersReducedMotion]);
 
   // Auto-play Carousel (dynamic autoplay configurations per slide)
   useEffect(() => {
@@ -133,14 +114,29 @@ export function Home() {
     const autoPlay = currentSlideData?.autoSlideEnabled ?? true;
     const duration = currentSlideData?.autoSlideDuration ?? 6000;
 
-    if (!autoPlay) return;
+    if (!autoPlay || prefersReducedMotion || heroHovered || heroFocused) return;
 
     const timer = setInterval(() => {
       setCurrentSlide((prev) => (prev === heroSlides.length - 1 ? 0 : prev + 1));
     }, duration);
 
     return () => clearInterval(timer);
-  }, [currentSlide, heroSlides]);
+  }, [currentSlide, heroSlides, prefersReducedMotion, heroHovered, heroFocused]);
+
+  const lastUpdated = formatRateDate(interestRates?.lastUpdated);
+  const savingsRate = interestRates?.savingsRate;
+  const savingsDescription = interestRates?.savingsDescription;
+  const depositRates = interestRates?.depositRates;
+  const bestDeposit = getFeaturedDepositRate(depositRates);
+  const quickRates = [
+    { period: 'Savings Account', rate: savingsRate, note: savingsDescription, highlight: false },
+    ...(bestDeposit
+      ? [
+          { period: 'Fixed Deposit', rate: bestDeposit.general, note: `${bestDeposit.period}, general public`, highlight: true },
+          { period: 'Senior Citizen FD', rate: bestDeposit.senior, note: `${bestDeposit.period}, senior citizens`, highlight: false },
+        ]
+      : []),
+  ];
 
   // Helpers for dynamic slide styles
   const getOverlayBackground = (slide: any) => {
@@ -167,32 +163,39 @@ export function Home() {
       return {
         parent: "items-center text-center",
         inner: "text-center mx-auto items-center justify-center",
-        badgeBorder: "border-x-2 border-[#C9A24B]",
+        badgeBorder: "border-x-2 border-brand-gold",
         btnAlign: "justify-center"
       };
     } else if (align === "right") {
       return {
         parent: "items-end text-right",
         inner: "text-right ml-auto mr-0 items-end justify-end",
-        badgeBorder: "border-r-4 border-[#C9A24B]",
+        badgeBorder: "border-r-4 border-brand-gold",
         btnAlign: "justify-center md:justify-end"
       };
     }
     return {
       parent: "items-start text-left",
       inner: "text-left mr-auto ml-0 items-start justify-start",
-      badgeBorder: "border-l-4 border-[#C9A24B]",
+      badgeBorder: "border-l-4 border-brand-gold",
       btnAlign: "justify-center md:justify-start"
     };
   };
 
+  const getHeroFallbackImage = (slide: any) => {
+    const badge = (slide.badge || '').toLowerCase();
+    if (badge.includes('gold')) return goldLoanHero;
+    if (badge.includes('saving') || badge.includes('deposit')) return savings;
+    return hero;
+  };
+
   const getButtonStyle = (style: string) => {
     if (style === "Secondary") {
-      return "bg-[#0A2342] text-white border border-[#0A2342] hover:bg-[#C9A24B] hover:text-[#0A2342] hover:border-[#C9A24B]";
+      return "bg-brand-navy text-white border border-brand-navy hover:bg-brand-gold hover:text-brand-navy hover:border-brand-gold";
     } else if (style === "Outline") {
-      return "bg-transparent text-white border-2 border-white hover:bg-white hover:text-[#0A2342]";
+      return "bg-transparent text-white border-2 border-white hover:bg-white hover:text-brand-navy";
     }
-    return "bg-[#C9A24B] text-[#0A2342] hover:bg-white hover:text-[#0A2342] border border-[#C9A24B]";
+    return "bg-brand-gold text-brand-navy hover:bg-white hover:text-brand-navy border border-brand-gold";
   };
 
   const products = [
@@ -320,25 +323,25 @@ export function Home() {
   // Heading style: the same system sans-serif as the logo, semi-bold
   const serif = "font-sans font-semibold! tracking-tight";
 
-  // Shown in the scrolling ticker under the header and in the Latest Updates section
-  const updates = [
-    { date: 'Oct 24, 2023', title: 'Auction Notice: Jewelry & Property', category: 'Auctions', link: '/auctions' },
-    { date: 'Sep 15, 2023', title: 'Revised Interest Rates for Fixed Deposits', category: 'Rates', link: '/deposits/interest-rates' },
-    { date: 'Aug 10, 2023', title: 'New Branch Opening in Vijayawada East', category: 'News', link: '/branches' },
-  ];
+  const slide = heroSlides[currentSlide] ?? heroSlides[0];
+  const badge = slide?.badge || '';
+  const goldPromo = /gold/i.test(badge);
+  const mobilePromo = !goldPromo && /mobile/i.test(badge);
+  const digitalPromo = !goldPromo && !mobilePromo && /digital/i.test(badge);
 
   return (
-    <div className="min-h-screen font-sans selection:bg-[#C9A24B]/30 selection:text-[#0A2342]">
+    <div className="min-h-screen font-sans selection:bg-brand-gold/30 selection:text-brand-navy">
 
       {/* --- SCROLLING UPDATES TICKER (pauses on hover / keyboard focus) --- */}
       <style>{`@keyframes home-ticker { from { transform: translateX(0); } to { transform: translateX(-50%); } }`}</style>
-      <div className="relative z-10 flex items-stretch bg-[#FBF8F0] border-b border-[#C9A24B]/40">
-        <div className="relative z-10 flex items-center gap-2.5 flex-shrink-0 bg-[#0A2342] pl-4 pr-5 md:pl-8 md:pr-7 py-2.5 md:py-3">
+      {!!updates?.length && (
+      <div className="relative z-10 flex items-stretch bg-brand-cream border-b border-brand-gold/40">
+        <div className="relative z-10 flex items-center gap-2.5 flex-shrink-0 bg-brand-navy pl-4 pr-5 md:pl-8 md:pr-7 py-2.5 md:py-3">
           <span className="relative flex w-2 h-2">
-            <span className="absolute inline-flex w-full h-full rounded-full bg-[#C9A24B] opacity-75 animate-ping motion-reduce:hidden" />
-            <span className="relative inline-flex w-2 h-2 rounded-full bg-[#C9A24B]" />
+            <span className="absolute inline-flex w-full h-full rounded-full bg-brand-gold opacity-75 animate-ping motion-reduce:hidden" />
+            <span className="relative inline-flex w-2 h-2 rounded-full bg-brand-gold" />
           </span>
-          <span className="text-[10px] md:text-[11px] font-semibold uppercase tracking-[0.22em] text-[#E2C582] whitespace-nowrap">
+          <span className="text-sm font-semibold uppercase tracking-[0.12em] text-brand-gold-light whitespace-nowrap">
             Latest Updates
           </span>
         </div>
@@ -347,33 +350,45 @@ export function Home() {
           <div className="flex w-max h-full items-center animate-[home-ticker_38s_linear_infinite] group-hover/ticker:[animation-play-state:paused] group-focus-within/ticker:[animation-play-state:paused] motion-reduce:[animation-play-state:paused]">
             {[0, 1, 2, 3].map((copy) => (
               <div key={copy} className="flex items-center" aria-hidden={copy > 0}>
-                {updates.map((news, i) => (
+                {updates.map((news) => (
                   <Link
-                    key={i}
+                    key={news.id}
                     to={news.link}
+                    reloadDocument={news.opensDocument}
                     tabIndex={copy > 0 ? -1 : undefined}
                     className="group flex items-center gap-3 px-6 md:px-8 whitespace-nowrap outline-none"
                   >
-                    <span className="w-1.5 h-1.5 rotate-45 bg-[#C9A24B] flex-shrink-0" />
-                    <span className="text-[10px] font-semibold uppercase tracking-[0.2em] text-[#A07C2C]">{news.category}</span>
-                    <span className="text-sm font-medium text-[#0A2342] group-hover:underline group-focus-visible:underline underline-offset-4 decoration-[#C9A24B]">{news.title}</span>
-                    <span className="text-xs text-slate-500">{news.date}</span>
+                    <span className="w-1.5 h-1.5 rotate-45 bg-brand-gold flex-shrink-0" />
+                    <span className="text-sm font-semibold uppercase tracking-[0.2em] text-brand-gold-dark">{news.category}</span>
+                    <span className="text-sm font-medium text-brand-navy group-hover:underline group-focus-visible:underline underline-offset-4 decoration-brand-gold">{news.title}</span>
+                    <span className="text-sm text-slate-700">{news.date}</span>
                   </Link>
                 ))}
               </div>
             ))}
           </div>
-          <div className="absolute inset-y-0 right-0 w-16 bg-gradient-to-l from-[#FBF8F0] to-transparent pointer-events-none" />
+          <div className="absolute inset-y-0 right-0 w-16 bg-gradient-to-l from-brand-cream to-transparent pointer-events-none" />
         </div>
       </div>
+      )}
 
       {/* --- HERO CAROUSEL SECTION --- */}
-      <section className="relative h-[64vh] md:h-[86vh] w-full overflow-hidden bg-[#0A2342]">
+      <section
+        className="relative flex min-h-[64svh] w-full flex-col overflow-hidden bg-brand-navy md:min-h-[86svh]"
+        aria-roledescription="carousel"
+        aria-label="Highlights"
+        onMouseEnter={() => setHeroHovered(true)}
+        onMouseLeave={() => setHeroHovered(false)}
+        onFocus={() => setHeroFocused(true)}
+        onBlur={(event) => {
+          if (!event.currentTarget.contains(event.relatedTarget)) setHeroFocused(false);
+        }}
+      >
         {loading ? (
           <div className="absolute inset-0 flex items-center justify-center text-white">
-            <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-[#C9A24B]"></div>
+            <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-brand-gold"></div>
           </div>
-        ) : heroSlides.length > 0 ? (
+        ) : slide ? (
           <>
             <AnimatePresence mode="wait">
               <motion.div
@@ -386,18 +401,26 @@ export function Home() {
               >
                 {/* Desktop view image */}
                 <img
-                  src={heroSlides[currentSlide].desktopImage}
-                  alt={heroSlides[currentSlide].title}
+                  src={slide.desktopImage}
+                  alt={slide.title}
+                  onError={(event) => {
+                    event.currentTarget.onerror = null;
+                    event.currentTarget.src = getHeroFallbackImage(slide);
+                  }}
                   className={`w-full h-full object-cover object-center ${
-                    heroSlides[currentSlide].mobileImage ? "hidden md:block" : "block"
+                    slide.mobileImage ? "hidden md:block" : "block"
                   }`}
                   loading="eager"
                 />
                 {/* Mobile view image (falls back to desktop if not defined) */}
-                {heroSlides[currentSlide].mobileImage && (
+                {slide.mobileImage && (
                   <img
-                    src={heroSlides[currentSlide].mobileImage}
-                    alt={heroSlides[currentSlide].title}
+                    src={slide.mobileImage}
+                    alt={slide.title}
+                    onError={(event) => {
+                      event.currentTarget.onerror = null;
+                      event.currentTarget.src = getHeroFallbackImage(slide);
+                    }}
                     className="w-full h-full object-cover object-center block md:hidden"
                     loading="eager"
                   />
@@ -405,42 +428,42 @@ export function Home() {
                 {/* Custom Overlay */}
                 <div
                   className="absolute inset-0 transition-all duration-300"
-                  style={{ backgroundColor: getOverlayBackground(heroSlides[currentSlide]) }}
+                  style={{ backgroundColor: getOverlayBackground(slide) }}
                 />
                 {/* Bottom fade so the slide controls and floating quick links stay legible */}
-                <div className="absolute inset-x-0 bottom-0 h-56 bg-gradient-to-t from-[#06172d]/85 to-transparent" />
+                <div className="absolute inset-x-0 bottom-0 h-56 bg-gradient-to-t from-brand-navy-deep/85 to-transparent" />
               </motion.div>
             </AnimatePresence>
 
             {/* Content Container */}
-            <div className="relative z-10 h-full max-w-7xl mx-auto px-6 md:px-24 pb-24 md:pb-32 flex flex-col justify-center">
+            <div className={`relative z-10 mx-auto grid w-full max-w-7xl flex-1 items-center gap-x-10 px-6 pb-6 pt-10 md:px-20 md:pt-12 lg:px-24 ${goldPromo || mobilePromo ? 'lg:grid-cols-2' : digitalPromo ? 'xl:grid-cols-2' : ''}`}>
               {(() => {
-                const alignStyles = getAlignmentClasses(heroSlides[currentSlide].textAlignment);
+                const alignStyles = getAlignmentClasses(goldPromo ? 'Left' : slide.textAlignment);
                 return (
-                  <div className={`flex flex-col w-full ${alignStyles.parent}`}>
+                  <div className={`flex w-full min-w-0 flex-col ${alignStyles.parent}`}>
                     <motion.div
                       key={`text-${currentSlide}`}
                       initial={{ y: 20, opacity: 0 }}
                       animate={{ y: 0, opacity: 1 }}
                       transition={{ delay: 0.2, duration: 0.6 }}
-                      className={`max-w-2xl flex flex-col ${alignStyles.inner}`}
+                      className={`flex w-full max-w-2xl min-w-0 flex-col ${alignStyles.inner}`}
                     >
-                      {heroSlides[currentSlide].badge && (
-                        <span className="inline-block mb-5 md:mb-6 px-4 py-1.5 rounded-full bg-[#C9A24B] text-[10px] md:text-xs tracking-[0.16em] font-bold uppercase text-[#0A2342] w-fit shadow-md">
-                          {heroSlides[currentSlide].badge}
+                      {slide.badge && (
+                        <span className="inline-block mb-5 md:mb-6 px-4 py-1.5 rounded-full bg-brand-gold text-sm tracking-[0.12em] font-bold uppercase text-brand-navy w-fit shadow-md">
+                          {slide.badge}
                         </span>
                       )}
-                      <h1 className={`${serif} text-4xl md:text-6xl font-medium text-white mb-5 md:mb-7 leading-[1.1]`}>
-                        {heroSlides[currentSlide].title}
+                      <h1 className={`${serif} mb-4 break-words text-3xl font-medium leading-[1.1] text-white sm:text-4xl lg:text-5xl xl:text-6xl`}>
+                        {slide.title}
                       </h1>
                       <p className="text-sm md:text-lg text-white/80 font-light mb-2 leading-relaxed max-w-lg">
-                        {heroSlides[currentSlide].subtitle}
+                        {slide.subtitle}
                       </p>
 
                       {/* CTA Buttons */}
-                      {heroSlides[currentSlide].buttons && heroSlides[currentSlide].buttons.length > 0 && (
-                        <div className={`flex flex-wrap gap-3 md:gap-4 items-center mt-6 md:mt-10 w-full ${alignStyles.btnAlign}`}>
-                          {heroSlides[currentSlide].buttons.map((btn: any, idx: number) => {
+                      {slide.buttons && slide.buttons.length > 0 && (
+                        <div className={`flex flex-wrap gap-3 md:gap-4 items-center mt-5 w-full md:mt-7 ${alignStyles.btnAlign}`}>
+                          {slide.buttons.map((btn: any, idx: number) => {
                             const isExternal = btn.link.startsWith("http") || btn.link.startsWith("https");
                             const styleClass = getButtonStyle(btn.style);
                             const target = btn.openInNewTab ? "_blank" : undefined;
@@ -453,7 +476,7 @@ export function Home() {
                                   href={btn.link}
                                   target={target}
                                   rel={rel}
-                                  className={`group w-fit px-6 py-3 md:px-8 md:py-4 rounded-sm font-semibold uppercase tracking-[0.14em] flex items-center gap-3 transition-all duration-300 text-[11px] md:text-xs ${styleClass}`}
+                                  className={`group w-fit px-6 py-3 md:px-8 md:py-4 rounded-sm font-semibold uppercase tracking-[0.12em] flex items-center gap-3 transition-all duration-300 text-sm ${styleClass}`}
                                 >
                                   <span>{btn.text}</span>
                                   <ArrowRight className="w-4 h-4 group-hover:translate-x-1 transition-transform" />
@@ -467,7 +490,7 @@ export function Home() {
                                 to={btn.link}
                                 target={target}
                                 rel={rel}
-                                className={`group w-fit px-6 py-3 md:px-8 md:py-4 rounded-sm font-semibold uppercase tracking-[0.14em] flex items-center gap-3 transition-all duration-300 text-[11px] md:text-xs ${styleClass}`}
+                                className={`group w-fit px-6 py-3 md:px-8 md:py-4 rounded-sm font-semibold uppercase tracking-[0.12em] flex items-center gap-3 transition-all duration-300 text-sm ${styleClass}`}
                               >
                                 <span>{btn.text}</span>
                                 <ArrowRight className="w-4 h-4 group-hover:translate-x-1 transition-transform" />
@@ -480,37 +503,35 @@ export function Home() {
                   </div>
                 );
               })()}
-            </div>
 
             {/* --- GOLD VALUE CHART: an illustrative tablet screen beside the Gold Loans slide on wide screens --- */}
-            {/gold/i.test(heroSlides[currentSlide].badge || "") && (
-              <div className="hidden lg:block absolute inset-x-0 top-0 bottom-0 z-20 pointer-events-none" aria-hidden="true">
-                <div className="max-w-7xl mx-auto h-full px-24 flex justify-end items-center">
+            {goldPromo && (
+              <div className="pointer-events-none hidden min-w-0 justify-end lg:flex" aria-hidden="true">
                   <motion.div
                     initial={{ opacity: 0, x: 60 }}
                     animate={{ opacity: 1, x: 0 }}
                     transition={{ delay: 0.3, duration: 0.7 }}
-                    className="relative -mb-6 [perspective:1400px]"
+                    className="relative w-full max-w-[460px] [perspective:1400px]"
                   >
-                    <div className="absolute -inset-10 rounded-full bg-[#C9A24B]/20 blur-3xl" />
-                    <div className="relative w-[400px] xl:w-[460px] rounded-[1.4rem] bg-[#0b0f17] p-2.5 shadow-[0_40px_80px_-20px_rgba(0,0,0,0.8)] ring-1 ring-white/15 [transform:rotateY(-14deg)_rotateX(4deg)]">
-                      <div className="rounded-[1rem] overflow-hidden bg-gradient-to-br from-[#0A2342] to-[#06172d] p-6 xl:p-7">
+                    <div className="absolute -inset-10 rounded-full bg-brand-gold/20 blur-3xl" />
+                    <div className="relative w-full rounded-[1.4rem] bg-brand-ink p-2.5 shadow-[0_40px_80px_-20px_rgba(0,0,0,0.8)] ring-1 ring-white/15 [transform:rotateY(-14deg)_rotateX(4deg)]">
+                      <div className="rounded-[1rem] overflow-hidden bg-gradient-to-br from-brand-navy to-brand-navy-deep p-6 xl:p-7">
                         <div className="flex items-start justify-between">
                           <div>
-                            <p className="text-[10px] font-semibold uppercase tracking-[0.22em] text-[#E2C582]">Gold Loan</p>
+                            <p className="text-sm font-semibold uppercase tracking-[0.12em] text-brand-gold-light">Gold Loan</p>
                             <p className="mt-2 text-sm text-slate-300">Loan against your ornaments</p>
                           </div>
                           <div className="text-right">
-                            <p className="text-4xl xl:text-5xl font-semibold tracking-tight text-[#E2C582] [text-shadow:0_0_24px_rgba(226,197,130,0.55)]">75%</p>
-                            <p className="mt-1 text-[10px] font-semibold uppercase tracking-[0.18em] text-slate-300">of gold value</p>
+                            <p className="text-4xl xl:text-5xl font-semibold tracking-tight text-brand-gold-light [text-shadow:0_0_24px_rgba(226,197,130,0.55)]">{goldLoanTerms.loanToValue}</p>
+                            <p className="mt-1 text-sm font-semibold uppercase tracking-[0.12em] text-slate-300">of gold value</p>
                           </div>
                         </div>
 
                         <svg viewBox="0 0 400 190" className="mt-5 w-full overflow-visible">
                           <defs>
                             <linearGradient id="gold-bar" x1="0" y1="0" x2="0" y2="1">
-                              <stop offset="0" stopColor="#F4D98B" />
-                              <stop offset="1" stopColor="#C9A24B" stopOpacity="0.25" />
+                              <stop offset="0" style={{ stopColor: 'var(--color-brand-gold-soft)' }} />
+                              <stop offset="1" style={{ stopColor: 'var(--color-brand-gold)', stopOpacity: 0.25 }} />
                             </linearGradient>
                           </defs>
                           {[0, 1, 2, 3].map((line) => (
@@ -531,18 +552,17 @@ export function Home() {
                           <motion.polyline
                             points="17,140 49,122 81,132 113,104 145,114 177,84 209,94 241,62 273,72 305,42 337,24 380,4"
                             fill="none"
-                            stroke="#FFE9A8"
                             strokeWidth="3"
                             strokeLinecap="round"
                             strokeLinejoin="round"
-                            style={{ filter: "drop-shadow(0 0 6px rgba(255,233,168,0.8))" }}
+                            style={{ stroke: 'var(--color-brand-gold-glow)', filter: "drop-shadow(0 0 6px rgba(255,233,168,0.8))" }}
                             initial={{ pathLength: 0 }}
                             animate={{ pathLength: 1 }}
                             transition={{ delay: 0.9, duration: 1.4, ease: "easeOut" }}
                           />
                           <motion.polygon
                             points="368,2 392,-6 384,18"
-                            fill="#FFE9A8"
+                            style={{ fill: 'var(--color-brand-gold-glow)' }}
                             initial={{ opacity: 0 }}
                             animate={{ opacity: 1 }}
                             transition={{ delay: 2.2, duration: 0.3 }}
@@ -551,12 +571,12 @@ export function Home() {
 
                         <div className="mt-5 grid grid-cols-3 divide-x divide-white/10 border-t border-white/10 pt-4 text-center">
                           {[
-                            { label: "Up to", value: "₹25 Lakhs" },
-                            { label: "Interest", value: "9.00% p.a." },
-                            { label: "Approval", value: "Instant" },
+                            { label: "Up to", value: goldLoanTerms.maxAmount },
+                            { label: "Interest", value: goldLoanTerms.annualRate },
+                            { label: "Loan to value", value: goldLoanTerms.loanToValue },
                           ].map((item) => (
                             <div key={item.label}>
-                              <p className="text-[9px] font-semibold uppercase tracking-[0.16em] text-slate-400">{item.label}</p>
+                              <p className="text-sm font-semibold uppercase tracking-[0.12em] text-slate-400">{item.label}</p>
                               <p className="mt-1 text-sm font-semibold text-white tabular-nums">{item.value}</p>
                             </div>
                           ))}
@@ -564,31 +584,29 @@ export function Home() {
                       </div>
                     </div>
                   </motion.div>
-                </div>
               </div>
             )}
 
             {/* --- PHONE MOCK-UP: an illustrative app screen beside the Mobile App slide on wide screens --- */}
-            {/mobile/i.test(heroSlides[currentSlide].badge || "") && (
-              <div className="hidden lg:block absolute inset-x-0 top-0 bottom-0 z-20 pointer-events-none" aria-hidden="true">
+            {mobilePromo && (
+              <div className="pointer-events-none hidden min-w-0 justify-center lg:flex" aria-hidden="true">
                 <style>{`@keyframes phone-float { 0%, 100% { transform: translateY(0) rotate(-6deg); } 50% { transform: translateY(-12px) rotate(-6deg); } }`}</style>
-                <div className="max-w-7xl mx-auto h-full px-24 flex justify-end items-center">
                   <motion.div
                     initial={{ opacity: 0, y: 60 }}
                     animate={{ opacity: 1, y: 0 }}
                     transition={{ delay: 0.3, duration: 0.7 }}
-                    className="relative mr-6 xl:mr-16 -mb-10"
+                    className="relative w-full max-w-[270px]"
                   >
-                    <div className="absolute -inset-10 rounded-full bg-[#C9A24B]/25 blur-3xl" />
-                    <div className="relative w-[250px] xl:w-[270px] rounded-[2.4rem] bg-[#0b0f17] p-2.5 shadow-[0_40px_80px_-20px_rgba(0,0,0,0.75)] ring-1 ring-white/20 animate-[phone-float_6s_ease-in-out_infinite] motion-reduce:animate-none motion-reduce:-rotate-6">
-                      <div className="absolute top-2.5 left-1/2 -translate-x-1/2 w-24 h-5 rounded-b-2xl bg-[#0b0f17] z-10" />
-                      <div className="rounded-[1.9rem] overflow-hidden bg-[#F5F3EF]">
+                    <div className="absolute -inset-10 rounded-full bg-brand-gold/25 blur-3xl" />
+                    <div className="relative w-full rounded-[2.4rem] bg-brand-ink p-2.5 shadow-[0_40px_80px_-20px_rgba(0,0,0,0.75)] ring-1 ring-white/20 animate-[phone-float_6s_ease-in-out_infinite] motion-reduce:animate-none motion-reduce:-rotate-6">
+                      <div className="absolute top-2.5 left-1/2 -translate-x-1/2 w-24 h-5 rounded-b-2xl bg-brand-ink z-10" />
+                      <div className="rounded-[1.9rem] overflow-hidden bg-brand-cream-100">
                         {/* App header */}
-                        <div className="bg-gradient-to-br from-[#0A2342] to-[#16396a] px-5 pt-9 pb-6 text-white">
-                          <p className="text-[9px] font-semibold uppercase tracking-[0.22em] text-[#E2C582]">Gandhi Urban Bank</p>
-                          <p className="mt-4 text-[10px] text-slate-300">Total Balance</p>
+                        <div className="bg-gradient-to-br from-brand-navy to-brand-navy-light px-5 pt-9 pb-6 text-white">
+                          <p className="text-sm font-semibold uppercase tracking-[0.12em] text-brand-gold-light">Gandhi Urban Bank</p>
+                          <p className="mt-4 text-sm text-slate-300">Total Balance</p>
                           <p className="mt-0.5 text-[26px] font-semibold tracking-tight tabular-nums">₹2,48,650</p>
-                          <span className="inline-block mt-3 rounded-full bg-white/15 px-3 py-1 text-[9px] font-semibold uppercase tracking-wider">Savings ·· 4821</span>
+                          <span className="inline-block mt-3 rounded-full bg-white/15 px-3 py-1 text-sm font-semibold uppercase tracking-wider">Savings ·· 4821</span>
                         </div>
                         {/* Quick actions */}
                         <div className="grid grid-cols-3 gap-2 px-4 -mt-4">
@@ -598,18 +616,18 @@ export function Home() {
                             { icon: Receipt, label: "Bills" },
                           ].map((action) => (
                             <div key={action.label} className="flex flex-col items-center gap-1.5 rounded-xl bg-white py-3 shadow-[0_8px_18px_-10px_rgba(10,35,66,0.5)]">
-                              <span className="w-8 h-8 rounded-full bg-[#0A2342] flex items-center justify-center">
-                                <action.icon strokeWidth={1.8} className="w-4 h-4 text-[#C9A24B]" />
+                              <span className="w-8 h-8 rounded-full bg-brand-navy flex items-center justify-center">
+                                <action.icon strokeWidth={1.8} className="w-4 h-4 text-brand-gold" />
                               </span>
-                              <span className="text-[9px] font-semibold text-[#0A2342]">{action.label}</span>
+                              <span className="text-sm font-semibold text-brand-navy">{action.label}</span>
                             </div>
                           ))}
                         </div>
                         {/* Recent transactions */}
                         <div className="px-5 pt-5 pb-7">
                           <div className="flex items-center justify-between mb-3">
-                            <p className="text-[11px] font-semibold text-[#0A2342]">Recent transactions</p>
-                            <p className="text-[9px] font-semibold text-[#A07C2C]">See all</p>
+                            <p className="text-sm font-semibold text-brand-navy">Recent transactions</p>
+                            <p className="text-sm font-semibold text-brand-gold-dark">See all</p>
                           </div>
                           {[
                             { name: "Salary credit", date: "Today", amount: "+ ₹42,000", credit: true },
@@ -617,27 +635,24 @@ export function Home() {
                             { name: "UPI to Ramesh", date: "12 Jun", amount: "- ₹650", credit: false },
                             { name: "FD interest", date: "10 Jun", amount: "+ ₹2,995", credit: true },
                           ].map((row) => (
-                            <div key={row.name} className="flex items-center justify-between py-2.5 border-t border-[#0A2342]/10">
+                            <div key={row.name} className="flex items-center justify-between py-2.5 border-t border-brand-navy/10">
                               <div>
-                                <p className="text-[11px] font-medium text-[#0A2342] leading-tight">{row.name}</p>
-                                <p className="text-[9px] text-slate-500">{row.date}</p>
+                                <p className="text-sm font-medium text-brand-navy leading-tight">{row.name}</p>
+                                <p className="text-sm text-slate-500">{row.date}</p>
                               </div>
-                              <p className={`text-[11px] font-semibold tabular-nums ${row.credit ? "text-emerald-600" : "text-[#0A2342]"}`}>{row.amount}</p>
+                              <p className={`text-sm font-semibold tabular-nums ${row.credit ? "text-emerald-600" : "text-brand-navy"}`}>{row.amount}</p>
                             </div>
                           ))}
                         </div>
                       </div>
                     </div>
                   </motion.div>
-                </div>
               </div>
             )}
 
             {/* --- PAYMENT & SERVICE TILES: shown beside the Digital Banking slide on wide screens --- */}
-            {/digital/i.test(heroSlides[currentSlide].badge || "") && (
-              <div className="hidden xl:block absolute inset-x-0 top-[46%] z-20 pointer-events-none">
-                <div className="max-w-7xl mx-auto px-24 flex justify-end">
-                  <div className="grid grid-cols-4 gap-3 pointer-events-auto">
+            {digitalPromo && (
+              <div className="hidden min-w-0 grid-cols-4 gap-2 xl:grid">
                     {[
                       { mark: "IMPS", note: "Instant transfers", icon: Zap, logo: impsLogo, link: "/services/money-transfers" },
                       { mark: "RuPay", note: "Debit cards", icon: CreditCard, logo: rupayLogo, link: "/services/debit-cards" },
@@ -656,39 +671,38 @@ export function Home() {
                       >
                         <Link
                           to={tile.link}
-                          className="group flex flex-col items-center justify-center text-center w-[124px] h-[92px] rounded-md bg-white/95 backdrop-blur-sm border border-white/60 shadow-[0_14px_30px_-14px_rgba(6,23,45,0.8)] transition-all duration-300 hover:bg-white hover:-translate-y-1 hover:border-[#C9A24B]"
+                          className="group flex flex-col items-center justify-center text-center min-h-[92px] w-full px-1 py-2 rounded-md bg-white/95 backdrop-blur-sm border border-white/60 shadow-[0_14px_30px_-14px_rgba(6,23,45,0.8)] transition-all duration-300 hover:bg-white hover:-translate-y-1 hover:border-brand-gold"
                         >
                           {tile.logo ? (
                             /* Official mark of the payment network */
-                            <img src={tile.logo} alt={tile.mark} className="h-7 max-w-[92px] object-contain mb-1" />
+                            <img src={tile.logo} alt={tile.mark} className="h-7 max-w-full object-contain mb-1" />
                           ) : (
                             <>
-                              <tile.icon strokeWidth={1.6} className="w-5 h-5 text-[#A07C2C] mb-1.5" />
-                              <span className="text-sm font-bold italic tracking-tight text-[#0A2342] leading-none">{tile.mark}</span>
+                              <tile.icon strokeWidth={1.6} className="w-5 h-5 text-brand-gold-dark mb-1.5" />
+                              <span className="text-sm font-bold italic tracking-tight text-brand-navy leading-none">{tile.mark}</span>
                             </>
                           )}
-                          <span className="mt-1 text-[9px] font-semibold uppercase tracking-[0.1em] text-slate-500 leading-none">{tile.note}</span>
+                          <span className="mt-1 text-sm font-semibold uppercase tracking-[0.1em] text-slate-500 leading-none">{tile.note}</span>
                         </Link>
                       </motion.div>
                     ))}
-                  </div>
-                </div>
               </div>
             )}
+            </div>
 
             {/* --- SIDE ARROWS (desktop): round buttons at the middle of each edge --- */}
             {heroSlides.length > 1 && (
               <>
                 <button
                   onClick={() => setCurrentSlide(prev => prev === 0 ? heroSlides.length - 1 : prev - 1)}
-                  className="hidden md:flex absolute left-5 top-[45%] -translate-y-1/2 z-30 w-12 h-12 items-center justify-center rounded-full bg-[#06172d]/45 backdrop-blur-sm border border-white/20 text-white hover:bg-[#C9A24B] hover:text-[#0A2342] hover:border-[#C9A24B] transition-colors cursor-pointer"
+                  className="hidden md:flex absolute left-5 top-[45%] -translate-y-1/2 z-30 w-12 h-12 items-center justify-center rounded-full bg-brand-navy-deep/45 backdrop-blur-sm border border-white/20 text-white hover:bg-brand-gold hover:text-brand-navy hover:border-brand-gold transition-colors cursor-pointer"
                   aria-label="Previous Slide"
                 >
                   <ChevronLeft strokeWidth={1.8} className="w-6 h-6" />
                 </button>
                 <button
                   onClick={() => setCurrentSlide(prev => prev === heroSlides.length - 1 ? 0 : prev + 1)}
-                  className="hidden md:flex absolute right-5 top-[45%] -translate-y-1/2 z-30 w-12 h-12 items-center justify-center rounded-full bg-[#06172d]/45 backdrop-blur-sm border border-white/20 text-white hover:bg-[#C9A24B] hover:text-[#0A2342] hover:border-[#C9A24B] transition-colors cursor-pointer"
+                  className="hidden md:flex absolute right-5 top-[45%] -translate-y-1/2 z-30 w-12 h-12 items-center justify-center rounded-full bg-brand-navy-deep/45 backdrop-blur-sm border border-white/20 text-white hover:bg-brand-gold hover:text-brand-navy hover:border-brand-gold transition-colors cursor-pointer"
                   aria-label="Next Slide"
                 >
                   <ChevronRight strokeWidth={1.8} className="w-6 h-6" />
@@ -698,9 +712,9 @@ export function Home() {
 
             {/* --- SLIDE CONTROLS: progress lines and counter (plus arrows on phones) --- */}
             {heroSlides.length > 1 && (
-              <div className="absolute bottom-16 md:bottom-24 inset-x-0 z-30">
-                <div className="max-w-7xl mx-auto px-6 md:px-24 flex items-center justify-between">
-                  <div className="flex items-center gap-2">
+              <div className="relative z-30 shrink-0 pb-12 md:pb-16">
+                <div className="mx-auto flex max-w-7xl flex-wrap items-center justify-between gap-3 px-6 md:px-20 lg:px-24">
+                  <div className="flex flex-wrap items-center gap-2">
                     {heroSlides.map((_, i) => (
                       <button
                         key={i}
@@ -710,28 +724,28 @@ export function Home() {
                       >
                         <span
                           className={`block h-[2px] transition-all duration-500 ${
-                            currentSlide === i ? "w-12 md:w-16 bg-[#C9A24B]" : "w-6 md:w-8 bg-white/40 group-hover/dot:bg-white/80"
+                            currentSlide === i ? "w-12 md:w-16 bg-brand-gold" : "w-6 md:w-8 bg-white/40 group-hover/dot:bg-white/80"
                           }`}
                         />
                       </button>
                     ))}
                   </div>
 
-                  <div className="flex items-center gap-3 md:gap-4">
-                    <span className={`${serif} text-white text-base md:text-lg tabular-nums`}>
+                  <div className="flex shrink-0 items-center gap-3 md:gap-4">
+                    <span className={`${serif} text-white text-base md:text-lg tabular-nums`} aria-live="polite">
                       {String(currentSlide + 1).padStart(2, "0")}
                       <span className="text-white/50 text-sm"> / {String(heroSlides.length).padStart(2, "0")}</span>
                     </span>
                     <button
                       onClick={() => setCurrentSlide(prev => prev === 0 ? heroSlides.length - 1 : prev - 1)}
-                      className="md:hidden w-9 h-9 flex items-center justify-center rounded-full border border-white/40 text-white hover:bg-white hover:text-[#0A2342] hover:border-white transition-colors"
+                      className="md:hidden w-9 h-9 flex items-center justify-center rounded-full border border-white/40 text-white hover:bg-white hover:text-brand-navy hover:border-white transition-colors"
                       aria-label="Previous Slide"
                     >
                       <ChevronLeft strokeWidth={1.5} className="w-5 h-5" />
                     </button>
                     <button
                       onClick={() => setCurrentSlide(prev => prev === heroSlides.length - 1 ? 0 : prev + 1)}
-                      className="md:hidden w-9 h-9 flex items-center justify-center rounded-full border border-white/40 text-white hover:bg-white hover:text-[#0A2342] hover:border-white transition-colors"
+                      className="md:hidden w-9 h-9 flex items-center justify-center rounded-full border border-white/40 text-white hover:bg-white hover:text-brand-navy hover:border-white transition-colors"
                       aria-label="Next Slide"
                     >
                       <ChevronRight strokeWidth={1.5} className="w-5 h-5" />
@@ -740,6 +754,7 @@ export function Home() {
                 </div>
               </div>
             )}
+            {heroSlides.length === 1 && <div className="pb-8 md:pb-10" aria-hidden="true" />}
           </>
         ) : (
           <div className="absolute inset-0 flex items-center justify-center text-white text-sm">
@@ -750,9 +765,9 @@ export function Home() {
 
       {/* --- QUICK ACTIONS: single card floating over the hero --- */}
       <section className="relative z-20 max-w-7xl mx-auto px-4 md:px-8 -mt-7 md:-mt-9">
-        <div className="relative bg-white rounded-md overflow-hidden border border-[#0A2342]/[0.06] shadow-[0_24px_50px_-28px_rgba(10,35,66,0.45)]">
-          <div className="absolute inset-x-0 top-0 h-[2px] bg-gradient-to-r from-[#C9A24B] via-[#E8D29C] to-[#C9A24B]" />
-          <div className="grid grid-cols-4 lg:grid-cols-8 gap-y-1 px-1 md:px-2 py-2 lg:divide-x lg:divide-[#0A2342]/[0.08]">
+        <div className="relative bg-white rounded-md overflow-hidden border border-brand-navy/[0.06] shadow-[0_24px_50px_-28px_rgba(10,35,66,0.45)]">
+          <div className="absolute inset-x-0 top-0 h-[2px] bg-gradient-to-r from-brand-gold via-brand-gold-pale to-brand-gold" />
+          <div className="grid grid-cols-4 lg:grid-cols-8 gap-y-1 px-1 md:px-2 py-2 lg:divide-x lg:divide-brand-navy/[0.08]">
             {[
               { icon: Coins, label: 'Gold Loan', link: '/loans/gold-loan' },
               { icon: HomeIcon, label: 'Housing Loan', link: '/loans/home-loan' },
@@ -766,10 +781,10 @@ export function Home() {
               <Link
                 key={i}
                 to={item.link}
-                className="group flex flex-col xl:flex-row items-center justify-center gap-1.5 xl:gap-2.5 text-center px-1 py-2.5 xl:py-3 outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-[#C9A24B]"
+                className="group flex flex-col xl:flex-row items-center justify-center gap-1.5 xl:gap-2.5 text-center px-1 py-2.5 xl:py-3 outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-brand-gold"
               >
-                <item.icon strokeWidth={1.6} className="w-6 h-6 xl:w-7 xl:h-7 flex-shrink-0 text-[#A07C2C] transition-transform duration-300 group-hover:-translate-y-0.5" />
-                <p className="text-[10px] md:text-[11px] font-semibold leading-tight xl:whitespace-nowrap text-[#0A2342] transition-colors duration-300 group-hover:text-[#A07C2C]">
+                <item.icon strokeWidth={1.6} className="w-6 h-6 xl:w-7 xl:h-7 flex-shrink-0 text-brand-gold-dark transition-transform duration-300 group-hover:-translate-y-0.5" />
+                <p className="text-sm font-semibold leading-tight xl:whitespace-nowrap text-brand-navy transition-colors duration-300 group-hover:text-brand-gold-dark">
                   {item.label}
                 </p>
               </Link>
@@ -779,7 +794,7 @@ export function Home() {
       </section>
 
       {/* --- WELCOME: legacy text, key figures, deposit schemes, product finder --- */}
-      <WelcomeSection />
+      <WelcomeSection branchCount={branchCount} />
 
       {/* --- WHY CHOOSE US --- */}
       <section className="pt-4 pb-10 md:pt-6 md:pb-12">
@@ -793,26 +808,26 @@ export function Home() {
               transition={{ duration: 0.6 }}
               className="relative lg:col-span-5 md:ml-4 md:mt-4"
             >
-              <div className="absolute -top-4 -left-4 w-full h-full border border-[#C9A24B]/70 rounded-sm hidden md:block" />
+              <div className="absolute -top-4 -left-4 w-full h-full border border-brand-gold/70 rounded-sm hidden md:block" />
               <img
                 src={investment}
                 alt="A couple planning their savings together"
                 className="relative w-full aspect-[16/10] object-cover rounded-sm shadow-[0_30px_60px_-30px_rgba(10,35,66,0.5)]"
                 loading="lazy"
               />
-              <div className="absolute -bottom-5 right-4 md:right-6 bg-[#0A2342] px-5 py-3.5 rounded-sm shadow-xl text-center">
-                <div className={`${serif} text-3xl text-[#C9A24B] leading-none`}>95+</div>
-                <div className="mt-1.5 text-[9px] uppercase tracking-[0.22em] text-slate-300">Years of Trust</div>
+              <div className="absolute -bottom-5 right-4 md:right-6 bg-brand-navy px-5 py-3.5 rounded-sm shadow-xl text-center">
+                <div className={`${serif} text-3xl text-brand-gold leading-none`}>95+</div>
+                <div className="mt-1.5 text-sm uppercase tracking-[0.12em] text-slate-300">Years of Trust</div>
               </div>
             </motion.div>
 
             <div className="lg:col-span-7">
-              <span className="inline-flex items-center gap-3 text-[#A07C2C] font-semibold uppercase tracking-[0.28em] text-[11px]">
-                <span className="w-10 h-px bg-[#C9A24B]" />
+              <span className="inline-flex items-center gap-3 text-brand-gold-dark font-semibold uppercase tracking-[0.12em] text-sm">
+                <span className="w-10 h-px bg-brand-gold" />
                 Why Choose Us
               </span>
 
-              <h2 className={`${serif} text-3xl md:text-4xl font-medium text-[#0A2342] mt-3 mb-3 leading-[1.15]`}>
+              <h2 className={`${serif} text-3xl md:text-4xl font-medium text-brand-navy mt-3 mb-3 leading-[1.15]`}>
                 Banking Built on Trust
               </h2>
 
@@ -830,12 +845,12 @@ export function Home() {
                     whileInView={{ opacity: 1, y: 0 }}
                     viewport={{ once: true }}
                     transition={{ delay: index * 0.1 }}
-                    className="flex gap-3.5 border-t border-[#0A2342]/10 py-3.5"
+                    className="flex gap-3.5 border-t border-brand-navy/10 py-3.5"
                   >
-                    <feature.icon strokeWidth={1.4} className="w-6 h-6 flex-shrink-0 text-[#A07C2C] mt-0.5" />
+                    <feature.icon strokeWidth={1.4} className="w-6 h-6 flex-shrink-0 text-brand-gold-dark mt-0.5" />
 
                     <div>
-                      <h3 className={`${serif} text-base font-medium text-[#0A2342] mb-0.5`}>
+                      <h3 className={`${serif} text-base font-medium text-brand-navy mb-0.5`}>
                         {feature.title}
                       </h3>
 
@@ -853,7 +868,7 @@ export function Home() {
       </section>
 
       {/* --- PRODUCTS SECTION: photo-led groups, 2 PER ROW ON MOBILE --- */}
-      <section className="py-12 md:py-16 bg-white border-y border-[#0A2342]/10">
+      <section className="py-12 md:py-16 bg-white border-y border-brand-navy/10">
         <div className="max-w-7xl mx-auto px-4 md:px-8">
           <motion.div
             initial={{ opacity: 0, y: 20 }}
@@ -861,13 +876,13 @@ export function Home() {
             viewport={{ once: true }}
             className="text-center mb-8 md:mb-10"
           >
-            <span className="inline-flex items-center gap-3 text-[#A07C2C] font-semibold uppercase tracking-[0.28em] text-[11px]">
-              <span className="w-10 h-px bg-[#C9A24B]" />
+            <span className="inline-flex items-center gap-3 text-brand-gold-dark font-semibold uppercase tracking-[0.12em] text-sm">
+              <span className="w-10 h-px bg-brand-gold" />
               What We Offer
-              <span className="w-10 h-px bg-[#C9A24B]" />
+              <span className="w-10 h-px bg-brand-gold" />
             </span>
-            <h2 className={`${serif} text-4xl md:text-5xl font-medium text-[#0A2342] mt-4 mb-3 leading-[1.15]`}>
-              Our Products & <span className="italic text-[#B08D3C]">Services</span>
+            <h2 className={`${serif} text-4xl md:text-5xl font-medium text-brand-navy mt-4 mb-3 leading-[1.15]`}>
+              Our Products & <span className="italic text-brand-gold-muted">Services</span>
             </h2>
             <p className="text-base md:text-lg text-slate-600 max-w-2xl mx-auto leading-relaxed">
               Tailored financial solutions designed to help you save smarter and grow faster.
@@ -953,7 +968,7 @@ export function Home() {
                         </div>
 
                         <span className="absolute left-[57.2%] top-[37.7%] -translate-x-1/2 -translate-y-1/2 w-[9%] aspect-square rounded-full bg-[radial-gradient(circle,rgba(255,233,168,0.95)_0%,rgba(226,184,75,0.5)_40%,transparent_70%)] animate-[coin-glow_4s_ease-out_infinite]" />
-                        <span className="absolute left-[60.5%] top-[28%] text-sm md:text-xl font-bold text-[#FFE9A8] [text-shadow:0_1px_6px_rgba(6,23,45,0.7)] animate-[coin-plus_4s_ease-out_infinite]">+₹</span>
+                        <span className="absolute left-[60.5%] top-[28%] text-sm md:text-xl font-bold text-brand-gold-glow [text-shadow:0_1px_6px_rgba(6,23,45,0.7)] animate-[coin-plus_4s_ease-out_infinite]">+₹</span>
                       </div>
                     )}
 
@@ -994,14 +1009,14 @@ export function Home() {
                           <img src={group.image} alt="" className="absolute max-w-none w-[3552.5%] h-[730.86%] left-[-1996.6%] top-[-254.26%]" />
                         </div>
 
-                        <span className="absolute left-[59.6%] top-[38.2%] text-[10px] md:text-base leading-none text-[#FFE9A8] [text-shadow:0_0_8px_rgba(255,233,168,0.9)] animate-[key-twinkle_2.6s_ease-in-out_infinite]">✦</span>
-                        <span className="absolute left-[59.1%] top-[43.2%] text-[7px] md:text-xs leading-none text-[#FFE9A8] [text-shadow:0_0_8px_rgba(255,233,168,0.9)] animate-[key-twinkle_2.6s_ease-in-out_1.3s_infinite_backwards]">✦</span>
+                        <span className="absolute left-[59.6%] top-[38.2%] text-sm md:text-base leading-none text-brand-gold-glow [text-shadow:0_0_8px_rgba(255,233,168,0.9)] animate-[key-twinkle_2.6s_ease-in-out_infinite]">✦</span>
+                        <span className="absolute left-[59.1%] top-[43.2%] text-[7px] md:text-sm leading-none text-brand-gold-glow [text-shadow:0_0_8px_rgba(255,233,168,0.9)] animate-[key-twinkle_2.6s_ease-in-out_1.3s_infinite_backwards]">✦</span>
                       </div>
                     )}
                   </div>
-                  <div className="absolute inset-0 bg-gradient-to-t from-[#06172d] via-[#0A2342]/45 to-[#0A2342]/10" />
+                  <div className="absolute inset-0 bg-gradient-to-t from-brand-navy-deep via-brand-navy/45 to-brand-navy/10" />
                   <div className="absolute inset-x-0 bottom-0 p-6 md:p-8">
-                    <span className="block w-10 h-px bg-[#C9A24B] mb-4" />
+                    <span className="block w-10 h-px bg-brand-gold mb-4" />
                     <h3 className={`${serif} text-2xl md:text-3xl font-medium text-white leading-tight`}>
                       {group.heading}
                     </h3>
@@ -1022,34 +1037,34 @@ export function Home() {
                       >
                         <Link
                           to={product.link}
-                          className="group relative flex flex-col h-full bg-[#FBFAF6] rounded-sm border border-[#0A2342]/10 p-3.5 md:p-4 overflow-hidden transition-all duration-300 hover:bg-white hover:border-[#C9A24B]/50 hover:shadow-[0_24px_50px_-28px_rgba(10,35,66,0.45)]"
+                          className="group relative flex flex-col h-full bg-brand-cream-50 rounded-sm border border-brand-navy/10 p-3.5 md:p-4 overflow-hidden transition-all duration-300 hover:bg-white hover:border-brand-gold/50 hover:shadow-[0_24px_50px_-28px_rgba(10,35,66,0.45)]"
                         >
-                          <span className="absolute left-0 top-0 h-[2px] w-0 bg-[#C9A24B] transition-all duration-500 group-hover:w-full" />
+                          <span className="absolute left-0 top-0 h-[2px] w-0 bg-brand-gold transition-all duration-500 group-hover:w-full" />
                           <div className="flex items-center gap-3 mb-2.5">
-                            <div className="w-9 h-9 flex-shrink-0 rounded-full border border-[#C9A24B]/60 flex items-center justify-center transition-colors duration-300 group-hover:bg-[#0A2342] group-hover:border-[#0A2342]">
-                              <Icon strokeWidth={1.5} className="w-4 h-4 text-[#A07C2C] transition-colors duration-300 group-hover:text-[#C9A24B]" />
+                            <div className="w-9 h-9 flex-shrink-0 rounded-full border border-brand-gold/60 flex items-center justify-center transition-colors duration-300 group-hover:bg-brand-navy group-hover:border-brand-navy">
+                              <Icon strokeWidth={1.5} className="w-4 h-4 text-brand-gold-dark transition-colors duration-300 group-hover:text-brand-gold" />
                             </div>
                             <div className="min-w-0">
-                              <span className="block text-[9px] uppercase tracking-[0.2em] font-semibold text-slate-500">
+                              <span className="block text-sm uppercase tracking-[0.2em] font-semibold text-slate-500">
                                 {product.category}
                               </span>
-                              <h3 className={`${serif} text-sm md:text-base text-[#0A2342] leading-snug`}>
+                              <h3 className={`${serif} text-sm md:text-base text-brand-navy leading-snug`}>
                                 {product.title}
                               </h3>
                             </div>
                           </div>
-                          <p className="hidden md:block text-slate-600 text-[13px] leading-relaxed">
+                          <p className="hidden md:block text-slate-600 text-sm leading-relaxed">
                             {product.description}
                           </p>
                           <ul className="hidden md:block mt-2.5 mb-3 space-y-1">
                             {product.points.map((point) => (
-                              <li key={point} className="flex items-start gap-2 text-xs text-slate-600">
-                                <Check strokeWidth={2.2} className="w-3 h-3 flex-shrink-0 text-[#A07C2C] mt-0.5" />
+                              <li key={point} className="flex items-start gap-2 text-sm text-slate-600">
+                                <Check strokeWidth={2.2} className="w-3 h-3 flex-shrink-0 text-brand-gold-dark mt-0.5" />
                                 {point}
                               </li>
                             ))}
                           </ul>
-                          <div className="mt-auto pt-1 flex items-center gap-2 text-[10px] font-semibold uppercase tracking-[0.18em] text-[#0A2342] transition-colors group-hover:text-[#A07C2C]">
+                          <div className="mt-auto pt-1 flex items-center gap-2 text-sm font-semibold uppercase tracking-[0.12em] text-brand-navy transition-colors group-hover:text-brand-gold-dark">
                             <span>Explore</span>
                             <ArrowRight className="w-3 h-3 group-hover:translate-x-1.5 transition-transform" />
                           </div>
@@ -1065,33 +1080,85 @@ export function Home() {
       </section>
 
       {/* --- QUICK INTEREST RATES --- */}
-      <section className="relative py-12 md:py-16 bg-[#0A2342] overflow-hidden">
-        <div className="absolute -top-48 -right-40 w-[36rem] h-[36rem] rounded-full bg-[#C9A24B]/10 blur-3xl pointer-events-none" />
+      <section className="relative py-12 md:py-16 bg-brand-navy overflow-hidden">
+        <div className="absolute -top-48 -right-40 w-[36rem] h-[36rem] rounded-full bg-brand-gold/10 blur-3xl pointer-events-none" />
         <div className="relative max-w-7xl mx-auto px-4 md:px-8">
           <div className="grid lg:grid-cols-12 gap-12 lg:gap-10 items-center">
             <div className="lg:col-span-4">
-              <span className="inline-flex items-center gap-3 text-[#C9A24B] font-semibold uppercase tracking-[0.28em] text-[11px]">
-                <span className="w-10 h-px bg-[#C9A24B]" />
+              <span className="inline-flex items-center gap-3 text-brand-gold font-semibold uppercase tracking-[0.12em] text-sm">
+                <span className="w-10 h-px bg-brand-gold" />
                 Interest Rates
               </span>
               <h2 className={`${serif} text-4xl md:text-5xl font-medium text-white mt-5 mb-5 leading-[1.15]`}>Grow Your Wealth</h2>
-              <p className="text-slate-300 leading-relaxed mb-6">Competitive interest rates designed to give your hard-earned money the growth it deserves.</p>
-              <Link to="/deposits/interest-rates" className="group w-fit text-[#C9A24B] text-xs font-semibold uppercase tracking-[0.16em] flex items-center gap-3 border border-[#C9A24B]/60 rounded-sm px-6 py-3.5 hover:bg-[#C9A24B] hover:text-[#0A2342] transition-colors">
+              <p className="text-slate-300 leading-relaxed mb-3">Competitive interest rates designed to give your hard-earned money the growth it deserves.</p>
+              {lastUpdated && (
+                <p className="text-sm text-brand-gold-light mb-6">
+                  Rates effective from <time>{lastUpdated}</time>
+                </p>
+              )}
+              <Link to="/deposits/interest-rates" className="group w-fit text-brand-gold text-sm font-semibold uppercase tracking-[0.12em] flex items-center gap-3 border border-brand-gold/60 rounded-sm px-6 py-3.5 hover:bg-brand-gold hover:text-brand-navy transition-colors">
                 View All Rates <ArrowRight className="w-4 h-4 group-hover:translate-x-1 transition-transform" />
               </Link>
             </div>
 
             <div className="lg:col-span-8 grid grid-cols-1 md:grid-cols-3 md:divide-x divide-white/15">
-              {quickRates.map(item => (
-                <div key={item.label} className="py-7 md:py-4 md:px-8 lg:px-10 border-t border-white/15 md:border-t-0">
-                  <p className={`text-[11px] font-semibold mb-4 uppercase tracking-[0.2em] ${item.highlight ? 'text-[#C9A24B]' : 'text-slate-300'}`}>{item.label}</p>
-                  <div className={`${serif} text-5xl lg:text-6xl font-medium mb-4 tabular-nums ${item.highlight ? 'text-[#C9A24B]' : 'text-white'}`}>
-                    {item.rate?.trim() || '—'}{item.rate?.trim() && <span className="font-sans text-sm font-normal text-slate-400"> p.a.</span>}
-                  </div>
+              {quickRates.map((item) => (
+                <div key={item.period} className="py-7 md:py-4 md:px-8 lg:px-10 border-t border-white/15 md:border-t-0">
+                  <p className={`text-sm font-semibold mb-4 uppercase tracking-[0.2em] ${item.highlight ? 'text-brand-gold' : 'text-slate-300'}`}>{item.period}</p>
+                  <div className={`${serif} text-5xl lg:text-6xl font-medium mb-4 tabular-nums whitespace-nowrap ${item.highlight ? 'text-brand-gold' : 'text-white'}`}>{item.rate?.trim() || '—'}{item.rate?.trim() && <span className="font-sans text-sm font-normal text-slate-400"> p.a.</span>}</div>
                   <p className="text-sm text-slate-300">{item.rate?.trim() ? item.note : interestRates === undefined ? 'Loading rate…' : 'Rate unavailable'}</p>
                 </div>
               ))}
             </div>
+          </div>
+        </div>
+      </section>
+
+      {/* --- PERSONAL AND CORPORATE BANKING --- */}
+      <section className="py-10 md:py-14 bg-brand-cream border-y border-brand-gold/30">
+        <div className="max-w-7xl mx-auto px-4 md:px-8">
+          <div className="mb-6 md:mb-8">
+            <span className="inline-flex items-center gap-3 text-brand-gold-dark font-semibold uppercase tracking-[0.12em] text-sm">
+              <span className="w-8 h-px bg-brand-gold" />
+              Banking for every need
+            </span>
+            <h2 className={`${serif} text-3xl md:text-4xl font-medium text-brand-navy mt-3`}>Choose your banking</h2>
+          </div>
+
+          <div className="grid md:grid-cols-2 gap-4 md:gap-6">
+            <Link
+              to="/deposits/savings-account"
+              className="group flex items-center justify-between gap-5 min-h-36 p-5 md:p-7 bg-brand-navy text-white border border-brand-navy rounded-sm transition-colors hover:border-brand-gold"
+            >
+              <span className="flex items-start gap-4 min-w-0">
+                <span className="flex-shrink-0 w-11 h-11 flex items-center justify-center border border-brand-gold/70 rounded-full text-brand-gold-light">
+                  <Users strokeWidth={1.5} className="w-5 h-5" />
+                </span>
+                <span>
+                  <span className="block text-sm font-semibold uppercase tracking-[0.2em] text-brand-gold-light">For individuals and families</span>
+                  <span className={`${serif} block text-xl md:text-2xl mt-2`}>Personal Banking</span>
+                  <span className="block text-sm text-slate-200 mt-1">Savings accounts and everyday banking services.</span>
+                </span>
+              </span>
+              <ArrowRight className="w-5 h-5 flex-shrink-0 text-brand-gold-light transition-transform group-hover:translate-x-1" />
+            </Link>
+
+            <Link
+              to="/deposits/current-account"
+              className="group flex items-center justify-between gap-5 min-h-36 p-5 md:p-7 bg-white text-brand-navy border border-brand-navy/20 border-t-2 border-t-brand-gold rounded-sm transition-colors hover:border-brand-gold"
+            >
+              <span className="flex items-start gap-4 min-w-0">
+                <span className="flex-shrink-0 w-11 h-11 flex items-center justify-center border border-brand-gold/70 rounded-full text-brand-gold-dark">
+                  <Building2 strokeWidth={1.5} className="w-5 h-5" />
+                </span>
+                <span>
+                  <span className="block text-sm font-semibold uppercase tracking-[0.2em] text-brand-gold-dark">For businesses and institutions</span>
+                  <span className={`${serif} block text-xl md:text-2xl mt-2`}>Corporate Banking</span>
+                  <span className="block text-sm text-slate-600 mt-1">Current accounts and business banking services.</span>
+                </span>
+              </span>
+              <ArrowRight className="w-5 h-5 flex-shrink-0 text-brand-gold-dark transition-transform group-hover:translate-x-1" />
+            </Link>
           </div>
         </div>
       </section>
@@ -1101,11 +1168,11 @@ export function Home() {
         <div className="max-w-7xl mx-auto px-4 md:px-8">
           <div className="grid lg:grid-cols-2 gap-10 lg:gap-16 items-center">
             <div>
-              <span className="inline-flex items-center gap-3 text-[#A07C2C] font-semibold uppercase tracking-[0.28em] text-[11px]">
-                <span className="w-10 h-px bg-[#C9A24B]" />
+              <span className="inline-flex items-center gap-3 text-brand-gold-dark font-semibold uppercase tracking-[0.12em] text-sm">
+                <span className="w-10 h-px bg-brand-gold" />
                 Experience Modernity
               </span>
-              <h2 className={`${serif} text-4xl md:text-5xl font-medium text-[#0A2342] mt-5 mb-6 leading-[1.15]`}>Tradition meets Technology</h2>
+              <h2 className={`${serif} text-4xl md:text-5xl font-medium text-brand-navy mt-5 mb-6 leading-[1.15]`}>Tradition meets Technology</h2>
               <p className="text-slate-600 text-base md:text-lg mb-7 leading-relaxed">
                 We believe that age-old values of trust should be backed by modern technology. Our digital platforms are designed to be simple enough for all generations while being secure enough for the modern world.
               </p>
@@ -1120,20 +1187,20 @@ export function Home() {
                   <Link
                     key={channel.label}
                     to={channel.link}
-                    className="px-3.5 py-2 bg-white border border-[#0A2342]/10 rounded-sm text-xs font-semibold text-[#0A2342] transition-colors hover:border-[#C9A24B] hover:text-[#A07C2C]"
+                    className="px-3.5 py-2 bg-white border border-brand-navy/10 rounded-sm text-sm font-semibold text-brand-navy transition-colors hover:border-brand-gold hover:text-brand-gold-dark"
                   >
                     {channel.label}
                   </Link>
                 ))}
               </div>
               <div className="flex gap-10 md:gap-14">
-                <div className="border-l border-[#C9A24B] pl-5">
-                  <h3 className={`${serif} text-3xl md:text-4xl font-medium text-[#0A2342]`}>24/7</h3>
-                  <p className="text-slate-500 text-[11px] uppercase tracking-[0.18em] mt-2">System Uptime</p>
+                <div className="border-l border-brand-gold pl-5">
+                  <h3 className={`${serif} text-3xl md:text-4xl font-medium text-brand-navy`}>24/7</h3>
+                  <p className="text-slate-500 text-sm uppercase tracking-[0.12em] mt-2">System Uptime</p>
                 </div>
-                <div className="border-l border-[#C9A24B] pl-5">
-                  <h3 className={`${serif} text-3xl md:text-4xl font-medium text-[#0A2342]`}>Instant</h3>
-                  <p className="text-slate-500 text-[11px] uppercase tracking-[0.18em] mt-2">Fund Transfers</p>
+                <div className="border-l border-brand-gold pl-5">
+                  <h3 className={`${serif} text-3xl md:text-4xl font-medium text-brand-navy`}>Instant</h3>
+                  <p className="text-slate-500 text-sm uppercase tracking-[0.12em] mt-2">Fund Transfers</p>
                 </div>
               </div>
             </div>
@@ -1143,28 +1210,28 @@ export function Home() {
               whileInView={{ opacity: 1, x: 0 }}
               viewport={{ once: true }}
               transition={{ duration: 0.6 }}
-              className="relative bg-white p-6 md:p-8 rounded-sm border border-[#0A2342]/10 shadow-[0_30px_70px_-35px_rgba(10,35,66,0.45)]"
+              className="relative bg-white p-6 md:p-8 rounded-sm border border-brand-navy/10 shadow-[0_30px_70px_-35px_rgba(10,35,66,0.45)]"
             >
-              <div className="absolute inset-x-0 top-0 h-[3px] bg-gradient-to-r from-[#C9A24B] via-[#E8D29C] to-[#C9A24B]" />
-              <h2 className={`${serif} text-3xl md:text-4xl font-medium text-[#0A2342] mb-4 leading-tight`}>Banking at your <br /><span className="italic text-[#B08D3C]">Fingertips</span></h2>
-              <div className="divide-y divide-[#0A2342]/10">
+              <div className="absolute inset-x-0 top-0 h-[3px] bg-gradient-to-r from-brand-gold via-brand-gold-pale to-brand-gold" />
+              <h2 className={`${serif} text-3xl md:text-4xl font-medium text-brand-navy mb-4 leading-tight`}>Banking at your <br /><span className="italic text-brand-gold-muted">Fingertips</span></h2>
+              <div className="divide-y divide-brand-navy/10">
                 {[
                   { icon: Smartphone, title: 'Mobile Banking', desc: 'Secure transactions via our mobile app' },
                   { icon: Monitor, title: 'Internet Banking', desc: 'Manage accounts from your home or office' },
                   { icon: ShieldCheck, title: 'Secure OTP', desc: 'Two-factor authentication for every login' },
                 ].map((feature, i) => (
                   <div key={i} className="flex items-center gap-4 py-4">
-                    <div className="w-12 h-12 rounded-full border border-[#C9A24B]/60 flex items-center justify-center flex-shrink-0">
-                      <feature.icon strokeWidth={1.4} className="w-5 h-5 text-[#A07C2C]" />
+                    <div className="w-12 h-12 rounded-full border border-brand-gold/60 flex items-center justify-center flex-shrink-0">
+                      <feature.icon strokeWidth={1.4} className="w-5 h-5 text-brand-gold-dark" />
                     </div>
                     <div>
-                      <h4 className="text-[#0A2342] font-semibold">{feature.title}</h4>
+                      <h4 className="text-brand-navy font-semibold">{feature.title}</h4>
                       <p className="text-slate-600 text-sm mt-0.5">{feature.desc}</p>
                     </div>
                   </div>
                 ))}
               </div>
-              <Link to="/services/mobile-banking" className="mt-4 block w-full py-3.5 bg-[#0A2342] text-white text-center text-xs font-semibold uppercase tracking-[0.18em] rounded-sm hover:bg-[#C9A24B] hover:text-[#0A2342] transition-colors">
+              <Link to="/services/mobile-banking" className="mt-4 block w-full py-3.5 bg-brand-navy text-white text-center text-sm font-semibold uppercase tracking-[0.12em] rounded-sm hover:bg-brand-gold hover:text-brand-navy transition-colors">
                 Get Digital Access
               </Link>
             </motion.div>
@@ -1173,24 +1240,28 @@ export function Home() {
       </section>
 
       {/* --- RECENT NEWS & NOTICES --- */}
-      <section className="py-10 md:py-14 bg-white border-y border-[#0A2342]/10">
+      <section className="py-10 md:py-14 bg-white border-y border-brand-navy/10">
         <div className="max-w-7xl mx-auto px-4 md:px-8">
           <div className="flex items-center gap-6 mb-6 md:mb-8">
-            <h2 className={`${serif} text-3xl md:text-4xl font-medium text-[#0A2342] whitespace-nowrap`}>
+            <h2 className={`${serif} text-3xl md:text-4xl font-medium text-brand-navy whitespace-nowrap`}>
               Latest Updates
             </h2>
-            <div className="h-px flex-grow bg-[#0A2342]/10" />
-            <Newspaper strokeWidth={1.4} className="w-6 h-6 text-[#C9A24B] flex-shrink-0" />
+            <div className="h-px flex-grow bg-brand-navy/10" />
+            <Newspaper strokeWidth={1.4} className="w-6 h-6 text-brand-gold flex-shrink-0" />
           </div>
 
+          {!updates?.length && <p role="status" className="mb-4 text-slate-700">
+            {updates === undefined ? 'Loading the latest notices…' : 'No recent notices are available here.'}
+          </p>}
+          <a href={bankDownloadsUrl} className="inline-block mb-5 font-semibold text-brand-navy underline">View the bank’s published notices</a>
           <div className="grid md:grid-cols-3 gap-x-10">
-            {updates.map((news, i) => (
-              <Link key={i} to={news.link} className="group flex flex-col border-t-2 border-[#0A2342]/10 hover:border-[#C9A24B] pt-6 pb-8 md:pb-2 transition-colors duration-300">
-                <span className="text-[10px] font-semibold text-[#A07C2C] uppercase tracking-[0.22em]">{news.category}</span>
-                <h4 className={`${serif} text-xl md:text-2xl font-medium text-[#0A2342] mt-3 mb-5 leading-snug`}>{news.title}</h4>
+            {updates?.map((news) => (
+              <Link key={news.id} to={news.link} reloadDocument={news.opensDocument} className="group flex flex-col border-t-2 border-brand-navy/10 hover:border-brand-gold pt-6 pb-8 md:pb-2 transition-colors duration-300">
+                <span className="text-sm font-semibold text-brand-gold-dark uppercase tracking-[0.12em]">{news.category}</span>
+                <h4 className={`${serif} text-xl md:text-2xl font-medium text-brand-navy mt-3 mb-5 leading-snug`}>{news.title}</h4>
                 <div className="mt-auto flex justify-between items-center">
-                  <span className="text-sm text-slate-500">{news.date}</span>
-                  <ArrowRight className="w-4 h-4 text-[#A07C2C] -translate-x-2 opacity-0 group-hover:translate-x-0 group-hover:opacity-100 transition-all duration-300" />
+                  <span className="text-sm text-slate-700">{news.date}</span>
+                  <ArrowRight className="w-4 h-4 text-brand-gold-dark -translate-x-2 opacity-0 group-hover:translate-x-0 group-hover:opacity-100 transition-all duration-300" />
                 </div>
               </Link>
             ))}
@@ -1201,18 +1272,18 @@ export function Home() {
       {/* Statistics */}
       <section className="py-10 md:py-14">
         <div className="max-w-7xl mx-auto px-4 md:px-8">
-          <div className="grid grid-cols-2 md:grid-cols-4 gap-y-12 gap-x-6 divide-[#0A2342]/10 md:divide-x">
+          <div className="grid grid-cols-2 md:grid-cols-4 gap-y-12 gap-x-6 divide-brand-navy/10 md:divide-x">
             {[
               { val: counts.customers.toLocaleString() + '+', label: 'Customers' },
-              { val: counts.branches, label: 'Branches' },
+              { val: branchCount ?? '—', label: 'Branches' },
               { val: `₹${counts.deposits}Cr+`, label: 'Deposits' },
               { val: counts.loans.toLocaleString() + '+', label: 'Loans' }
             ].map((stat, i) => (
               <div key={i} className="text-center px-2">
-                <div className={`${serif} text-3xl md:text-4xl lg:text-5xl font-medium text-[#0A2342] mb-3 tabular-nums whitespace-nowrap`}>
+                <div className={`${serif} text-3xl md:text-4xl lg:text-5xl font-medium text-brand-navy mb-3 tabular-nums whitespace-nowrap`}>
                   {stat.val}
                 </div>
-                <div className="text-[#A07C2C] font-semibold uppercase tracking-[0.24em] text-[10px] md:text-[11px]">{stat.label}</div>
+                <div className="text-brand-gold-dark font-semibold uppercase tracking-[0.12em] text-sm">{stat.label}</div>
               </div>
             ))}
           </div>
@@ -1226,21 +1297,21 @@ export function Home() {
             initial={{ opacity: 0, scale: 0.98 }}
             whileInView={{ opacity: 1, scale: 1 }}
             viewport={{ once: true }}
-            className="relative bg-[#0A2342] rounded-sm px-8 py-12 md:px-20 md:py-14 text-center overflow-hidden"
+            className="relative bg-brand-navy rounded-sm px-8 py-12 md:px-20 md:py-14 text-center overflow-hidden"
           >
-            <div className="absolute -bottom-56 left-1/2 -translate-x-1/2 w-[44rem] h-[28rem] rounded-full bg-[#C9A24B]/10 blur-3xl pointer-events-none" />
-            <div className="absolute inset-3 md:inset-4 border border-[#C9A24B]/30 rounded-sm pointer-events-none" />
+            <div className="absolute -bottom-56 left-1/2 -translate-x-1/2 w-[44rem] h-[28rem] rounded-full bg-brand-gold/10 blur-3xl pointer-events-none" />
+            <div className="absolute inset-3 md:inset-4 border border-brand-gold/30 rounded-sm pointer-events-none" />
             <div className="relative z-10">
-              <span className="block w-12 h-px bg-[#C9A24B] mx-auto mb-6" />
+              <span className="block w-12 h-px bg-brand-gold mx-auto mb-6" />
               <h2 className={`${serif} text-3xl md:text-5xl font-medium text-white mb-4 leading-tight`}>Ready to Get Started?</h2>
               <p className="text-base md:text-lg text-slate-300 mb-8 max-w-2xl mx-auto leading-relaxed">
                 Experience the perfect blend of traditional values and digital convenience. Open your account today.
               </p>
               <div className="flex flex-col sm:flex-row gap-4 justify-center">
-                <Link to="/contact" className="px-9 py-4 bg-[#C9A24B] text-[#0A2342] rounded-sm text-xs font-semibold uppercase tracking-[0.16em] hover:bg-white transition-colors">
+                <Link to="/contact" className="px-9 py-4 bg-brand-gold text-brand-navy rounded-sm text-sm font-semibold uppercase tracking-[0.12em] hover:bg-white transition-colors">
                   Contact Our Experts
                 </Link>
-                <Link to="/branches" className="px-9 py-4 bg-transparent text-white border border-white/40 rounded-sm text-xs font-semibold uppercase tracking-[0.16em] hover:bg-white hover:text-[#0A2342] transition-colors">
+                <Link to="/branches" className="px-9 py-4 bg-transparent text-white border border-white/40 rounded-sm text-sm font-semibold uppercase tracking-[0.12em] hover:bg-white hover:text-brand-navy transition-colors">
                   Find a Branch
                 </Link>
               </div>

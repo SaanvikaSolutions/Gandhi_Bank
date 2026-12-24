@@ -143,7 +143,7 @@ export function AdminInterestRates() {
   const [proofs, setProofs] = useState<DocumentVersion[]>();
   const [proofError, setProofError] = useState(false);
 
-  const [savingsRate, setSavingsRate] = useState("3.00%");
+  const [savingsRate, setSavingsRate] = useState("");
   const [savingsDescription, setSavingsDescription] = useState("Daily balance basis, credited quarterly");
   const [lastUpdated, setLastUpdated] = useState("");
   const [depositRates, setDepositRates] = useState<DepositRate[]>([]);
@@ -201,15 +201,15 @@ export function AdminInterestRates() {
       setFetching(true);
       setLoadError("");
       const res = await getInterestRates();
-      if (!res.data.success || !res.data.data) throw new Error("Interest rates unavailable");
+      if (!res.data.success) throw new Error("Interest rates unavailable");
       const data = res.data.data;
       const rates = {
-        savingsRate: data.savingsRate || "3.00%",
-        savingsDescription: data.savingsDescription || "Daily balance basis, credited quarterly",
-        lastUpdated: data.lastUpdated || "May 15, 2026",
-        depositRates: data.depositRates || [],
-        loanRates: data.loanRates || [],
-        terms: data.terms || [],
+        savingsRate: data?.savingsRate || "",
+        savingsDescription: data?.savingsDescription || "",
+        lastUpdated: data?.lastUpdated || "",
+        depositRates: data?.depositRates || [],
+        loanRates: data?.loanRates || [],
+        terms: data?.terms || [],
       };
       displayRates(rates);
     } catch (error: any) {

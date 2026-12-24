@@ -1,8 +1,11 @@
 import { useEffect, useState } from "react";
 import { ChevronDown, ChevronUp } from "lucide-react";
+import { usePrefersReducedMotion } from "../../hooks/usePrefersReducedMotion";
 
 export default function ScrollButton({ isMenuOpen = false }) {
+  const prefersReducedMotion = usePrefersReducedMotion();
   const [showTop, setShowTop] = useState(false);
+  const [isFooterVisible, setIsFooterVisible] = useState(false);
 
   useEffect(() => {
     const handleScroll = () => {
@@ -16,20 +19,31 @@ export default function ScrollButton({ isMenuOpen = false }) {
     };
   }, []);
 
+  useEffect(() => {
+    const footer = document.querySelector("footer");
+    if (!footer) return;
+
+    const observer = new IntersectionObserver(([entry]) => {
+      setIsFooterVisible(entry.isIntersecting);
+    });
+    observer.observe(footer);
+    return () => observer.disconnect();
+  }, []);
+
   const handleClick = () => {
     if (showTop) {
       window.scrollTo({
         top: 0,
-        behavior: "smooth",
+        behavior: prefersReducedMotion ? "instant" : "smooth",
       });
     } else {
       window.scrollTo({
         top: window.innerHeight,
-        behavior: "smooth",
+        behavior: prefersReducedMotion ? "instant" : "smooth",
       });
     }
   };
-  if (isMenuOpen) return null;
+  if (isMenuOpen || isFooterVisible) return null;
 
   return (
     <>
@@ -43,10 +57,10 @@ export default function ScrollButton({ isMenuOpen = false }) {
             height: 56px;
             border: none;
             border-radius: 50%;
-            background: #13386b;
+            background: var(--color-brand-navy-hover);
             color: white;
             cursor: pointer;
-            z-index: 9999;
+            z-index: 40;
             display: flex;
             align-items: center;
             justify-content: center;
@@ -114,4 +128,4 @@ export default function ScrollButton({ isMenuOpen = false }) {
       </button>
     </>
   );
-}
+}

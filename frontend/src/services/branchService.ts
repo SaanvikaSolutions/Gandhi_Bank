@@ -1,8 +1,21 @@
 import API from "../api/api";
 
 // Fetch all active branches for the public page or admin list
-export const getBranches = () => 
-  API.get("/about/branches");
+export interface Branch {
+  _id: string;
+  name: string;
+  address: string;
+  phone: string;
+  mail: string;
+  workingDays: string;
+  timings: string;
+  city: string;
+  ifsc: string;
+  micr: string;
+}
+
+export const getBranches = (signal?: AbortSignal) =>
+  API.get<Branch[] | { data: Branch[] }>("/about/branches", { signal });
 
 // Fetch a single branch detail by ID
 export const getBranch = (id: string) => 

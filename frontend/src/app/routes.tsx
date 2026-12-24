@@ -1,4 +1,4 @@
-import { createBrowserRouter } from "react-router-dom";
+import { createBrowserRouter, redirect } from "react-router-dom";
 import ProtectedRoute from "./pages/services/ProtectedRoute";
 
 // Public Layout
@@ -22,6 +22,7 @@ import { FinancialStatement } from "./pages/Aboutus/FinancialStatement";
 import AnnualReports from "./pages/AnnuvalReport";
 
 import Ombudsman from "./pages/Aboutus/Ombudsman";
+import { InvestorGrievances } from "./pages/InvestorGrievances";
 
 import { Gallery } from "./pages/Gallery";
 import { Videos } from "./pages/Videos";
@@ -30,6 +31,7 @@ import { SavingsAccount } from "./pages/deposits/SavingsAccount";
 import { CurrentAccount } from "./pages/deposits/CurrentAccount";
 import { FixedDeposit } from "./pages/deposits/FixedDeposit";
 import { RecurringDeposit } from "./pages/deposits/RecurringDeposit";
+import { CompareDeposits } from "./pages/deposits/CompareDeposits";
 import InterestRates from "./pages/deposits/InterestRates";
 
 // Consumers Loan
@@ -285,6 +287,7 @@ export const router = createBrowserRouter([
         path: "deposits/recurring-deposit",
         Component: RecurringDeposit,
       },
+      { path: "deposits/compare", Component: CompareDeposits },
       {
         path: "deposits/interest-rates",
         Component: InterestRates,
@@ -440,7 +443,11 @@ export const router = createBrowserRouter([
       // Investor info
       {
         path: "investor-info/banking-ombudsman",
-        Component: Ombudsman,
+        loader: () => redirect("/investor-info/grievances"),
+      },
+      {
+        path: "investor-info/grievances",
+        Component: InvestorGrievances,
       },
       {
         path: "investor-info/annual-reports",

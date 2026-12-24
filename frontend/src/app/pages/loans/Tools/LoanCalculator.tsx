@@ -1,8 +1,9 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState } from 'react';
 import { Link } from 'react-router';
 import { Calculator, Calendar, Percent, Info } from 'lucide-react';
 import { PageHero, serif } from '../../../components/common/PageHero';
 import headerBanner from '../../../../assets/headerbanner.jpg';
+import { calculateMonthlyRepayment } from '../loanRepayment';
 
 export default function LoanCalculator() {
   // States for inputs
@@ -11,30 +12,10 @@ export default function LoanCalculator() {
   const [loanTenure, setLoanTenure] = useState(5);
   const [tenureType, setTenureType] = useState<'years' | 'months'>('years');
 
-  // States for results
-  const [monthlyEMI, setMonthlyEMI] = useState(0);
-  const [totalInterest, setTotalInterest] = useState(0);
-  const [totalPayment, setTotalPayment] = useState(0);
-
-  // EMI Calculation Logic
-  useEffect(() => {
-    const principal = loanAmount;
-    const monthlyRate = interestRate / 12 / 100;
-    const numberOfMonths = tenureType === 'years' ? loanTenure * 12 : loanTenure;
-
-    if (loanAmount > 0 && interestRate > 0 && loanTenure > 0) {
-      // EMI Formula: [P x R x (1+R)^N]/[(1+R)^N-1]
-      const emi = 
-        (principal * monthlyRate * Math.pow(1 + monthlyRate, numberOfMonths)) / 
-        (Math.pow(1 + monthlyRate, numberOfMonths) - 1);
-      
-      const totalPayable = emi * numberOfMonths;
-      
-      setMonthlyEMI(Math.round(emi));
-      setTotalPayment(Math.round(totalPayable));
-      setTotalInterest(Math.round(totalPayable - principal));
-    }
-  }, [loanAmount, interestRate, loanTenure, tenureType]);
+  const repayment = calculateMonthlyRepayment(loanAmount, interestRate, tenureType === 'years' ? loanTenure * 12 : loanTenure);
+  const monthlyEMI = Math.round(repayment?.monthly ?? 0);
+  const totalInterest = Math.round(repayment?.interest ?? 0);
+  const totalPayment = Math.round(repayment?.total ?? 0);
 
   const formatCurrency = (val: number) => {
     return new Intl.NumberFormat('en-IN', {
@@ -47,13 +28,13 @@ export default function LoanCalculator() {
   // Share of the total repayment that is principal, for the breakdown bar
   const principalShare = totalPayment > 0 ? Math.min(100, Math.round((loanAmount / totalPayment) * 100)) : 100;
 
-  const sliderClass = "w-full h-1.5 bg-[#0A2342]/10 rounded-full appearance-none cursor-pointer accent-[#C9A24B]";
-  const numberInputClass = "py-2 border border-[#0A2342]/15 rounded-sm bg-[#FBFAF6] focus:border-[#C9A24B] focus:bg-white outline-none font-semibold text-[#0A2342] tabular-nums transition-colors";
-  const labelClass = "text-[#0A2342] font-semibold flex items-center gap-3";
-  const iconRingClass = "w-9 h-9 flex-shrink-0 rounded-full border border-[#C9A24B]/60 flex items-center justify-center";
+  const sliderClass = "w-full h-1.5 bg-brand-navy/10 rounded-full appearance-none cursor-pointer accent-brand-gold";
+  const numberInputClass = "py-2 border border-brand-navy/15 rounded-sm bg-brand-cream-50 focus:border-brand-gold focus:bg-white outline-none font-semibold text-brand-navy tabular-nums transition-colors";
+  const labelClass = "text-brand-navy font-semibold flex items-center gap-3";
+  const iconRingClass = "w-9 h-9 flex-shrink-0 rounded-full border border-brand-gold/60 flex items-center justify-center";
 
   return (
-    <div className="min-h-screen selection:bg-[#C9A24B]/30 selection:text-[#0A2342]">
+    <div className="min-h-screen selection:bg-brand-gold/30 selection:text-brand-navy">
       <PageHero
         image={headerBanner}
         eyebrow="Tools"
@@ -66,14 +47,14 @@ export default function LoanCalculator() {
         <div className="grid grid-cols-1 lg:grid-cols-3 gap-6 md:gap-8 items-start">
 
           {/* Left Column: Inputs */}
-          <div className="relative lg:col-span-2 space-y-9 bg-white p-6 md:p-10 rounded-sm border border-[#0A2342]/10 shadow-[0_30px_70px_-45px_rgba(10,35,66,0.45)]">
-            <div className="absolute inset-x-0 top-0 h-[3px] bg-gradient-to-r from-[#C9A24B] via-[#E8D29C] to-[#C9A24B]" />
+          <div className="relative lg:col-span-2 space-y-9 bg-white p-6 md:p-10 rounded-sm border border-brand-navy/10 shadow-[0_30px_70px_-45px_rgba(10,35,66,0.45)]">
+            <div className="absolute inset-x-0 top-0 h-[3px] bg-gradient-to-r from-brand-gold via-brand-gold-pale to-brand-gold" />
 
             {/* Loan Amount */}
             <div className="space-y-4">
               <div className="flex flex-wrap justify-between items-center gap-3">
                 <label htmlFor="loan-amount" className={labelClass}>
-                  <span className={iconRingClass}><Calculator strokeWidth={1.5} className="w-4 h-4 text-[#A07C2C]" /></span>
+                  <span className={iconRingClass}><Calculator strokeWidth={1.5} className="w-4 h-4 text-brand-gold-dark" /></span>
                   Loan Amount
                 </label>
                 <div className="relative">
@@ -97,7 +78,7 @@ export default function LoanCalculator() {
                 aria-label="Loan amount"
                 className={sliderClass}
               />
-              <div className="flex justify-between text-[11px] font-semibold uppercase tracking-wider text-slate-400">
+              <div className="flex justify-between text-sm font-semibold uppercase tracking-wider text-slate-400">
                 <span>₹10K</span>
                 <span>₹1 Cr</span>
               </div>
@@ -107,7 +88,7 @@ export default function LoanCalculator() {
             <div className="space-y-4">
               <div className="flex flex-wrap justify-between items-center gap-3">
                 <label htmlFor="interest-rate" className={labelClass}>
-                  <span className={iconRingClass}><Percent strokeWidth={1.5} className="w-4 h-4 text-[#A07C2C]" /></span>
+                  <span className={iconRingClass}><Percent strokeWidth={1.5} className="w-4 h-4 text-brand-gold-dark" /></span>
                   Interest Rate (p.a)
                 </label>
                 <div className="relative">
@@ -131,7 +112,7 @@ export default function LoanCalculator() {
                 aria-label="Interest rate"
                 className={sliderClass}
               />
-              <div className="flex justify-between text-[11px] font-semibold uppercase tracking-wider text-slate-400">
+              <div className="flex justify-between text-sm font-semibold uppercase tracking-wider text-slate-400">
                 <span>1%</span>
                 <span>20%</span>
               </div>
@@ -141,10 +122,10 @@ export default function LoanCalculator() {
             <div className="space-y-4">
               <div className="flex flex-wrap justify-between items-center gap-3">
                 <span className={labelClass}>
-                  <span className={iconRingClass}><Calendar strokeWidth={1.5} className="w-4 h-4 text-[#A07C2C]" /></span>
+                  <span className={iconRingClass}><Calendar strokeWidth={1.5} className="w-4 h-4 text-brand-gold-dark" /></span>
                   Loan Tenure
                 </span>
-                <div className="flex border border-[#0A2342]/15 p-1 rounded-sm">
+                <div className="flex border border-brand-navy/15 p-1 rounded-sm">
                   <button
                     type="button"
                     onClick={() => {
@@ -154,10 +135,10 @@ export default function LoanCalculator() {
                       }
                     }}
                     aria-pressed={tenureType === 'years'}
-                    className={`px-4 py-1.5 rounded-sm text-xs font-semibold uppercase tracking-[0.14em] transition-colors ${
+                    className={`px-4 py-1.5 rounded-sm text-sm font-semibold uppercase tracking-[0.12em] transition-colors ${
                       tenureType === 'years'
-                        ? 'bg-[#0A2342] text-white'
-                        : 'text-slate-500 hover:text-[#0A2342]'
+                        ? 'bg-brand-navy text-white'
+                        : 'text-slate-500 hover:text-brand-navy'
                     }`}
                   >
                     Years
@@ -171,10 +152,10 @@ export default function LoanCalculator() {
                       }
                     }}
                     aria-pressed={tenureType === 'months'}
-                    className={`px-4 py-1.5 rounded-sm text-xs font-semibold uppercase tracking-[0.14em] transition-colors ${
+                    className={`px-4 py-1.5 rounded-sm text-sm font-semibold uppercase tracking-[0.12em] transition-colors ${
                       tenureType === 'months'
-                        ? 'bg-[#0A2342] text-white'
-                        : 'text-slate-500 hover:text-[#0A2342]'
+                        ? 'bg-brand-navy text-white'
+                        : 'text-slate-500 hover:text-brand-navy'
                     }`}
                   >
                     Months
@@ -192,9 +173,9 @@ export default function LoanCalculator() {
                   aria-label="Loan tenure"
                   className={`flex-grow ${sliderClass}`}
                 />
-                <span className={`${serif} text-2xl md:text-3xl font-medium text-[#0A2342] w-24 text-right tabular-nums`}>
+                <span className={`${serif} text-2xl md:text-3xl font-medium text-brand-navy w-24 text-right tabular-nums`}>
                   {loanTenure}{' '}
-                  <small className="font-sans text-[10px] font-semibold uppercase tracking-wider text-slate-400">
+                  <small className="font-sans text-sm font-semibold uppercase tracking-wider text-slate-400">
                     {tenureType === 'years' ? 'Yrs' : 'Mos'}
                   </small>
                 </span>
@@ -202,14 +183,14 @@ export default function LoanCalculator() {
             </div>
 
             {/* Apply Button & Footnote */}
-            <div className="pt-8 border-t border-[#0A2342]/10 flex flex-col items-center sm:items-start gap-4">
+            <div className="pt-8 border-t border-brand-navy/10 flex flex-col items-center sm:items-start gap-4">
               <Link
                 to="/contact"
-                className="bg-[#0A2342] text-white px-10 py-4 rounded-sm text-xs font-semibold uppercase tracking-[0.16em] hover:bg-[#C9A24B] hover:text-[#0A2342] transition-colors w-full sm:w-auto text-center"
+                className="bg-brand-navy text-white px-10 py-4 rounded-sm text-sm font-semibold uppercase tracking-[0.12em] hover:bg-brand-gold hover:text-brand-navy transition-colors w-full sm:w-auto text-center"
               >
                 Apply For This Loan
               </Link>
-              <p className="text-slate-500 text-xs">*This is an estimate. Actual values may vary based on bank policies.</p>
+              <p className="text-slate-500 text-sm">*This is an estimate. Actual values may vary based on bank policies.</p>
             </div>
 
           </div>
@@ -218,57 +199,57 @@ export default function LoanCalculator() {
           <div className="space-y-5 md:space-y-6 lg:sticky lg:top-28">
 
             {/* EMI Result Card */}
-            <div className="relative bg-[#0A2342] rounded-sm p-7 md:p-9 text-white overflow-hidden" aria-live="polite">
-              <div className="absolute -top-24 -right-24 w-64 h-64 bg-[#C9A24B]/15 rounded-full blur-3xl pointer-events-none"></div>
-              <div className="absolute inset-3 border border-[#C9A24B]/30 rounded-sm pointer-events-none" />
+            <div className="relative bg-brand-navy rounded-sm p-7 md:p-9 text-white overflow-hidden" aria-live="polite">
+              <div className="absolute -top-24 -right-24 w-64 h-64 bg-brand-gold/15 rounded-full blur-3xl pointer-events-none"></div>
+              <div className="absolute inset-3 border border-brand-gold/30 rounded-sm pointer-events-none" />
               <div className="relative">
-                <p className="text-[#E2C582] font-semibold text-[11px] uppercase tracking-[0.24em] mb-3">Your Monthly EMI</p>
+                <p className="text-brand-gold-light font-semibold text-sm uppercase tracking-[0.12em] mb-3">Your Monthly EMI</p>
                 <h2 className={`${serif} text-4xl md:text-5xl font-medium mb-3 tabular-nums`}>{formatCurrency(monthlyEMI)}</h2>
-                <p className="text-slate-300 text-xs">Calculated based on decreasing balance</p>
+                <p className="text-slate-300 text-sm">Calculated based on decreasing balance</p>
               </div>
             </div>
 
             {/* Stats List */}
-            <div className="bg-white rounded-sm p-7 md:p-9 border border-[#0A2342]/10 space-y-5">
+            <div className="bg-white rounded-sm p-7 md:p-9 border border-brand-navy/10 space-y-5">
               <div
-                className="flex h-2 rounded-full overflow-hidden bg-[#C9A24B]"
+                className="flex h-2 rounded-full overflow-hidden bg-brand-gold"
                 role="img"
                 aria-label={`Principal is ${principalShare}% of the total payment, interest is ${100 - principalShare}%`}
               >
-                <div className="h-full bg-[#0A2342] transition-all duration-300" style={{ width: `${principalShare}%` }} />
+                <div className="h-full bg-brand-navy transition-all duration-300" style={{ width: `${principalShare}%` }} />
               </div>
 
               <div className="flex justify-between items-center">
                 <div>
-                  <p className="flex items-center gap-2 text-slate-500 text-[11px] font-semibold uppercase tracking-[0.16em] mb-1">
-                    <span className="w-2 h-2 rounded-full bg-[#0A2342]" /> Principal Amount
+                  <p className="flex items-center gap-2 text-slate-500 text-sm font-semibold uppercase tracking-[0.12em] mb-1">
+                    <span className="w-2 h-2 rounded-full bg-brand-navy" /> Principal Amount
                   </p>
-                  <p className="text-lg font-semibold text-[#0A2342] tabular-nums">{formatCurrency(loanAmount)}</p>
+                  <p className="text-lg font-semibold text-brand-navy tabular-nums">{formatCurrency(loanAmount)}</p>
                 </div>
                 <span className="text-sm font-semibold text-slate-500 tabular-nums">{principalShare}%</span>
               </div>
 
               <div className="flex justify-between items-center">
                 <div>
-                  <p className="flex items-center gap-2 text-slate-500 text-[11px] font-semibold uppercase tracking-[0.16em] mb-1">
-                    <span className="w-2 h-2 rounded-full bg-[#C9A24B]" /> Total Interest
+                  <p className="flex items-center gap-2 text-slate-500 text-sm font-semibold uppercase tracking-[0.12em] mb-1">
+                    <span className="w-2 h-2 rounded-full bg-brand-gold" /> Total Interest
                   </p>
-                  <p className="text-lg font-semibold text-[#0A2342] tabular-nums">{formatCurrency(totalInterest)}</p>
+                  <p className="text-lg font-semibold text-brand-navy tabular-nums">{formatCurrency(totalInterest)}</p>
                 </div>
                 <span className="text-sm font-semibold text-slate-500 tabular-nums">{100 - principalShare}%</span>
               </div>
 
-              <div className="pt-5 border-t border-[#0A2342]/10">
-                <p className="text-[#A07C2C] text-[11px] font-semibold uppercase tracking-[0.16em] mb-1">Total Payment</p>
-                <p className={`${serif} text-3xl font-medium text-[#0A2342] tabular-nums`}>{formatCurrency(totalPayment)}</p>
+              <div className="pt-5 border-t border-brand-navy/10">
+                <p className="text-brand-gold-dark text-sm font-semibold uppercase tracking-[0.12em] mb-1">Total Payment</p>
+                <p className={`${serif} text-3xl font-medium text-brand-navy tabular-nums`}>{formatCurrency(totalPayment)}</p>
               </div>
             </div>
 
             {/* Quick Tip */}
-            <div className="flex gap-4 border-l-2 border-[#C9A24B] bg-[#C9A24B]/10 p-5 md:p-6 rounded-r-sm">
-              <Info strokeWidth={1.5} className="w-5 h-5 text-[#A07C2C] flex-shrink-0 mt-0.5" />
+            <div className="flex gap-4 border-l-2 border-brand-gold bg-brand-gold/10 p-5 md:p-6 rounded-r-sm">
+              <Info strokeWidth={1.5} className="w-5 h-5 text-brand-gold-dark flex-shrink-0 mt-0.5" />
               <p className="text-sm text-slate-700 leading-relaxed">
-                Interest rates may vary based on your credit score. Check our <Link to="/deposits/interest-rates" className="underline underline-offset-2 font-semibold text-[#0A2342] hover:text-[#A07C2C]">Interest Rates</Link> page for current updates.
+                Interest rates may vary based on your credit score. Check our <Link to="/deposits/interest-rates" className="underline underline-offset-2 font-semibold text-brand-navy hover:text-brand-gold-dark">Interest Rates</Link> page for current updates.
               </p>
             </div>
 

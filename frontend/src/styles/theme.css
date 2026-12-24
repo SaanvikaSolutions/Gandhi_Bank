@@ -78,6 +78,37 @@
   --sidebar-ring: oklch(0.439 0 0);
 }
 
+/* Public website brand colors. */
+@theme static {
+  --color-brand-navy: #0A2342;
+  --color-brand-navy-deep: #06172D;
+  --color-brand-navy-mid: #12356A;
+  --color-brand-navy-hover: #13386B;
+  --color-brand-navy-light: #16396A;
+  --color-brand-ink: #0B0F17;
+
+  --color-brand-gold: #C9A24B;
+  --color-brand-gold-dark: #A07C2C;   /* gold for text on white: 3.7:1 */
+  --color-brand-gold-deep: #7A5E1F;   /* gold for small text on white: 6:1 */
+  --color-brand-gold-muted: #B08D3C;
+  --color-brand-gold-light: #E2C582;
+  --color-brand-gold-pale: #E8D29C;
+  --color-brand-gold-soft: #F4D98B;
+  --color-brand-gold-glow: #FFE9A8;
+  --color-brand-gold-shine: #FFF1C1;
+  --color-brand-sparkle: #E2B84B;
+  --color-brand-sparkle-light: #F4D068;
+
+  --color-brand-cream-50: #FBFAF6;
+  --color-brand-cream: #FBF8F0;
+  --color-brand-cream-100: #F5F3EF;
+  --color-brand-cream-200: #F1EEE6;
+  --color-brand-cream-300: #E9E6DD;
+
+  --color-alert: #7A1F1F;
+  --color-alert-highlight: #FFD9A0;
+}
+
 @theme inline {
   --color-background: var(--background);
   --color-foreground: var(--foreground);

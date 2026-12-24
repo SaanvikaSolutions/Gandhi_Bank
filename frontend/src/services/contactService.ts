@@ -6,6 +6,9 @@ export const getContacts = () =>
 export const createContact = (data: any) =>
   API.post("/contact", data);
 
+export const createProductEnquiry = (data: { product: string; name: string; phone: string; amount: number; branchId: string; submissionId: string }) =>
+  API.post<{ success: boolean; message: string }>("/contact/product-enquiries", data);
+
 export const deleteContact = (id: string) =>
   API.delete(`/contact/${id}`);
 

@@ -4,7 +4,7 @@ const interestRateSchema = new mongoose.Schema(
   {
     savingsRate: {
       type: String,
-      default: "3.00%",
+      default: "",
     },
     savingsDescription: {
       type: String,
@@ -36,7 +36,7 @@ const interestRateSchema = new mongoose.Schema(
     },
     lastUpdated: {
       type: String,
-      default: "May 15, 2026",
+      default: "",
     }
   },
   {

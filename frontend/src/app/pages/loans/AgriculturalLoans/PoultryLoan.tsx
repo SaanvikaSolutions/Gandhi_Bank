@@ -31,17 +31,12 @@ const projectDetails = [
 
 export function PoultryLoan() {
   return (
-    <LoanPage path={path}>
+    <LoanPage path={path} eligibility={features.filter(row => ["Purpose", "Security", "Leased Farms"].includes(row.label)).map(row => row.text)} documents={documents} terms={{ annualRate: features.find(row => row.label === "Rate of Interest")?.text }}>
       <LoanDetailLayout
         path={path}
         applyNote="Visit your nearest branch with your property documents and farm estimates, or write to us and our team will guide you."
       >
         <LoanDetailList title="Features & Benefits" rows={features} />
-        <LoanBulletList
-          title="Documents Required"
-          intro="Please bring the following with your application."
-          items={documents}
-        />
         <LoanBulletList
           title="Project Details to Furnish"
           items={projectDetails}

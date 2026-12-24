@@ -1,5 +1,5 @@
 import { Info } from 'lucide-react';
-import { LoanChecklist, LoanListCards, LoanPage } from '../../../components/common/LoanSections';
+import { LoanBulletList, LoanChecklist, LoanPage } from '../../../components/common/LoanSections';
 import { SectionHeading, serif } from '../../../components/common/PageHero';
 
 export function CashcreditLoan() {
@@ -27,7 +27,12 @@ export function CashcreditLoan() {
   ];
 
   return (
-    <LoanPage path="/loans/cash-credit-loan">
+    <LoanPage
+      path="/loans/cash-credit-loan"
+      eligibility={eligibility}
+      documents={['Photo identification and proof of address', 'Commercial Taxes Department licence', 'Business and security documents requested by the branch']}
+      alternativeRepayment="Cash Credit is a revolving facility. Interest is charged on the amount used and the limit is reviewed annually."
+    >
       <LoanChecklist eyebrow="At a Glance" title="Key Features" items={futures} />
 
       {/* About */}
@@ -41,20 +46,17 @@ export function CashcreditLoan() {
         </div>
       </section>
 
-      <LoanListCards
-        cards={[
-          { title: 'Eligibility', items: eligibility },
-          { title: 'Renewal Process', items: renewal },
-        ]}
-      />
+      <div className="mx-auto max-w-7xl px-4 pb-12 md:px-8">
+        <LoanBulletList title="Renewal Process" items={renewal} />
+      </div>
 
       {/* Board approval note */}
       <section className="pb-14 md:pb-24">
         <div className="max-w-7xl mx-auto px-4 md:px-8">
-          <div className="flex gap-4 md:gap-5 border-l-2 border-[#C9A24B] bg-[#C9A24B]/10 px-6 py-6 md:px-8 md:py-7 rounded-r-sm">
-            <Info strokeWidth={1.4} className="w-6 h-6 text-[#A07C2C] flex-shrink-0 mt-0.5" />
+          <div className="flex gap-4 md:gap-5 border-l-2 border-brand-gold bg-brand-gold/10 px-6 py-6 md:px-8 md:py-7 rounded-r-sm">
+            <Info strokeWidth={1.4} className="w-6 h-6 text-brand-gold-dark flex-shrink-0 mt-0.5" />
             <p className="text-slate-700 leading-relaxed">
-              <strong className={`${serif} font-medium text-lg text-[#0A2342] mr-1`}>Important:</strong> The sanction and renewal of Cash Credit
+              <strong className={`${serif} font-medium text-lg text-brand-navy mr-1`}>Important:</strong> The sanction and renewal of Cash Credit
               limits are subject to approval by the Board of Management. The
               decision of the Board shall be final.
             </p>

@@ -1,11 +1,14 @@
 import { BankBrand } from "../common/BankBrand";
 import { useState, useEffect, useMemo, useRef } from 'react';
 import { Link, useLocation, useNavigate } from 'react-router-dom';
-import { Menu, X, ChevronDown, Phone, Search, MapPin, ArrowRight, Home, Info, Landmark, Briefcase, Download, Gavel, Mail,FileText, Globe } from 'lucide-react';
+import { Menu, X, ChevronDown, Phone, Search, MapPin, Home, Info, Landmark, Briefcase, Gavel, Mail, FileText, Globe, TrendingUp } from 'lucide-react';
 import logo from "../../../assets/banklogo.jpeg";
 import { getCategoryTree } from "../../../services/loanCategoryService";
 import { getCategoryTree as getServicesTree } from "../../../services/serviceCategoryService";
 import gandhi from "../../../assets/gandhilogo.png";
+import { deaFundSectionId, possessionsListUrl, unclaimedDepositsPath } from '../../data/publicDocumentLinks';
+import TextSizeControl from "../common/TextSizeControl";
+import { DesktopNavigationMenu, MobileNavigationMenu, type NavigationItem } from './NavigationMenus';
 
 type NavbarProps = {
   isOpen: boolean;
@@ -15,8 +18,8 @@ type NavbarProps = {
 export function Navbar({ isOpen, setIsOpen }: NavbarProps) {
   const [isScrolled, setIsScrolled] = useState(false);
   const [activeDropdown, setActiveDropdown] = useState<string | null>(null);
-  const [activeSubDropdown, setActiveSubDropdown] = useState<string | null>(null);
   const dropdownCloseTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const mobileMenuButtonRef = useRef<HTMLButtonElement>(null);
 
   const cancelDropdownClose = () => {
     if (dropdownCloseTimer.current) {
@@ -28,7 +31,12 @@ export function Navbar({ isOpen, setIsOpen }: NavbarProps) {
   const closeDropdowns = () => {
     cancelDropdownClose();
     setActiveDropdown(null);
-    setActiveSubDropdown(null);
+  };
+
+  const closeMobileMenu = () => {
+    setIsOpen(false);
+    closeDropdowns();
+    mobileMenuButtonRef.current?.focus();
   };
 
   // Short grace period so a desktop dropdown does not vanish when the pointer briefly slips off it
@@ -36,7 +44,6 @@ export function Navbar({ isOpen, setIsOpen }: NavbarProps) {
     cancelDropdownClose();
     dropdownCloseTimer.current = setTimeout(closeDropdowns, 180);
   };
-  const [activeMobileCategory, setActiveMobileCategory] = useState<string | null>(null);
   const location = useLocation();
   const navigate = useNavigate();
   const [searchQuery, setSearchQuery] = useState('');
@@ -48,7 +55,6 @@ export function Navbar({ isOpen, setIsOpen }: NavbarProps) {
   const [showSearchDropdown, setShowSearchDropdown] = useState<boolean>(false);
   const [selectedLanguage, setSelectedLanguage] = useState<string>('English');
   const [showLanguageDropdown, setShowLanguageDropdown] = useState<boolean>(false);
-
   const languages = useMemo(() => [
     { name: 'English', code: 'en', label: 'English' },
     { name: 'Telugu', code: 'te', label: 'తెలుగు' },
@@ -186,52 +192,118 @@ export function Navbar({ isOpen, setIsOpen }: NavbarProps) {
   useEffect(() => {
     setIsOpen(false);
     setActiveDropdown(null);
-    setActiveSubDropdown(null);
-    setActiveMobileCategory(null);
   }, [location, setIsOpen]);
 
-  const isActive = (item: { path?: string; submenu?: any[] }) => {
-    if (item.path) {
-      return item.path === '/'
-        ? location.pathname === '/'
-        : location.pathname.startsWith(item.path);
-    }
-    return item.submenu?.some((s: any) => {
-      if (s.path) return location.pathname.startsWith(s.path);
-      if (s.submenu) return s.submenu.some((inner: any) => location.pathname.startsWith(inner.path));
-      return false;
-    }) ?? false;
-  };
+  useEffect(() => {
+    const mobileNavigation = document.getElementById('mobile-navigation');
+    if (!mobileNavigation) return;
+    mobileNavigation.inert = !isOpen;
+    if (!isOpen) return;
 
-  const menuItems = [
-    { title: 'HOME', path: '/', icon: <Home className="w-4 h-4" /> },
+    const previousOverflow = document.body.style.overflow;
+    document.body.style.overflow = 'hidden';
+    mobileNavigation.querySelector<HTMLElement>('button')?.focus();
+    const desktop = window.matchMedia('(min-width: 64rem)');
+    const closeAtDesktop = () => { if (desktop.matches) setIsOpen(false); };
+    desktop.addEventListener('change', closeAtDesktop);
+    const handleMobileMenuKeyDown = (event: KeyboardEvent) => {
+      if (event.key === 'Escape') {
+        closeMobileMenu();
+      } else if (event.key === 'Tab') {
+        const items = Array.from(mobileNavigation.querySelectorAll<HTMLElement>('button:not(:disabled), a[href]'));
+        const first = items[0];
+        const last = items[items.length - 1];
+        if (event.shiftKey && document.activeElement === first) {
+          event.preventDefault();
+          last?.focus();
+        } else if (!event.shiftKey && document.activeElement === last) {
+          event.preventDefault();
+          first?.focus();
+        }
+      }
+    };
+    document.addEventListener('keydown', handleMobileMenuKeyDown);
+    return () => {
+      document.body.style.overflow = previousOverflow;
+      document.removeEventListener('keydown', handleMobileMenuKeyDown);
+      desktop.removeEventListener('change', closeAtDesktop);
+    };
+  }, [isOpen, setIsOpen]);
+
+  const isPathActive = (path: string) =>
+    location.pathname === path ||
+    (path !== '/' && location.pathname.startsWith(`${path}/`));
+
+  const isActive = (item: NavigationItem): boolean =>
+    item.path ? isPathActive(item.path) : item.submenu?.some(isActive) ?? false;
+
+  const staticServiceLinks = [
+    { title: 'Current Account Services', path: '/services/current-account' },
+    { title: 'Savings Account Services', path: '/services/savings-account' },
+    { title: 'Internet Banking', path: '/services/internet-banking' },
+    { title: 'Mobile Banking', path: '/services/mobile-banking' },
+    { title: 'Money Transfers', path: '/services/money-transfers' },
+    { title: 'Debit Cards', path: '/services/debit-cards' },
+    { title: 'Fixed Deposits Service', path: '/services/fixed-deposits' },
+    { title: 'Recurring Deposits Service', path: '/services/recurring-deposits' },
+    { title: 'Locker Closure Process', path: '/services/locker-closure-process' },
+    { title: 'Safe Deposit Lockers', path: '/services/safe-deposit-lockers' },
+    { title: 'Service Charges', path: '/services/service-charges' },
+    { title: 'Unclaimed Depositors List', path: '/services/unclaimed-depositors-list' },
+  ];
+
+  const dynamicServiceLinks = dynamicServices.flatMap((category: any) => {
+    if (!category.submenu) {
+      return category.path && category.path !== '/deposits/interest-rates' ? [category] : [];
+    }
+
+    return category.submenu.flatMap((service: any) => {
+      if (service.submenu) {
+        return service.submenu.map((innerItem: any) => ({
+          title: `${category.title}: ${service.title}: ${innerItem.title}`,
+          path: innerItem.path,
+        }));
+      }
+
+      return service.path
+        ? [{ title: `${category.title}: ${service.title}`, path: service.path }]
+        : [];
+    });
+  });
+
+  const bankingServiceLinks = [...staticServiceLinks, ...dynamicServiceLinks].filter(
+    (service, index, services) => services.findIndex((candidate) => candidate.path === service.path) === index
+  );
+
+  const menuItems: NavigationItem[] = [
     {
-      title: 'ABOUT US',
-      icon: <Info className="w-4 h-4" />,
+      title: 'HOME',
+      icon: <Home className="w-4 h-4" />,
       submenu: [
-        { title: 'About Bank', path: '/about' },
-        { title: 'Auditors Report', path: '/auditors-report' },
-        { title: 'Banking Ombudsman', path: '/banking-ombudsman' },
-        { title: 'Branches', path: '/branches' },
-        { title: 'Chairmans Report', path: '/chairmans-report' },
-        { title: 'Financial Statements', path: '/financial-statements' },
-        { title: 'History', path: '/history' },
-        { title: 'Management', path: '/management' },
-        { title: 'Mobile Application Privacy Policy', path: '/mobile-app-privacy-policy' },
-        { title: 'Vision & Mission', path: '/vision-mission' },
-      ]
+        { title: 'Home', path: '/' },
+        { title: 'Privacy Policy', path: '/privacy' },
+        { title: 'Terms & Conditions', path: '/terms' },
+        { title: 'Disclaimer', path: '/disclaimer' },
+        { title: 'Grievance Redressal', path: '/banking-ombudsman' },
+      ],
     },
-    // {
-    //   title: 'DEPOSITS',
-    //   icon: <Landmark className="w-4 h-4" />,
-    //   submenu: [
-    //     { title: 'Savings Account', path: '/deposits/savings-account' },
-    //     { title: 'Current Account', path: '/deposits/current-account' },
-    //     { title: 'Fixed Deposit', path: '/deposits/fixed-deposit' },
-    //     { title: 'Recurring Deposit', path: '/deposits/recurring-deposit' },
-    //     { title: 'Interest Rates', path: '/deposits/interest-rates' },
-    //   ]
-    // },
+    {
+      title: 'DEPOSITS',
+      icon: <Landmark className="w-4 h-4" />,
+      submenu: [
+        {
+          title: 'Deposit Products',
+          submenu: [
+            { title: 'Savings Account', path: '/deposits/savings-account' },
+            { title: 'Current Account', path: '/deposits/current-account' },
+            { title: 'Fixed Deposit', path: '/deposits/fixed-deposit' },
+            { title: 'Recurring Deposit', path: '/deposits/recurring-deposit' },
+            { title: 'Compare Deposits', path: '/deposits/compare' },
+          ],
+        },
+        { title: 'Other Banking Services', submenu: bankingServiceLinks },
+      ],
+    },
     {
       title: 'LOANS',
       icon: <Briefcase className="w-4 h-4" />,
@@ -285,78 +357,53 @@ export function Navbar({ isOpen, setIsOpen }: NavbarProps) {
       ]
     },
     {
-      title: 'SERVICES',
-      icon: <Landmark className="w-4 h-4" />,
-      submenu: dynamicServices.length > 0 ? dynamicServices : [
-        {
-          title: 'Accounts',
-          submenu: [
-            { title: 'Current Account', path: '/services/current-account' },
-            { title: 'Savings Account', path: '/services/savings-account' }
-          ]
-        },
-
-        {
-          title: 'Banking Channels',
-          submenu: [
-            { title: 'Internet Banking', path: '/services/internet-banking' },
-            { title: 'Mobile Banking', path: '/services/mobile-banking' },
-            { title: 'Money Transfers', path: '/services/money-transfers' }
-          ]
-        },
-
-        {
-          title: 'Cards',
-          submenu: [
-            { title: 'Debit Cards', path: '/services/debit-cards' }
-          ]
-        },
-        
-        {
-          title: 'Deposits',
-          submenu: [
-            { title: 'Fixed Deposits', path: '/services/fixed-deposits' },
-            { title: 'Recurring Deposits', path: '/services/recurring-deposits' }
-          ]
-        },
-
-        {
-          title: 'Locker Services',
-          submenu: [
-            { title: 'Locker Closure Process', path: '/services/locker-closure-process' },
-            { title: 'Safe Deposit Lockers', path: '/services/safe-deposit-lockers' }
-          ]
-        },
-
-        {
-          title: 'Charges & Information',
-          submenu: [
-            { title: 'Service Charges', path: '/services/service-charges' },
-            { title: 'Unclaimed Depositors List', path: '/services/unclaimed-depositors-list' }
-          ]
-        },
-        { title: 'Interest Rates', path: '/deposits/interest-rates' },
-      ]
+      title: 'INTEREST RATES',
+      path: '/deposits/interest-rates',
+      icon: <TrendingUp className="w-4 h-4" />,
     },
     {
-      title:'INVESTOR INFO',
-      icon: <FileText className="w-4 h-4" />,
-      submenu:[
-          { title: 'Annual Reports', path: '/investor-info/annual-reports', icon: <Download className="w-4 h-4" /> },
-          { title: 'Downloads', path: '/investor-info/downloads', icon: <Download className="w-4 h-4" /> },
-          { title: 'Ombudsman', path: '/investor-info/banking-ombudsman', icon: <Download className="w-4 h-4" /> },
-        ]
+      title: 'BRANCHES',
+      path: '/branches',
+      icon: <MapPin className="w-4 h-4" />,
     },
     {
-      title: 'MEDIA',
+      title: 'NOTICES',
+      icon: <Gavel className="w-4 h-4" />,
       submenu: [
-        { title: 'Gallery', path: '/Media/gallery' },
-        { title: 'Videos', path: '/Media/Videos' },
-      ]
+        { title: 'Auctions', path: '/auctions' },
+        { title: 'Annual Reports', path: '/investor-info/annual-reports' },
+        { title: 'Downloads', path: '/investor-info/downloads' },
+      ],
     },
-    { title: 'CAREERS', path: '/careers', icon: <Briefcase className="w-4 h-4" /> },
-    { title: 'AUCTIONS', path: '/auctions', icon: <Gavel className="w-4 h-4" /> },
-    { title: 'CONTACT', path: '/contact', icon: <Mail className="w-4 h-4" /> },
+    {
+      title: 'ABOUT',
+      icon: <Info className="w-4 h-4" />,
+      submenu: [
+        { title: 'About Bank', path: '/about' },
+        { title: 'Auditors Report', path: '/auditors-report' },
+        { title: 'Banking Ombudsman', path: '/banking-ombudsman' },
+        { title: 'Investor Grievances', path: '/investor-info/grievances' },
+        { title: 'Chairmans Report', path: '/chairmans-report' },
+        { title: 'Financial Statements', path: '/financial-statements' },
+        { title: 'History', path: '/history' },
+        { title: 'Management', path: '/management' },
+        { title: 'Mobile Application Privacy Policy', path: '/mobile-app-privacy-policy' },
+        { title: 'Vision & Mission', path: '/vision-mission' },
+        { title: 'Careers', path: '/careers' },
+        {
+          title: 'Media',
+          submenu: [
+            { title: 'Gallery', path: '/Media/gallery' },
+            { title: 'Videos', path: '/Media/Videos' },
+          ],
+        },
+      ],
+    },
+    {
+      title: 'CONTACT',
+      path: '/contact',
+      icon: <Mail className="w-4 h-4" />,
+    },
   ];
 
   const searchableItems = useMemo(() => {
@@ -373,47 +420,35 @@ export function Navbar({ isOpen, setIsOpen }: NavbarProps) {
       return p;
     };
 
+    const categoryNames: Record<string, string> = {
+      DEPOSITS: 'Deposits',
+      LOANS: 'Loans',
+      'INTEREST RATES': 'Interest Rates',
+      BRANCHES: 'Branches',
+      NOTICES: 'Notices',
+      ABOUT: 'About',
+      HOME: 'General',
+      CONTACT: 'General',
+    };
+
+    const addItems = (entries: any[], category: string, parent?: string) => {
+      entries.forEach((entry) => {
+        if (entry.path) {
+          items.push({
+            title: entry.title,
+            path: normalizePath(entry.path),
+            category,
+            ...(parent ? { subcategory: parent } : {}),
+          });
+        }
+        if (entry.submenu) addItems(entry.submenu, category, entry.title);
+      });
+    };
+
     menuItems.forEach((menuItem) => {
-      if (menuItem.title === 'HOME') return;
-
-      const category = menuItem.title === 'ABOUT US' ? 'About Us' :
-                       menuItem.title === 'LOANS' ? 'Loans' :
-                       menuItem.title === 'SERVICES' ? 'Services' :
-                       menuItem.title === 'INVESTOR INFO' ? 'Investor Info' :
-                       menuItem.title === 'MEDIA' ? 'Media' : 'General';
-
-      if (menuItem.path) {
-        items.push({
-          title: menuItem.title,
-          path: normalizePath(menuItem.path),
-          category: 'General'
-        });
-      }
-
-      if (menuItem.submenu) {
-        menuItem.submenu.forEach((subItem: any) => {
-          if (subItem.submenu) {
-            subItem.submenu.forEach((innerItem: any) => {
-              if (innerItem.path) {
-                items.push({
-                  title: innerItem.title,
-                  path: normalizePath(innerItem.path),
-                  category: category,
-                  subcategory: subItem.title
-                });
-              }
-            });
-          } else {
-            if (subItem.path) {
-              items.push({
-                title: subItem.title,
-                path: normalizePath(subItem.path),
-                category: category
-              });
-            }
-          }
-        });
-      }
+      const category = categoryNames[menuItem.title] || 'General';
+      if (menuItem.path) addItems([menuItem], category);
+      if (menuItem.submenu) addItems(menuItem.submenu, category);
     });
 
     return items;
@@ -556,19 +591,23 @@ export function Navbar({ isOpen, setIsOpen }: NavbarProps) {
   return (
     <>
       {/* Top Bar */}
-      <div className="hidden lg:block bg-[#0A2342] text-white py-2 px-4 relative z-[60]">
+      <div className="hidden lg:block bg-brand-navy text-white py-2 px-4 relative z-[60] print:hidden">
         <div className="max-w-7xl mx-auto flex items-center justify-between text-sm">
-          <div className="flex items-center gap-4 flex-shrink-0">
-            <span>Savings</span><span>|</span><span>Possessions List</span><span>|</span><span>DEA Fund</span>
+          <div className="flex items-center gap-3 xl:gap-4 flex-shrink-0">
+            <Link to="/deposits/savings-account" className="hover:underline">Savings</Link>
+            <span aria-hidden="true">|</span>
+            <a href={possessionsListUrl} className="hover:underline">Possessions List</a>
+            <span aria-hidden="true">|</span>
+            <Link to={`${unclaimedDepositsPath}#${deaFundSectionId}`} className="hover:underline">DEA Fund</Link>
           </div>
           {/* The address gives up room (truncates) when the search field expands */}
-          <div className="flex items-center gap-2 text-white/90 min-w-0 mx-2">
-            <MapPin className="w-4 h-4 text-[#C9A24B] flex-shrink-0" />
+          <div className="hidden xl:flex items-center gap-2 text-white/90 min-w-0 mx-2">
+            <MapPin className="w-4 h-4 text-brand-gold flex-shrink-0" />
             <span className="truncate">Museum Road, Governorpet, Vijayawada - 520002</span>
           </div>
-          <div className="flex items-center gap-4 flex-shrink-0">
+          <div className="flex items-center gap-3 xl:gap-4 flex-shrink-0">
             <div className="relative search-container">
-              <div className="flex items-center bg-white/10 rounded-full px-3 py-1 border border-transparent transition-colors duration-300 hover:bg-white/15 focus-within:bg-white/15 focus-within:border-[#C9A24B]/70">
+              <div className="flex items-center bg-white/10 rounded-full px-3 py-1 border border-transparent transition-colors duration-300 hover:bg-white/15 focus-within:bg-white/15 focus-within:border-brand-gold/70">
                 <Search className="w-4 h-4 mr-2 text-white/70 flex-shrink-0" />
                 <input
                   type="text"
@@ -606,7 +645,7 @@ export function Navbar({ isOpen, setIsOpen }: NavbarProps) {
                     ) : (
                       Object.keys(groupedSearchItems).map((categoryName) => (
                         <div key={categoryName} className="mb-2">
-                          <div className="px-3 py-1.5 text-[11px] font-bold text-gray-400 uppercase tracking-wider bg-gray-50/55 rounded-md">
+                          <div className="px-3 py-1.5 text-sm font-bold text-gray-400 uppercase tracking-wider bg-gray-50/55 rounded-md">
                             {categoryName}
                           </div>
                           <div className="mt-1 space-y-0.5">
@@ -624,13 +663,13 @@ export function Navbar({ isOpen, setIsOpen }: NavbarProps) {
                                   onMouseEnter={() => setActiveSearchIndex(globalIndex)}
                                   className={`flex flex-col px-3 py-2 rounded-lg text-sm transition-all ${
                                     isSelected 
-                                      ? 'bg-[#0A2342]/5 text-[#0A2342] font-medium border-l-4 border-[#C9A24B] pl-2' 
+                                      ? 'bg-brand-navy/5 text-brand-navy font-medium border-l-4 border-brand-gold pl-2'
                                       : 'hover:bg-gray-50 text-gray-700 pl-3'
                                   }`}
                                 >
                                   <span>{item.title}</span>
                                   {item.subcategory && (
-                                    <span className="text-[10px] text-gray-400 mt-0.5">
+                                    <span className="text-sm text-gray-400 mt-0.5">
                                       {item.subcategory}
                                     </span>
                                   )}
@@ -646,13 +685,15 @@ export function Navbar({ isOpen, setIsOpen }: NavbarProps) {
               )}
             </div>
 
+            <TextSizeControl />
+
             {/* Language Selector */}
             <div className="relative language-container">
               <button 
                 onClick={() => setShowLanguageDropdown(!showLanguageDropdown)}
-                className="flex items-center gap-1.5 bg-white/10 hover:bg-white/20 px-3 py-1 rounded-full text-xs font-medium text-white transition-colors cursor-pointer"
+                className="flex items-center gap-1.5 bg-white/10 hover:bg-white/20 px-3 py-1 rounded-full text-sm font-medium text-white transition-colors cursor-pointer"
               >
-                <Globe className="w-3.5 h-3.5 text-[#C9A24B]" />
+                <Globe className="w-3.5 h-3.5 text-brand-gold" />
                 <span>{selectedLanguage}</span>
                 <ChevronDown className={`w-3 h-3 text-white/70 transition-transform ${showLanguageDropdown ? 'rotate-180' : ''}`} />
               </button>
@@ -666,10 +707,10 @@ export function Navbar({ isOpen, setIsOpen }: NavbarProps) {
                         changeLanguage(lang.code, lang.name);
                         setShowLanguageDropdown(false);
                       }}
-                      className={`w-full text-left px-4 py-2.5 text-xs hover:bg-gray-50 transition-colors flex items-center justify-between ${selectedLanguage === lang.name ? 'font-semibold text-[#0A2342] bg-[#0A2342]/5' : 'text-gray-700'}`}
+                      className={`w-full text-left px-4 py-2.5 text-sm hover:bg-gray-50 transition-colors flex items-center justify-between ${selectedLanguage === lang.name ? 'font-semibold text-brand-navy bg-brand-navy/5' : 'text-gray-700'}`}
                     >
                       <span>{lang.name}</span>
-                      <span className="text-[10px] text-gray-400">{lang.label}</span>
+                      <span className="text-sm text-gray-400">{lang.label}</span>
                     </button>
                   ))}
                 </div>
@@ -678,7 +719,7 @@ export function Navbar({ isOpen, setIsOpen }: NavbarProps) {
 
             <div className="flex items-center gap-2">
               <Phone className="w-4 h-4" />
-              <span>0866-2433379 / 0866-2436365</span>
+              <span>0866-2433379<span className="hidden xl:inline"> / 0866-2436365</span></span>
             </div>
           </div>
         </div>
@@ -687,122 +728,63 @@ export function Navbar({ isOpen, setIsOpen }: NavbarProps) {
       {/* Main Navbar */}
       <nav className={`sticky top-0 z-50 transition-all duration-300 ${isScrolled ? 'bg-white shadow-lg' : 'bg-white'}`}>
         <div className="max-w-7xl mx-auto px-4 lg:px-3">
-          <div className="flex justify-between items-center h-20 lg:h-24 relative">
+          <div className="flex flex-wrap justify-between items-center h-20 md:h-auto md:min-h-20 lg:h-24 relative">
 
             {/* Logo */}
-            <Link to="/" className={`flex items-center gap-2 md:gap-3 min-w-0 lg:flex-shrink-0 transition-opacity duration-200 ${showMobileSearch ? 'opacity-0 pointer-events-none' : 'opacity-100'}`}>
+            <Link to="/" aria-current={location.pathname === '/' ? 'page' : undefined} className={`flex items-center gap-2 md:gap-3 min-w-0 md:order-1 md:flex-shrink-0 lg:order-none transition-opacity duration-200 ${showMobileSearch ? 'opacity-0 pointer-events-none' : 'opacity-100'}`}>
               <BankBrand headings />
-              <img src={gandhi} alt="Mahatma Gandhi" className="w-10 h-10 sm:w-12 sm:h-12 flex-shrink-0 object-contain lg:hidden ml-1" />
+              <img src={gandhi} alt="Mahatma Gandhi" className="w-10 h-10 sm:w-12 sm:h-12 flex-shrink-0 object-contain md:hidden ml-1" />
             </Link>
 
             {/* ===================== DESKTOP MENU ===================== */}
-            <div className="hidden lg:flex items-stretch self-stretch gap-0.5 xl:gap-1">
+            <div className="hidden min-w-0 lg:flex lg:flex-1 lg:flex-wrap lg:justify-center lg:self-stretch items-stretch gap-0 xl:gap-1">
               {menuItems.map((item, index) => {
                 const isDropdownOpen = activeDropdown === item.title;
-                const rowClass = 'flex items-center justify-between gap-4 mx-2 px-3 py-2.5 rounded-md text-sm text-left transition-colors';
-                const rowIdle = 'text-gray-700 hover:bg-[#C9A24B]/20 hover:text-[#0A2342] hover:shadow-[inset_3px_0_0_#C9A24B]';
-                const rowCurrent = 'bg-[#C9A24B]/30 text-[#0A2342] font-semibold shadow-[inset_3px_0_0_#C9A24B]';
-                const panelClass = 'bg-white border border-gray-100 border-t-2 border-t-[#C9A24B] rounded-b-xl py-2 shadow-[0_20px_45px_-15px_rgba(10,35,66,0.35)]';
 
                 return (
                   <div
                     key={index}
                     className="relative flex items-center"
-                    onMouseEnter={() => {
+                    onPointerEnter={event => {
+                      if (event.pointerType !== 'mouse') return;
                       cancelDropdownClose();
-                      if (activeDropdown !== item.title) setActiveSubDropdown(null);
                       setActiveDropdown(item.submenu ? item.title : null);
                     }}
-                    onMouseLeave={scheduleDropdownClose}
+                    onPointerLeave={event => {
+                      if (event.pointerType === 'mouse' && !event.currentTarget.querySelector(':focus-visible')) scheduleDropdownClose();
+                    }}
                     onBlur={(e) => {
                       if (!e.currentTarget.contains(e.relatedTarget as Node)) closeDropdowns();
                     }}
                     onKeyDown={(e) => {
-                      if (e.key === 'Escape') closeDropdowns();
+                      if (e.key === 'Escape' && isDropdownOpen) {
+                        closeDropdowns();
+                        e.currentTarget.querySelector('button')?.focus();
+                      }
                     }}
                   >
                     {item.submenu ? (
                       <>
                         <button
                           type="button"
-                          aria-haspopup="true"
                           aria-expanded={isDropdownOpen}
-                          onClick={() => {
+                          aria-controls={isDropdownOpen ? `desktop-menu-${index}` : undefined}
+                          onClick={event => {
                             cancelDropdownClose();
-                            setActiveDropdown(item.title);
+                            setActiveDropdown(isDropdownOpen && event.detail === 0 ? null : item.title);
                           }}
-                          className={`relative px-1.5 xl:px-2 py-2 text-xs xl:text-sm font-semibold whitespace-nowrap transition-colors flex items-center gap-0.5 xl:gap-1 cursor-pointer after:absolute after:left-1.5 after:right-1.5 xl:after:left-2 xl:after:right-2 after:-bottom-0.5 after:h-0.5 after:rounded-full after:bg-[#C9A24B] after:transition-transform after:duration-300 after:origin-left ${isActive(item) || isDropdownOpen ? 'text-[#0A2342] after:scale-x-100' : 'text-gray-700 hover:text-[#0A2342] after:scale-x-0 hover:after:scale-x-100'}`}
+                          className={`relative px-1 xl:px-1.5 py-2 text-sm font-semibold whitespace-nowrap transition-colors flex items-center gap-0.5 xl:gap-1 cursor-pointer after:absolute after:left-1.5 after:right-1.5 xl:after:left-2 xl:after:right-2 after:-bottom-0.5 after:h-0.5 after:rounded-full after:bg-brand-gold after:transition-transform after:duration-300 after:origin-left ${isActive(item) || isDropdownOpen ? 'text-brand-navy after:scale-x-100' : 'text-gray-700 hover:text-brand-navy after:scale-x-0 hover:after:scale-x-100'}`}
                         >
                           {item.title}
-                          <ChevronDown className={`w-3.5 h-3.5 xl:w-4 xl:h-4 flex-shrink-0 transition-transform duration-200 ${isDropdownOpen ? 'rotate-180 text-[#C9A24B]' : ''}`} />
+                          <ChevronDown className={`w-3.5 h-3.5 xl:w-4 xl:h-4 flex-shrink-0 transition-transform duration-200 ${isDropdownOpen ? 'rotate-180 text-brand-gold' : ''}`} />
                         </button>
 
-                        {/* Panel hangs from the bottom edge of the navbar */}
                         {isDropdownOpen && (
-                          <div className="absolute top-full left-0 z-50 animate-in fade-in slide-in-from-top-1 duration-200">
-                            <div className={`min-w-60 w-max max-w-xs ${panelClass}`}>
-                              {item.submenu.map((subItem: any, subIndex: number) => (
-                                <div key={subIndex} className="relative">
-
-                                  {/* ── Has nested submenu (e.g. LOANS categories) ── */}
-                                  {'submenu' in subItem ? (
-                                    <>
-                                      <button
-                                        type="button"
-                                        aria-haspopup="true"
-                                        aria-expanded={activeSubDropdown === subItem.title}
-                                        onMouseEnter={() => setActiveSubDropdown(subItem.title)}
-                                        onClick={() => setActiveSubDropdown(subItem.title)}
-                                        className={`w-[calc(100%-1rem)] cursor-pointer ${rowClass} ${
-                                          activeSubDropdown === subItem.title
-                                            ? 'bg-[#C9A24B]/20 text-[#0A2342] font-medium shadow-[inset_3px_0_0_#C9A24B]'
-                                            : subItem.submenu.some((innerItem: any) => innerItem.path === location.pathname)
-                                              ? 'text-[#0A2342] font-semibold hover:bg-[#C9A24B]/20 hover:shadow-[inset_3px_0_0_#C9A24B]'
-                                              : rowIdle
-                                        }`}
-                                      >
-                                        {subItem.title}
-                                        <ChevronDown className={`w-3.5 h-3.5 -rotate-90 flex-shrink-0 transition-all duration-200 ${activeSubDropdown === subItem.title ? 'text-[#C9A24B] translate-x-0.5' : 'text-gray-400'}`} />
-                                      </button>
-
-                                      {/* Inner submenu panel: stays open until another row is hovered */}
-                                      {activeSubDropdown === subItem.title && subItem.submenu.length > 0 && (
-                                        <div className="absolute left-full top-0 -mt-2.5 pl-1.5 z-50 animate-in fade-in slide-in-from-left-1 duration-150">
-                                          <div className={`w-64 max-h-[70vh] overflow-y-auto ${panelClass}`}>
-                                            {subItem.submenu.map((innerItem: any, innerIndex: number) => (
-                                              <Link
-                                                key={innerIndex}
-                                                to={innerItem.path}
-                                                onClick={closeDropdowns}
-                                                className={`${rowClass} ${location.pathname === innerItem.path ? rowCurrent : rowIdle}`}
-                                              >
-                                                {innerItem.title}
-                                              </Link>
-                                            ))}
-                                          </div>
-                                        </div>
-                                      )}
-                                    </>
-
-                                  ) : (
-                                    /* ── Flat link (ABOUT US, DEPOSITS, SERVICES) ── */
-                                    <Link
-                                      to={subItem.path}
-                                      onClick={closeDropdowns}
-                                      onMouseEnter={() => setActiveSubDropdown(null)}
-                                      className={`${rowClass} ${location.pathname === subItem.path ? rowCurrent : rowIdle}`}
-                                    >
-                                      {subItem.title}
-                                    </Link>
-                                  )}
-                                </div>
-                              ))}
-                            </div>
-                          </div>
+                          <DesktopNavigationMenu id={`desktop-menu-${index}`} items={item.submenu} pathname={location.pathname} isPathActive={isPathActive} close={closeDropdowns} />
                         )}
                       </>
                     ) : (
-                      <Link to={item.path!} className={`relative px-1.5 xl:px-2 py-2 text-xs xl:text-sm font-semibold whitespace-nowrap transition-colors flex items-center after:absolute after:left-1.5 after:right-1.5 xl:after:left-2 xl:after:right-2 after:-bottom-0.5 after:h-0.5 after:rounded-full after:bg-[#C9A24B] after:transition-transform after:duration-300 after:origin-left ${isActive(item) ? 'text-[#0A2342] after:scale-x-100' : 'text-gray-700 hover:text-[#0A2342] after:scale-x-0 hover:after:scale-x-100'}`}>
+                      <Link to={item.path!} aria-current={location.pathname === item.path ? 'page' : undefined} className={`relative px-1 xl:px-1.5 py-2 text-sm font-semibold whitespace-nowrap transition-colors flex items-center after:absolute after:left-1.5 after:right-1.5 xl:after:left-2 xl:after:right-2 after:-bottom-0.5 after:h-0.5 after:rounded-full after:bg-brand-gold after:transition-transform after:duration-300 after:origin-left ${isActive(item) ? 'text-brand-navy after:scale-x-100' : 'text-gray-700 hover:text-brand-navy after:scale-x-0 hover:after:scale-x-100'}`}>
                         {item.title}
                       </Link>
                     )}
@@ -817,7 +799,7 @@ export function Navbar({ isOpen, setIsOpen }: NavbarProps) {
             </div>
 
             {/* Mobile Trigger Buttons */}
-            <div className="flex items-center lg:hidden search-container">
+            <div className="flex md:order-2 lg:order-none items-center lg:hidden search-container">
               {showMobileSearch ? (
                 <div className="absolute inset-0 flex flex-col bg-white px-4 z-20 h-20 justify-center">
                   <div className="flex items-center bg-gray-100 rounded-lg px-3 py-2 w-full">
@@ -835,7 +817,9 @@ export function Navbar({ isOpen, setIsOpen }: NavbarProps) {
                       autoFocus
                       className="bg-transparent outline-none w-full text-sm text-gray-800"
                     />
-                    <button 
+                    <button
+                      type="button"
+                      aria-label="Close search"
                       onClick={() => {
                         setShowMobileSearch(false);
                         setSearchQuery('');
@@ -856,7 +840,7 @@ export function Navbar({ isOpen, setIsOpen }: NavbarProps) {
                         ) : (
                           Object.keys(groupedSearchItems).map((categoryName) => (
                             <div key={categoryName} className="mb-3">
-                              <div className="px-2 py-1 text-[11px] font-bold text-gray-400 uppercase tracking-wider bg-gray-50 rounded-md">
+                              <div className="px-2 py-1 text-sm font-bold text-gray-400 uppercase tracking-wider bg-gray-50 rounded-md">
                                 {categoryName}
                               </div>
                               <div className="mt-1 space-y-1">
@@ -874,13 +858,13 @@ export function Navbar({ isOpen, setIsOpen }: NavbarProps) {
                                       }}
                                       className={`flex flex-col px-3 py-2 rounded-lg text-sm transition-all ${
                                         isSelected 
-                                          ? 'bg-[#0A2342]/5 text-[#0A2342] font-medium border-l-4 border-[#C9A24B]' 
+                                          ? 'bg-brand-navy/5 text-brand-navy font-medium border-l-4 border-brand-gold'
                                           : 'active:bg-gray-100 text-gray-700'
                                       }`}
                                     >
                                       <span className="font-semibold">{item.title}</span>
                                       {item.subcategory && (
-                                        <span className="text-[10px] text-gray-400 mt-0.5">
+                                        <span className="text-sm text-gray-400 mt-0.5">
                                           {item.subcategory}
                                         </span>
                                       )}
@@ -899,9 +883,12 @@ export function Navbar({ isOpen, setIsOpen }: NavbarProps) {
                 <div className="flex items-center sm:gap-1 flex-shrink-0">
                   {/* Mobile Language Selector */}
                   <div className="relative language-container">
-                    <button 
+                    <button
+                      type="button"
+                      aria-label="Choose language"
+                      aria-expanded={showLanguageDropdown}
                       onClick={() => setShowLanguageDropdown(!showLanguageDropdown)}
-                      className="p-1.5 sm:p-2 text-gray-700 hover:text-[#C9A24B] transition-colors cursor-pointer"
+                      className="p-1.5 sm:p-2 md:p-1 text-gray-700 hover:text-brand-gold transition-colors cursor-pointer"
                     >
                       <Globe className="w-6 h-6" />
                     </button>
@@ -915,18 +902,18 @@ export function Navbar({ isOpen, setIsOpen }: NavbarProps) {
                               changeLanguage(lang.code, lang.name);
                               setShowLanguageDropdown(false);
                             }}
-                            className={`w-full text-left px-4 py-2.5 text-xs hover:bg-gray-50 transition-colors flex items-center justify-between ${selectedLanguage === lang.name ? 'font-semibold text-[#0A2342] bg-[#0A2342]/5' : 'text-gray-700'}`}
+                            className={`w-full text-left px-4 py-2.5 text-sm hover:bg-gray-50 transition-colors flex items-center justify-between ${selectedLanguage === lang.name ? 'font-semibold text-brand-navy bg-brand-navy/5' : 'text-gray-700'}`}
                           >
                             <span>{lang.name}</span>
-                            <span className="text-[10px] text-gray-400">{lang.label}</span>
+                            <span className="text-sm text-gray-400">{lang.label}</span>
                           </button>
                         ))}
                       </div>
                     )}
                   </div>
 
-                  <button className="p-1.5 sm:p-2 text-gray-700 cursor-pointer" onClick={() => setShowMobileSearch(true)}><Search className="w-6 h-6" /></button>
-                  <button className="p-1.5 sm:p-2 text-gray-700 cursor-pointer" onClick={() => setIsOpen(true)}><Menu className="w-7 h-7" /></button>
+                  <button type="button" aria-label="Open search" className="p-1.5 sm:p-2 md:p-1 text-gray-700 cursor-pointer" onClick={() => setShowMobileSearch(true)}><Search className="w-6 h-6" /></button>
+                  <button ref={mobileMenuButtonRef} type="button" aria-label="Open navigation menu" aria-expanded={isOpen} aria-controls="mobile-navigation" className="p-1.5 sm:p-2 min-h-11 min-w-11 text-gray-700 cursor-pointer" onClick={() => { closeDropdowns(); setIsOpen(true); }}><Menu className="w-7 h-7" /></button>
                 </div>
               )}
             </div>
@@ -936,134 +923,66 @@ export function Navbar({ isOpen, setIsOpen }: NavbarProps) {
         {/* ===================== MOBILE SIDEBAR ===================== */}
         {/* Backdrop */}
         <div
-          className={`fixed inset-0 bg-[#0A2342]/60 backdrop-blur-sm transition-opacity duration-300 lg:hidden ${isOpen ? 'opacity-100 visible' : 'opacity-0 invisible'}`}
-          onClick={() => setIsOpen(false)}
+          className={`fixed inset-0 bg-brand-navy/60 backdrop-blur-sm transition-opacity duration-300 lg:hidden ${isOpen ? 'opacity-100 visible' : 'opacity-0 invisible'}`}
+          onClick={closeMobileMenu}
           style={{ zIndex: 100 }}
         />
 
         {/* Sidebar Panel */}
         <div
-          className="fixed right-0 top-0 h-full w-[85%] max-w-[320px] bg-white shadow-2xl transform transition-transform duration-500 ease-[cubic-bezier(0.4,0,0.2,1)] lg:hidden flex flex-col"
+          id="mobile-navigation"
+          role="dialog"
+          aria-modal={isOpen || undefined}
+          aria-label="Mobile navigation"
+          aria-hidden={!isOpen}
+          className="fixed right-0 top-0 h-dvh w-[90%] max-w-[360px] bg-white shadow-2xl transform transition-transform duration-500 ease-[cubic-bezier(0.4,0,0.2,1)] lg:hidden flex flex-col"
           style={{ zIndex: 101, transform: isOpen ? 'translateX(0)' : 'translateX(100%)' }}
         >
           {/* Sidebar Header */}
-          <div className="p-6 bg-[#0A2342] text-white relative overflow-hidden">
+          <div className="shrink-0 p-6 bg-brand-navy text-white relative overflow-hidden">
             <div className="relative z-10">
               <div className="flex justify-between items-start mb-4">
                 <img src={logo} alt="Logo" className="w-10 h-10 bg-white rounded-lg p-1" />
-                <button onClick={() => setIsOpen(false)} className="p-1 hover:bg-white/10 rounded-full transition-colors">
+                <button type="button" onClick={closeMobileMenu} aria-label="Close navigation menu" className="grid min-h-11 min-w-11 place-items-center hover:bg-white/10 rounded-full transition-colors">
                   <X className="w-6 h-6 text-white" />
                 </button>
               </div>
               <h3 className="font-bold text-base leading-tight">Gandhi Co-Operative</h3>
-              <p className="text-[#C9A24B] font-semibold text-xs">Urban Bank Ltd.</p>
+              <p className="text-brand-gold font-semibold text-sm">Urban Bank Ltd.</p>
             </div>
-            <div className="absolute -right-10 -bottom-10 w-24 h-24 bg-[#C9A24B]/10 rounded-full blur-2xl" />
+            <div className="absolute -right-10 -bottom-10 w-24 h-24 bg-brand-gold/10 rounded-full blur-2xl" />
           </div>
 
-          {/* Sidebar Navigation */}
-          <div className="flex-1 overflow-y-auto py-4 px-3">
-            {menuItems.map((item, index) => {
-              const isItemActive = isActive(item);
-              const isDropdownOpen = activeDropdown === item.title;
-
-              return (
-                <div key={index} className="mb-1">
-                  {item.submenu ? (
-                    <div>
-                      {/* Top-level menu button */}
-                      <button
-                        className={`w-full flex items-center justify-between p-3.5 rounded-xl transition-all duration-200 ${isDropdownOpen ? 'bg-gray-50 text-[#0A2342]' : 'text-gray-700 hover:bg-gray-50'}`}
-                        onClick={() => setActiveDropdown(isDropdownOpen ? null : item.title)}
-                      >
-                        <div className="flex items-center gap-3">
-                          <span className={`${isItemActive ? 'text-[#C9A24B]' : 'text-gray-400'}`}>{item.icon}</span>
-                          <span className={`text-sm font-bold ${isItemActive ? 'text-[#0A2342]' : ''}`}>{item.title}</span>
-                        </div>
-                        <ChevronDown className={`w-4 h-4 transition-transform duration-300 ${isDropdownOpen ? 'rotate-180 text-[#C9A24B]' : 'text-gray-400'}`} />
-                      </button>
-
-                      {/* Submenu panel */}
-                      <div className={`overflow-hidden transition-all duration-300 ease-in-out ${isDropdownOpen ? 'max-h-[900px] mt-1' : 'max-h-0'}`}>
-                        <div className="ml-10 border-l-2 border-gray-100">
-                          {item.submenu.map((subItem: any, subIndex: number) => (
-
-                            // ── Has nested submenu (LOANS categories) ──
-                            'submenu' in subItem ? (
-                              <div key={subIndex}>
-                                {/* Category header — tap to expand */}
-                                <button
-                                  className={`w-full flex items-center justify-between px-4 py-2.5 text-[11px] font-bold uppercase tracking-wider transition-colors ${activeMobileCategory === subItem.title ? 'text-[#0A2342] bg-blue-50' : 'text-[#0A2342] bg-blue-50/60 hover:bg-blue-50'}`}
-                                  onClick={() => setActiveMobileCategory(activeMobileCategory === subItem.title ? null : subItem.title)}
-                                >
-                                  {subItem.title}
-                                  <ChevronDown className={`w-3 h-3 transition-transform duration-200 ${activeMobileCategory === subItem.title ? 'rotate-180 text-[#C9A24B]' : 'text-gray-400'}`} />
-                                </button>
-
-                                {/* Inner links */}
-                                <div className={`overflow-hidden transition-all duration-200 ${activeMobileCategory === subItem.title ? 'max-h-[400px]' : 'max-h-0'}`}>
-                                  {subItem.submenu.map((innerItem: any, innerIndex: number) => (
-                                    <Link
-                                      key={innerIndex}
-                                      to={innerItem.path}
-                                      className={`flex items-center justify-between py-2.5 px-5 text-sm transition-colors rounded-r-lg ${location.pathname === innerItem.path ? 'text-[#0A2342] font-bold bg-[#C9A24B]/10 border-l-2 border-[#C9A24B] -ml-[2px]' : 'text-gray-500 hover:text-[#0A2342] hover:bg-gray-50'}`}
-                                    >
-                                      {innerItem.title}
-                                      <ArrowRight className={`w-3 h-3 flex-shrink-0 ${location.pathname === innerItem.path ? 'opacity-100' : 'opacity-0'}`} />
-                                    </Link>
-                                  ))}
-                                </div>
-                              </div>
-
-                            ) : (
-                              // ── Flat link (ABOUT US, DEPOSITS, SERVICES) ──
-                              <Link
-                                key={subIndex}
-                                to={subItem.path}
-                                className={`flex items-center justify-between py-3 px-4 text-sm transition-colors rounded-r-lg ${location.pathname === subItem.path ? 'text-[#0A2342] font-bold bg-[#C9A24B]/10 border-l-2 border-[#C9A24B] -ml-[2px]' : 'text-gray-500 hover:text-[#0A2342] hover:bg-gray-50'}`}
-                              >
-                                {subItem.title}
-                                <ArrowRight className={`w-3 h-3 ${location.pathname === subItem.path ? 'opacity-100' : 'opacity-0'}`} />
-                              </Link>
-                            )
-                          ))}
-                        </div>
-                      </div>
-                    </div>
-
-                  ) : (
-                    <Link
-                      to={item.path!}
-                      className={`flex items-center gap-3 p-3.5 rounded-xl transition-all ${isItemActive ? 'bg-[#0A2342] text-white shadow-md' : 'text-gray-700 hover:bg-gray-50'}`}
-                    >
-                      <span className={`${isItemActive ? 'text-[#C9A24B]' : 'text-gray-400'}`}>{item.icon}</span>
-                      <span className="text-sm font-bold">{item.title}</span>
-                    </Link>
-                  )}
+          {isOpen && <MobileNavigationMenu items={menuItems} pathname={location.pathname} isActive={isActive} close={closeMobileMenu} shortcuts={
+            <div className="mb-3 flex flex-wrap gap-x-4 gap-y-1 border-b border-brand-navy/10 px-3 pb-3 text-sm font-semibold text-brand-navy">
+              <Link to="/deposits/savings-account" onClick={closeMobileMenu} className="inline-flex min-h-10 items-center underline">Savings</Link>
+              <a href={possessionsListUrl} className="inline-flex min-h-10 items-center underline">Possessions List</a>
+              <Link to={`${unclaimedDepositsPath}#${deaFundSectionId}`} onClick={closeMobileMenu} className="inline-flex min-h-10 items-center underline">DEA Fund</Link>
+            </div>
+          } footer={
+            <div className="mt-4 p-6 border-t border-gray-100 bg-gray-50/50">
+              <div className="flex flex-wrap items-center justify-between gap-3 mb-4">
+                <span className="text-sm font-semibold text-gray-600">Text size</span>
+                <TextSizeControl tone="light" />
+              </div>
+              <div className="space-y-3">
+                <a href="tel:08662433379" className="flex items-center gap-3 text-gray-600">
+                  <Phone className="w-4 h-4 text-brand-gold" />
+                  <span className="text-sm font-medium">0866-2433379</span>
+                </a>
+                <div className="flex items-center gap-3 text-gray-600">
+                  <MapPin className="w-4 h-4 text-brand-gold" />
+                  <span className="text-sm leading-tight">Museum Road, Governorpet, Vijayawada</span>
                 </div>
-              );
-            })}
-          </div>
-
-          {/* Sidebar Footer */}
-          <div className="p-6 border-t border-gray-100 bg-gray-50/50">
-            <div className="space-y-3">
-              <a href="tel:08662433379" className="flex items-center gap-3 text-gray-600">
-                <Phone className="w-4 h-4 text-[#C9A24B]" />
-                <span className="text-xs font-medium">0866-2433379</span>
-              </a>
-              <div className="flex items-center gap-3 text-gray-600">
-                <MapPin className="w-4 h-4 text-[#C9A24B]" />
-                <span className="text-[11px] leading-tight">Museum Road, Governorpet, Vijayawada</span>
+              </div>
+              <div className="mt-4 flex justify-center">
+                <img src={gandhi} alt="Gandhi" className="h-10 opacity-170" />
               </div>
             </div>
-            <div className="mt-4 flex justify-center">
-              <img src={gandhi} alt="Gandhi" className="h-10 opacity-170" />
-            </div>
-          </div>
+          } />}
         </div>
       </nav>
-      
+
       {/* Google Translate Target element (Hidden) */}
       <div id="google_translate_element" className="hidden" style={{ display: 'none' }}></div>
 

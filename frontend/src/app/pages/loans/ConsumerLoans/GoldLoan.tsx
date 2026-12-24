@@ -1,4 +1,5 @@
 import { LoanBulletList, LoanDetailLayout, LoanDetailList, LoanPage } from '../../../components/common/LoanSections';
+import { goldLoanTerms } from '../../../data/goldLoanTerms';
 
 const path = '/loans/gold-loan';
 
@@ -6,10 +7,10 @@ const path = '/loans/gold-loan';
 const features = [
   { label: 'Eligibility', text: 'Borrowers who can offer gold ornaments wholly belonging to them as security.' },
   { label: 'Security', text: 'Gold ornaments.' },
-  { label: 'Quantum of the loan', text: 'Up to Rs.50,00,000/-, depending on the quantity and purity of the gold.' },
-  { label: 'Rate of Interest', text: '10.00% per annum (0.83 paise) w.e.f. 01-01-2026, as decided by the Board of Directors.' },
+  { label: 'Quantum of the loan', text: `Up to ${goldLoanTerms.maxAmount}, depending on the quantity and purity of the gold.` },
+  { label: 'Rate of Interest', text: `${goldLoanTerms.annualRate} effective ${goldLoanTerms.effectiveDate}, as decided by the Board of Directors.` },
   { label: 'Quantum of Advance', text: 'Rs.8,000/- per gram w.e.f. 24-03-2026.' },
-  { label: 'Loan to Value', text: '75% of the appraiser’s value is sanctioned as loan, subject to the loan limit.' },
+  { label: 'Loan to Value', text: `${goldLoanTerms.loanToValue} of the appraiser’s value, subject to the loan limit.` },
   { label: 'Period of Repayment', text: 'One year. The borrower can also repay on a monthly basis.' },
 ];
 
@@ -27,7 +28,12 @@ const terms = [
 
 export function GoldLoan() {
   return (
-    <LoanPage path={path}>
+    <LoanPage
+      path={path}
+      terms={{ tenure: '1 year' }}
+      eligibility={['Borrowers who own the gold ornaments offered as security.']}
+      documents={['Photo identification and proof of address', 'Bring the gold ornaments for appraisal as directed by the branch']}
+    >
       <LoanDetailLayout
         path={path}
         applyNote="Visit your nearest branch with your gold ornaments, or write to us and our team will guide you."

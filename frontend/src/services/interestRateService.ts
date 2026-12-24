@@ -27,7 +27,7 @@ export interface InterestRatesData {
 
 // GET
 export const getInterestRates = (signal?: AbortSignal) => {
-  return api.get<{ success: boolean; data: InterestRatesData }>("/interest-rates", { signal });
+  return api.get<{ success: boolean; data: InterestRatesData | null; isSample?: boolean }>("/interest-rates", { signal });
 };
 
 export function getFeaturedDepositRate(rates: DepositRate[] = []) {
@@ -42,3 +42,12 @@ export function getFeaturedDepositRate(rates: DepositRate[] = []) {
 export const updateInterestRates = (data: Partial<InterestRatesData>) => {
   return api.put("/interest-rates", data);
 };
+
+/** Shows an ISO date from the API as "15 May 2026"; any other text is returned unchanged. */
+export function formatRateDate(value?: string | null) {
+  if (!value) return '';
+  if (!/^\d{4}-\d{2}-\d{2}/.test(value)) return value;
+  const date = new Date(value);
+  if (Number.isNaN(date.getTime())) return value;
+  return date.toLocaleDateString('en-IN', { day: 'numeric', month: 'long', year: 'numeric', timeZone: 'Asia/Kolkata' });
+}

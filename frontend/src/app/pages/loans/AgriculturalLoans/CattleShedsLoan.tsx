@@ -26,17 +26,12 @@ const projectDetails = [
 
 export function CattleShedsLoan() {
   return (
-    <LoanPage path={path}>
+    <LoanPage path={path} eligibility={features.filter(row => ["Purpose", "Security", "Leased Farms"].includes(row.label)).map(row => row.text)} documents={documents}>
       <LoanDetailLayout
         path={path}
         applyNote="Visit your nearest branch with your property documents and shed estimate, or write to us and our team will guide you."
       >
         <LoanDetailList title="Features & Benefits" rows={features} />
-        <LoanBulletList
-          title="Documents Required"
-          intro="Please bring the following with your application."
-          items={documents}
-        />
         <LoanBulletList
           title="Project Details to Furnish"
           items={projectDetails}

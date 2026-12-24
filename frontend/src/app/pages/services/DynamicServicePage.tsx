@@ -112,7 +112,7 @@ export function DynamicServicePage() {
     return (
       <div className="min-h-screen flex items-center justify-center">
         <div className="text-center">
-          <div className="animate-spin rounded-full h-10 w-10 border-b-2 border-[#C9A24B] mx-auto mb-4"></div>
+          <div className="animate-spin rounded-full h-10 w-10 border-b-2 border-brand-gold mx-auto mb-4"></div>
           <p className="text-slate-500 font-medium">Loading service details...</p>
         </div>
       </div>
@@ -122,14 +122,14 @@ export function DynamicServicePage() {
   if (error || !page) {
     return (
       <div className="min-h-screen flex items-center justify-center p-4">
-        <div className="relative max-w-md w-full text-center bg-white rounded-sm px-8 py-12 border border-[#0A2342]/10 overflow-hidden shadow-[0_30px_70px_-45px_rgba(10,35,66,0.45)]">
-          <div className="absolute inset-x-0 top-0 h-[3px] bg-gradient-to-r from-[#C9A24B] via-[#E8D29C] to-[#C9A24B]" />
-          <div className="w-16 h-16 rounded-full border border-[#C9A24B]/60 flex items-center justify-center mx-auto mb-6">
-            <HelpCircle strokeWidth={1.3} className="w-7 h-7 text-[#A07C2C]" />
+        <div className="relative max-w-md w-full text-center bg-white rounded-sm px-8 py-12 border border-brand-navy/10 overflow-hidden shadow-[0_30px_70px_-45px_rgba(10,35,66,0.45)]">
+          <div className="absolute inset-x-0 top-0 h-[3px] bg-gradient-to-r from-brand-gold via-brand-gold-pale to-brand-gold" />
+          <div className="w-16 h-16 rounded-full border border-brand-gold/60 flex items-center justify-center mx-auto mb-6">
+            <HelpCircle strokeWidth={1.3} className="w-7 h-7 text-brand-gold-dark" />
           </div>
-          <h2 className={`${serif} text-2xl md:text-3xl font-medium text-[#0A2342] mb-3`}>Service Page Not Found</h2>
+          <h2 className={`${serif} text-2xl md:text-3xl font-medium text-brand-navy mb-3`}>Service Page Not Found</h2>
           <p className="text-slate-600 mb-8">{error || "The service page you are looking for is unavailable."}</p>
-          <Link to="/services" className="inline-block px-8 py-4 bg-[#0A2342] text-white rounded-sm text-xs font-semibold uppercase tracking-[0.16em] hover:bg-[#C9A24B] hover:text-[#0A2342] transition-colors">
+          <Link to="/services" className="inline-block px-8 py-4 bg-brand-navy text-white rounded-sm text-xs font-semibold uppercase tracking-[0.16em] hover:bg-brand-gold hover:text-brand-navy transition-colors">
             Back to Services
           </Link>
         </div>
@@ -146,7 +146,7 @@ export function ServicePageContent({ page, preview = false }: {
 }) {
   const [openFaqIndex, setOpenFaqIndex] = useState<number | null>(null);
   return (
-    <div className="min-h-screen selection:bg-[#C9A24B]/30 selection:text-[#0A2342]">
+    <div className="min-h-screen selection:bg-brand-gold/30 selection:text-brand-navy">
       {/* 1. Hero Banner */}
       <PageHero
         preview={preview}
@@ -161,7 +161,7 @@ export function ServicePageContent({ page, preview = false }: {
         <section className="pt-14 md:pt-24">
           <div className="max-w-4xl mx-auto px-4 md:px-8">
             <div
-              className="max-w-none leading-relaxed text-slate-600 [&_h2]:font-sans [&_h2]:tracking-tight [&_h2]:text-2xl md:[&_h2]:text-3xl [&_h2]:font-semibold [&_h2]:text-[#0A2342] [&_h2]:mb-4 [&_h3]:font-sans [&_h3]:tracking-tight [&_h3]:text-xl [&_h3]:font-semibold [&_h3]:text-[#0A2342] [&_h3]:mb-3 [&_p]:mb-4 [&_ul]:list-disc [&_ul]:pl-5 [&_ul]:mb-4 [&_ol]:list-decimal [&_ol]:pl-5 [&_ol]:mb-4 [&_li]:mb-1.5 [&_a]:text-[#A07C2C] [&_a]:underline"
+              className="max-w-none leading-relaxed text-slate-600 [&_h2]:font-sans [&_h2]:tracking-tight [&_h2]:text-2xl md:[&_h2]:text-3xl [&_h2]:font-semibold [&_h2]:text-brand-navy [&_h2]:mb-4 [&_h3]:font-sans [&_h3]:tracking-tight [&_h3]:text-xl [&_h3]:font-semibold [&_h3]:text-brand-navy [&_h3]:mb-3 [&_p]:mb-4 [&_ul]:list-disc [&_ul]:pl-5 [&_ul]:mb-4 [&_ol]:list-decimal [&_ol]:pl-5 [&_ol]:mb-4 [&_li]:mb-1.5 [&_a]:text-brand-gold-dark [&_a]:underline"
               dangerouslySetInnerHTML={{ __html: page.description }}
             />
           </div>
@@ -179,18 +179,18 @@ export function ServicePageContent({ page, preview = false }: {
       {page.requirements && page.requirements.length > 0 && (
         <section className="pb-14 md:pb-24">
           <div className="max-w-4xl mx-auto px-4 md:px-8">
-            <div className="relative bg-white border border-[#0A2342]/10 rounded-sm p-7 md:p-10 overflow-hidden">
-              <div className="absolute inset-x-0 top-0 h-[3px] bg-gradient-to-r from-[#C9A24B] via-[#E8D29C] to-[#C9A24B]" />
-              <h3 className={`${serif} text-2xl font-medium text-[#0A2342] mb-6 flex items-center gap-4`}>
-                <span className="w-12 h-12 flex-shrink-0 rounded-full border border-[#C9A24B]/60 flex items-center justify-center">
-                  <FileText strokeWidth={1.4} size={20} className="text-[#A07C2C]" />
+            <div className="relative bg-white border border-brand-navy/10 rounded-sm p-7 md:p-10 overflow-hidden">
+              <div className="absolute inset-x-0 top-0 h-[3px] bg-gradient-to-r from-brand-gold via-brand-gold-pale to-brand-gold" />
+              <h3 className={`${serif} text-2xl font-medium text-brand-navy mb-6 flex items-center gap-4`}>
+                <span className="w-12 h-12 flex-shrink-0 rounded-full border border-brand-gold/60 flex items-center justify-center">
+                  <FileText strokeWidth={1.4} size={20} className="text-brand-gold-dark" />
                 </span>
                 Terms & Requirements
               </h3>
-              <ul className="divide-y divide-[#0A2342]/10">
+              <ul className="divide-y divide-brand-navy/10">
                 {page.requirements.map((item, i) => (
                   <li key={i} className="flex items-start gap-4 py-3.5 first:pt-0 last:pb-0 text-slate-700 leading-relaxed">
-                    <span className="flex-shrink-0 w-1.5 h-1.5 rotate-45 bg-[#C9A24B] mt-2.5" />
+                    <span className="flex-shrink-0 w-1.5 h-1.5 rotate-45 bg-brand-gold mt-2.5" />
                     <span>{item}</span>
                   </li>
                 ))}
@@ -205,21 +205,21 @@ export function ServicePageContent({ page, preview = false }: {
         <section className="pb-14 md:pb-24">
           <div className="max-w-4xl mx-auto px-4 md:px-8">
             <SectionHeading align="center" eyebrow="Good to Know" title="Frequently Asked Questions" className="mb-10 md:mb-12" />
-            <div className="bg-white rounded-sm border border-[#0A2342]/10 divide-y divide-[#0A2342]/10">
+            <div className="bg-white rounded-sm border border-brand-navy/10 divide-y divide-brand-navy/10">
               {page.faqs.map((faq, i) => (
                 <div key={i}>
                   <button
                     type="button"
                     onClick={() => setOpenFaqIndex(openFaqIndex === i ? null : i)}
                     aria-expanded={openFaqIndex === i}
-                    className={`w-full flex items-center justify-between gap-4 px-5 md:px-8 py-5 text-left font-semibold text-sm md:text-base cursor-pointer transition-colors outline-none focus-visible:bg-[#C9A24B]/10 ${
-                      openFaqIndex === i ? "text-[#A07C2C]" : "text-[#0A2342] hover:text-[#A07C2C]"
+                    className={`w-full flex items-center justify-between gap-4 px-5 md:px-8 py-5 text-left font-semibold text-sm md:text-base cursor-pointer transition-colors outline-none focus-visible:bg-brand-gold/10 ${
+                      openFaqIndex === i ? "text-brand-gold-dark" : "text-brand-navy hover:text-brand-gold-dark"
                     }`}
                   >
                     <span>{faq.question}</span>
                     <ChevronDown
                       size={18}
-                      className={`text-[#C9A24B] transition-transform duration-300 flex-shrink-0 ${
+                      className={`text-brand-gold transition-transform duration-300 flex-shrink-0 ${
                         openFaqIndex === i ? "rotate-180" : ""
                       }`}
                     />

@@ -2,6 +2,7 @@
 // category of each. Loan pages read their header from here, the catalog uses it
 // when no loan categories are published from the admin panel, and each loan
 // page lists its siblings from it.
+import { goldLoanTerms } from '../../data/goldLoanTerms';
 import cattleImage from '../../../assets/loans/cattleloan.jpg';
 import mechanicalImage from '../../../assets/loans/Mechanical.jpg';
 import milchImage from '../../../assets/loans/Milch.jpg';
@@ -155,9 +156,9 @@ export const loanDirectory: LoanGroup[] = [
         image: goldImage,
         summary: 'Quick loans against your gold ornaments',
         stats: [
-          { label: 'Loan Amount', value: 'Up to ₹50 Lakhs' },
-          { label: 'Interest Rate', value: '10.00% p.a.' },
-          { label: 'Loan-to-Value', value: '75%' },
+          { label: 'Loan Amount', value: `Up to ${goldLoanTerms.maxAmount}` },
+          { label: 'Interest Rate', value: goldLoanTerms.annualRate },
+          { label: 'Loan-to-Value', value: goldLoanTerms.loanToValue },
         ],
       },
       {

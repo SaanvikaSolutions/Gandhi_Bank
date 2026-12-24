@@ -1,7 +1,7 @@
-import { LoanChecklist, LoanPage } from '../../../components/common/LoanSections';
+import { LoanPage } from '../../../components/common/LoanSections';
 
 export function SmalltradersLoan() {
-  const futures = [
+  const documents = [
     "Original title deeds relating to Residential Property / Agricultural Land offered as security.",
     "Link documents, if any.",
     "Latest land revenue receipt issued by the Village Revenue Officer (VRO) / Tahsildar.",
@@ -16,8 +16,6 @@ export function SmalltradersLoan() {
   ];
 
   return (
-    <LoanPage path="/loans/small-traders-loan">
-      <LoanChecklist eyebrow="What You Need" title="Documents Required" items={futures} />
-    </LoanPage>
+    <LoanPage path="/loans/small-traders-loan" eligibility={['Available to small traders. Ask your branch about the security required.']} documents={documents} />
   );
 }

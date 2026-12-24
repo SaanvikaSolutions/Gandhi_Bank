@@ -1,0 +1,98 @@
+/* Accessibility and print styles for the public website. */
+
+/* A visible focus ring on every control, even where a component removed the outline.
+   var(--color-brand-gold-dark) has at least 3:1 contrast on both white and the navy brand colour. */
+.public-site :focus-visible {
+  outline: 3px solid var(--color-brand-gold-dark) !important;
+  outline-offset: 2px !important;
+}
+
+/* Visitors who ask their device to reduce motion get no animations, transitions or smooth scrolling. */
+@media (prefers-reduced-motion: reduce) {
+  html:has(.public-site) {
+    scroll-behavior: auto !important;
+  }
+  .public-site *,
+  .public-site *::before,
+  .public-site *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}
+
+/* Printing a page (for example the interest-rate chart) prints the content only. */
+@media print {
+  body:has([data-printing-checklist]) *:not([data-printing-checklist], [data-printing-checklist] *):not(:has([data-printing-checklist])) {
+    display: none !important;
+  }
+
+  [data-printing-checklist] {
+    border: 0 !important;
+    padding: 0 !important;
+  }
+
+  @page public-site {
+    margin: 15mm;
+  }
+  html:has(.public-site) {
+    font-size: 12pt !important;
+  }
+  body:has(.public-site) {
+    background: #fff !important;
+    color: #000 !important;
+  }
+  .public-site {
+    page: public-site;
+  }
+  .public-site header,
+  .public-site nav,
+  .public-site footer,
+  .public-site [aria-label="Fraud alert"],
+  .public-site [aria-label="Cookie notice"],
+  .public-site #google_translate_element {
+    display: none !important;
+  }
+  /* Floating buttons and popups are not needed on paper; sticky parts would repeat on every page */
+  .public-site .fixed,
+  .public-site .scroll-btn {
+    display: none !important;
+  }
+  .public-site .sticky {
+    position: static !important;
+  }
+  /* Page banners: drop the photo and print the title in black */
+  .public-site .page-hero {
+    min-height: 0 !important;
+    background: none !important;
+  }
+  .public-site .page-hero > img,
+  .public-site .page-hero > div.absolute {
+    display: none !important;
+  }
+  .public-site .page-hero,
+  .public-site .page-hero * {
+    color: #000 !important;
+    padding-top: 0 !important;
+    padding-bottom: 0 !important;
+  }
+  .public-site .shadow-lg,
+  .public-site .shadow-xl,
+  .public-site .shadow-2xl {
+    box-shadow: none !important;
+  }
+  .public-site a[href^="http"]::after {
+    content: " (" attr(href) ")";
+    font-size: 0.8em;
+  }
+  .public-site table {
+    page-break-inside: auto;
+  }
+  .public-site tr {
+    page-break-inside: avoid;
+  }
+  .public-site thead {
+    display: table-header-group;
+  }
+}

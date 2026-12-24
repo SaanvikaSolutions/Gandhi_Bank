@@ -1,17 +1,14 @@
-import { motion } from 'motion/react';
+import { Link } from 'react-router-dom';
+import { formatRateDate } from '../../../services/interestRateService';
+import { FixedDepositRateTable } from '../../components/common/FixedDepositRateTable';
+import { DepositApplication } from '../../components/common/DepositApplication';
+import { usePublicInterestRates } from '../../hooks/usePublicInterestRates';
 import { LoanChecklist } from '../../components/common/LoanSections';
 import { ServicePage } from '../../components/common/ServiceSections';
-import { SectionHeading, serif } from '../../components/common/PageHero';
+import { SectionHeading } from '../../components/common/PageHero';
 
 export function FixedDeposit() {
-  const tenures = [
-    { period: '6 Months', rate: '5.50%' },
-    { period: '1 Year', rate: '6.00%' },
-    { period: '2 Years', rate: '6.50%' },
-    { period: '3 Years', rate: '6.75%' },
-    { period: '5 Years', rate: '7.00%' },
-  ];
-
+  const rates = usePublicInterestRates();
   const features = ['Minimum deposit: ₹10,000', 'Loan facility against FD', 'Premature withdrawal allowed', 'Auto-renewal option', 'Nomination facility', 'Senior citizen benefits'];
 
   return (
@@ -19,8 +16,8 @@ export function FixedDeposit() {
       path="/services/fixed-deposits"
       cta={{
         heading: 'Start Investing in Fixed Deposits Today',
-        primary: { label: 'Visit Our Branch', to: '/branches' },
-        secondary: { label: 'Contact Us', to: '/contact' },
+        primary: { label: 'Send an Enquiry', to: '#product-enquiry' },
+        secondary: { label: 'Find a Branch', to: '/branches' },
       }}
     >
       {/* Interest Rates */}
@@ -34,29 +31,17 @@ export function FixedDeposit() {
             className="mb-10 md:mb-14"
           />
 
-          <div className="relative bg-white rounded-sm border border-[#0A2342]/10 overflow-hidden shadow-[0_30px_70px_-45px_rgba(10,35,66,0.45)]">
-            <div className="absolute inset-x-0 top-0 h-[3px] bg-gradient-to-r from-[#C9A24B] via-[#E8D29C] to-[#C9A24B]" />
-            <div className="grid grid-cols-2 md:grid-cols-5 md:divide-x divide-[#0A2342]/10">
-              {tenures.map((tenure, index) => (
-                <motion.div
-                  key={index}
-                  initial={{ opacity: 0, y: 20 }}
-                  whileInView={{ opacity: 1, y: 0 }}
-                  viewport={{ once: true }}
-                  transition={{ delay: index * 0.08 }}
-                  className="px-4 py-7 md:py-10 text-center border-b border-[#0A2342]/10 md:border-b-0 last:col-span-2 md:last:col-span-1 last:border-b-0"
-                >
-                  <h3 className="text-[11px] font-semibold uppercase tracking-[0.2em] text-[#A07C2C] mb-3">{tenure.period}</h3>
-                  <p className={`${serif} text-3xl md:text-4xl font-medium text-[#0A2342] tabular-nums`}>{tenure.rate}</p>
-                  <p className="mt-2 text-xs text-slate-500">per annum</p>
-                </motion.div>
-              ))}
-            </div>
-          </div>
+          {rates === undefined ? (
+            <p role="status" className="text-slate-700">Loading fixed deposit rates…</p>
+          ) : (
+            <FixedDepositRateTable rates={rates?.depositRates ?? []} lastUpdated={formatRateDate(rates?.lastUpdated)} />
+          )}
+          <Link to="/deposits/interest-rates" className="mt-5 inline-block font-semibold text-brand-navy underline">View the full rate chart and published rate sheets</Link>
         </div>
       </section>
 
       <LoanChecklist eyebrow="Why Choose It" title="Key Features" items={features} />
+      <DepositApplication product="Fixed Deposit" amountLabel="Deposit amount (₹)" />
     </ServicePage>
   );
 }

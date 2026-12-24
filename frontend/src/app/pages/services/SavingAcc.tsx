@@ -13,7 +13,7 @@ export function SavingAcc() {
             alt="Gallery Banner"
             className="w-full h-full object-cover"
           />
-          <div className="absolute inset-0 bg-[#0A2342]/70"></div>
+          <div className="absolute inset-0 bg-brand-navy/70"></div>
         </div>
 
         <div className="relative z-10 text-center text-white px-4">
@@ -46,7 +46,7 @@ export function SavingAcc() {
 
           {/* Overlapping Card */}
           <div className="relative lg:absolute lg:top-10 lg:right-0 bg-white shadow-xl p-8 md:p-12 w-full lg:w-[50%] mt-8 lg:mt-0">
-            <h2 className="text-3xl font-bold text-[#0A2342] mb-6">
+            <h2 className="text-3xl font-bold text-brand-navy mb-6">
               Savings Account
             </h2>
 
@@ -58,4 +58,4 @@ export function SavingAcc() {
       </section>
     </div>
   );
-}
+}

@@ -9,6 +9,7 @@ import { AdminDialog, AdminEmptyState, AdminLoading, AdminPageHeader, AdminRowAc
 import { AdminFileDrop } from "./AdminFileDrop";
 import { useAdminRecords, AdminRowLabel } from "./AdminRecords";
 import { documentError, getAdminDocuments, type DocumentCategory, type DocumentVersion } from "../../../services/documentProofService";
+import { publicNoticeCategory } from "../../../services/downloadService";
 
 interface ArchiveReport {
   _id: string;
@@ -37,7 +38,7 @@ export interface ArchiveConfig {
 
 const yearColumn = { label: "Financial year", read: (item: ArchiveReport) => item.year };
 const categoryColumn = { label: "Category", read: (item: ArchiveReport) => item.category };
-const downloadCategories = ["Forms", "Interest Rates", "Reports", "Policies", "Circulars"];
+const downloadCategories = ["Forms", "Interest Rates", "Reports", "Policies", "Circulars", publicNoticeCategory];
 const proofLabels = { draft: "Draft", pending: "In progress", confirmed: "Published", failed: "Failed" };
 const proofColumns = [
   { label: "Issue date", read: (item: DocumentVersion) => item.issueDate },

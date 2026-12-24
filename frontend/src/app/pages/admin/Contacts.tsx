@@ -13,7 +13,7 @@ import { getContacts, updateContactNote, updateContactStatus } from "../../../se
 export interface Contact {
   _id: string;
   name: string;
-  email: string;
+  email?: string;
   phone: string;
   requestType?: string;
   subject: string;
@@ -83,6 +83,7 @@ export function EnquiryDetails({ contact, onClose, onUpdated }: { contact: Conta
     catch { toast.error(t("Couldn’t copy. Select and copy the text.")); }
   }
   const subject = contact.subject || "Contact enquiry";
+  const email = contact.email;
   const phone = contact.phone?.replace(/[^\d+]/g, "");
   const completed = contact.status === "Completed";
   return <AdminDialog title={subject} onClose={onClose} initialFocus={heading} className="admin-enquiry-dialog" busy={saving} dirty={noteDirty}>
@@ -102,14 +103,14 @@ export function EnquiryDetails({ contact, onClose, onUpdated }: { contact: Conta
         <h3 id="enquiry-message-title"><AdminText text={"Message"} /></h3>
         <p className="admin-enquiry-message">{contact.message || "No message included."}</p>
       </section>
-      {(contact.email || contact.phone) && <section aria-labelledby="enquiry-contact-title">
+      {(email || contact.phone) && <section aria-labelledby="enquiry-contact-title">
         <h3 id="enquiry-contact-title"><AdminText text={"Contact details"} /></h3>
         <dl className="admin-enquiry-contact">
-          {contact.email && <div>
+          {email && <div>
             <dt><Mail size={16} aria-hidden="true" /> <AdminText text={"Email"} /></dt>
             <dd>
-              <a className="admin-directory-link" href={"mailto:" + contact.email}>{contact.email}</a>
-              <button type="button" className="admin-button admin-button-outline" aria-label={t("Copy email address")} onClick={() => void copy(contact.email, "Email address")}><Copy size={15} aria-hidden="true" /> <AdminText text={"Copy"} /></button>
+              <a className="admin-directory-link" href={"mailto:" + email}>{email}</a>
+              <button type="button" className="admin-button admin-button-outline" aria-label={t("Copy email address")} onClick={() => void copy(email, "Email address")}><Copy size={15} aria-hidden="true" /> <AdminText text={"Copy"} /></button>
             </dd>
           </div>}
           {contact.phone && <div>
@@ -135,8 +136,8 @@ export function EnquiryDetails({ contact, onClose, onUpdated }: { contact: Conta
         <button type="button" className="admin-button admin-button-outline" disabled={saving} onClick={() => setNoteDraft(contact.internalNote ?? "")}><AdminText text={"Cancel"} /></button>
         <button type="button" className="admin-button admin-button-primary" disabled={saving} onClick={() => void saveNote()}><AdminText text={saving ? "Saving…" : "Save note"} /></button>
       </div> : <>
-      {(contact.email || phone) && <div className="admin-header-actions">
-        {contact.email && <a className="admin-button admin-button-outline" href={"mailto:" + contact.email + "?subject=" + encodeURIComponent("Re: " + subject)}><Mail size={16} aria-hidden="true" /> <AdminText text={"Reply by email"} /></a>}
+      {(email || phone) && <div className="admin-header-actions">
+        {email && <a className="admin-button admin-button-outline" href={"mailto:" + email + "?subject=" + encodeURIComponent("Re: " + subject)}><Mail size={16} aria-hidden="true" /> <AdminText text={"Reply by email"} /></a>}
         {phone && <a className="admin-button admin-button-outline" href={"tel:" + phone}><Phone size={16} aria-hidden="true" /> <AdminText text={"Call"} /></a>}
       </div>}
       <button type="button" className="admin-button admin-button-primary" disabled={saving} onClick={() => void updateStatus()}>

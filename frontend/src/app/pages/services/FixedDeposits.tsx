@@ -13,7 +13,7 @@ export function FixedDeposits() {
             alt="Gallery Banner"
             className="w-full h-full object-cover"
           />
-          <div className="absolute inset-0 bg-[#0A2342]/70"></div>
+          <div className="absolute inset-0 bg-brand-navy/70"></div>
         </div>
 
         <div className="relative z-10 text-center text-white px-4">
@@ -26,7 +26,7 @@ export function FixedDeposits() {
           </motion.h1>
 
           <p className="max-w-3xl mx-auto text-lg text-gray-200">
-            Grow your savings with our Fixed Deposit schemes that offer attractive interest rates, assured returns, and flexible tenure options, 
+            Grow your savings with our Fixed Deposit schemes that offer attractive interest rates, assured returns, and flexible tenure options,
             helping you achieve your financial goals with safety and stability.
           </p>
         </div>
@@ -46,7 +46,7 @@ export function FixedDeposits() {
 
           {/* Overlapping Card */}
           <div className="relative lg:absolute lg:top-10 lg:right-0 bg-white shadow-xl p-8 md:p-12 w-full lg:w-[50%] mt-8 lg:mt-0">
-            <h2 className="text-3xl font-bold text-[#0A2342] mb-6">
+            <h2 className="text-3xl font-bold text-brand-navy mb-6">
              Fixed Deposits
             </h2>
             <p className="text-gray-600 leading-8">
@@ -60,4 +60,4 @@ export function FixedDeposits() {
       </section>
     </div>
   );
-}
+}

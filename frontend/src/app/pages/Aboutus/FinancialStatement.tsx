@@ -4,7 +4,7 @@ import { PageHero } from '../../components/common/PageHero';
 
 export function FinancialStatement() {
   return (
-    <div className="min-h-screen selection:bg-[#C9A24B]/30 selection:text-[#0A2342]">
+    <div className="min-h-screen selection:bg-brand-gold/30 selection:text-brand-navy">
       <PageHero
         image={galleryBanner}
         title="Financial Statements"

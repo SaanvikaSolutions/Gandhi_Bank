@@ -1,23 +1,14 @@
-import React, { useState, useEffect } from 'react';
 import { LoanChecklist, LoanListCards, LoanStats } from '../../components/common/LoanSections';
 import { ServicePage } from '../../components/common/ServiceSections';
-import { getInterestRates } from '../../../services/interestRateService';
+import { usePublicInterestRates } from '../../hooks/usePublicInterestRates';
+import { DepositApplication } from '../../components/common/DepositApplication';
 
 export function SavingsAccount() {
-  const [savingsRate, setSavingsRate] = useState("3.00%");
-
-  useEffect(() => {
-    getInterestRates()
-      .then((res) => {
-        if (res.data.success && res.data.data) {
-          setSavingsRate(res.data.data.savingsRate);
-        }
-      })
-      .catch((err) => console.error("Error fetching savings rate:", err));
-  }, []);
+  const rates = usePublicInterestRates();
+  const savingsRate = rates?.savingsRate?.trim();
   const features = [
     'Attractive interest rates on your deposits',
-    'No minimum balance requirement',
+    'Ask your branch about the minimum balance for your account type',
     'Free debit card with ATM access',
     'Internet and mobile banking facilities',
     'Quarterly interest credits',
@@ -29,13 +20,6 @@ export function SavingsAccount() {
     'Easy access to funds',
     'Competitive interest rates',
     'Nomination facility available',
-  ];
-
-  const documents = [
-    'Identity Proof (Aadhaar, PAN Card, Passport, Voter ID)',
-    'Address Proof (Utility Bill, Ration Card, Driving License)',
-    'Recent passport-size photographs',
-    'PAN Card (mandatory)',
   ];
 
   const eligibility = [
@@ -51,12 +35,12 @@ export function SavingsAccount() {
       cta={{
         heading: 'Ready to Open Your Savings Account?',
         description: 'Visit your nearest branch or contact us for assistance',
-        primary: { label: 'Find a Branch', to: '/branches' },
-        secondary: { label: 'Contact Us', to: '/contact' },
+        primary: { label: 'Send an Enquiry', to: '#product-enquiry' },
+        secondary: { label: 'Find a Branch', to: '/branches' },
       }}
     >
       {/* Interest Rate */}
-      <LoanStats stats={[{ label: 'Interest Rate', value: `${savingsRate} p.a.` }]} note="*Terms and conditions apply" />
+      <LoanStats stats={[{ label: 'Interest Rate', value: savingsRate ? `${savingsRate} p.a.` : rates === undefined ? 'Loading…' : 'Unavailable' }]} note="*Terms and conditions apply" />
 
       {/* Features */}
       <LoanChecklist
@@ -71,9 +55,9 @@ export function SavingsAccount() {
         cards={[
           { title: 'Benefits', items: benefits },
           { title: 'Eligibility', items: eligibility },
-          { title: 'Documents Required', items: documents },
         ]}
       />
+      <DepositApplication product="Savings Account" amountLabel="Opening deposit amount (₹)" />
     </ServicePage>
   );
 }

@@ -1,7 +1,7 @@
-import { LoanChecklist, LoanPage } from '../../../components/common/LoanSections';
+import { LoanPage } from '../../../components/common/LoanSections';
 
 export function PettytradesLoan() {
-  const futures = [
+  const documents = [
     "Identity cards of the group members.",
     "Estimated turnover from the members of the group per month.",
     "Details of trading activity.",
@@ -12,8 +12,6 @@ export function PettytradesLoan() {
   ];
 
   return (
-    <LoanPage path="/loans/petty-traders-loan">
-      <LoanChecklist eyebrow="What You Need" title="Documents & Requirements" items={futures} />
-    </LoanPage>
+    <LoanPage path="/loans/petty-traders-loan" eligibility={['For petty traders applying as a group under the group guarantee scheme.']} documents={documents} />
   );
 }

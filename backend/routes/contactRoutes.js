@@ -3,6 +3,7 @@ const router = express.Router();
 
 const {
   createContact,
+  createProductEnquiry,
   getContacts,
   deleteContact,
   updateStatus,
@@ -14,6 +15,7 @@ const adminAuth = require("../middleware/adminAuth");
 
 
 router.post("/", createContact);
+router.post("/product-enquiries", createProductEnquiry);
 
 router.get("/", auth, adminAuth, getContacts);
 

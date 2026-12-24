@@ -9,7 +9,7 @@ const contactSchema = new mongoose.Schema(
         },
         email: {
             type: String,
-            required: true,
+            required() { return this.requestType !== "Product Enquiry"; },
             trim: true,
         },
         phone: {
@@ -19,8 +19,14 @@ const contactSchema = new mongoose.Schema(
         },
         requestType: {
             type: String,
-            enum: ["General Enquiry", "Fraud Complaint", "Lodge a Complaint", "Feedback"],
+            enum: ["General Enquiry", "Fraud Complaint", "Lodge a Complaint", "Feedback", "Product Enquiry"],
             default: "General Enquiry",
+        },
+        product: {
+            title: String,
+            amount: Number,
+            branch: { type: mongoose.Schema.Types.ObjectId, ref: "Branch" },
+            branchName: String,
         },
         subject: {
             type: String,
