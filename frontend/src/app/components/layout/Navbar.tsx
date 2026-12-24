@@ -265,8 +265,14 @@ export function Navbar({ isOpen, setIsOpen }: NavbarProps) {
   const menuItems = [
     {
       title: 'HOME',
-      path: '/',
       icon: <Home className="w-4 h-4" />,
+      submenu: [
+        { title: 'Home', path: '/' },
+        { title: 'Privacy Policy', path: '/privacy' },
+        { title: 'Terms & Conditions', path: '/terms' },
+        { title: 'Disclaimer', path: '/disclaimer' },
+        { title: 'Grievance Redressal', path: '/banking-ombudsman' },
+      ],
     },
     {
       title: 'DEPOSITS',
