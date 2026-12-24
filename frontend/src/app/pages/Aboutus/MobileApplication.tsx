@@ -106,7 +106,7 @@ export default function MobileApplication() {
   ];
 
   return (
-    <div className="min-h-screen selection:bg-[#C9A24B]/30 selection:text-[#0A2342]">
+    <div className="min-h-screen selection:bg-brand-gold/30 selection:text-brand-navy">
       <PageHero
         image={headerbanner}
         eyebrow="Privacy & Security"
@@ -130,14 +130,14 @@ export default function MobileApplication() {
                   viewport={{ once: true }}
                   transition={{ delay: index * 0.08 }}
                   whileHover={{ y: -4 }}
-                  className="group relative bg-white rounded-sm border border-[#0A2342]/10 p-6 md:p-7 overflow-hidden transition-all duration-300 hover:border-[#C9A24B]/50 hover:shadow-[0_30px_60px_-34px_rgba(10,35,66,0.55)]"
+                  className="group relative bg-white rounded-sm border border-brand-navy/10 p-6 md:p-7 overflow-hidden transition-all duration-300 hover:border-brand-gold/50 hover:shadow-[0_30px_60px_-34px_rgba(10,35,66,0.55)]"
                 >
-                  <span className="absolute left-0 top-0 h-[2px] w-0 bg-[#C9A24B] transition-all duration-500 group-hover:w-full" />
-                  <div className="w-12 h-12 rounded-full border border-[#C9A24B]/60 flex items-center justify-center mb-6 transition-colors duration-300 group-hover:bg-[#0A2342] group-hover:border-[#0A2342]">
-                    <Icon strokeWidth={1.4} className="w-5 h-5 text-[#A07C2C] transition-colors duration-300 group-hover:text-[#C9A24B]" />
+                  <span className="absolute left-0 top-0 h-[2px] w-0 bg-brand-gold transition-all duration-500 group-hover:w-full" />
+                  <div className="w-12 h-12 rounded-full border border-brand-gold/60 flex items-center justify-center mb-6 transition-colors duration-300 group-hover:bg-brand-navy group-hover:border-brand-navy">
+                    <Icon strokeWidth={1.4} className="w-5 h-5 text-brand-gold-dark transition-colors duration-300 group-hover:text-brand-gold" />
                   </div>
 
-                  <h3 className={`${serif} text-xl font-medium text-[#0A2342] mb-2.5`}>
+                  <h3 className={`${serif} text-xl font-medium text-brand-navy mb-2.5`}>
                     {item.title}
                   </h3>
 
@@ -158,7 +158,7 @@ export default function MobileApplication() {
             <div className="lg:col-span-4 lg:sticky lg:top-28">
               <SectionHeading eyebrow="The Policy" title="How We Handle Your Information" />
 
-              <nav aria-label="Policy sections" className="hidden lg:block mt-8 border-l border-[#0A2342]/10">
+              <nav aria-label="Policy sections" className="hidden lg:block mt-8 border-l border-brand-navy/10">
                 {policySections.map((section, index) => (
                   <a
                     key={index}
@@ -166,11 +166,11 @@ export default function MobileApplication() {
                     aria-current={activeSection === index ? 'true' : undefined}
                     className={`flex items-baseline gap-3 -ml-px border-l-2 pl-4 py-2 text-sm transition-colors ${
                       activeSection === index
-                        ? 'border-[#C9A24B] text-[#0A2342] font-semibold'
-                        : 'border-transparent text-slate-500 hover:text-[#0A2342] hover:border-[#C9A24B]/50'
+                        ? 'border-brand-gold text-brand-navy font-semibold'
+                        : 'border-transparent text-slate-500 hover:text-brand-navy hover:border-brand-gold/50'
                     }`}
                   >
-                    <span className={`${serif} text-xs tabular-nums ${activeSection === index ? 'text-[#A07C2C]' : 'text-slate-400'}`}>
+                    <span className={`${serif} text-sm tabular-nums ${activeSection === index ? 'text-brand-gold-dark' : 'text-slate-400'}`}>
                       {String(index + 1).padStart(2, '0')}
                     </span>
                     {section.title}
@@ -179,7 +179,7 @@ export default function MobileApplication() {
               </nav>
             </div>
 
-            <div className="lg:col-span-8 bg-white rounded-sm border border-[#0A2342]/10 divide-y divide-[#0A2342]/10 px-5 md:px-9">
+            <div className="lg:col-span-8 bg-white rounded-sm border border-brand-navy/10 divide-y divide-brand-navy/10 px-5 md:px-9">
               {policySections.map((section, index) => (
                 <motion.div
                   key={index}
@@ -190,8 +190,8 @@ export default function MobileApplication() {
                   viewport={{ once: true }}
                   className="scroll-mt-28 lg:scroll-mt-32 py-6 md:py-7"
                 >
-                  <h2 className={`${serif} flex items-baseline gap-4 md:gap-5 text-xl md:text-2xl font-medium text-[#0A2342] mb-2.5`}>
-                    <span className="flex-shrink-0 w-7 md:w-9 text-lg md:text-xl text-[#C9A24B] tabular-nums">
+                  <h2 className={`${serif} flex items-baseline gap-4 md:gap-5 text-xl md:text-2xl font-medium text-brand-navy mb-2.5`}>
+                    <span className="flex-shrink-0 w-7 md:w-9 text-lg md:text-xl text-brand-gold tabular-nums">
                       {String(index + 1).padStart(2, '0')}
                     </span>
                     {section.title}
@@ -210,10 +210,10 @@ export default function MobileApplication() {
       {/* Security Notice */}
       <section className="pb-12 md:pb-16">
         <div className="max-w-7xl mx-auto px-4 md:px-8">
-          <div className="flex gap-4 md:gap-5 border-l-2 border-[#C9A24B] bg-[#C9A24B]/10 px-6 py-6 md:px-8 md:py-7 rounded-r-sm">
-            <Lock strokeWidth={1.4} className="w-6 h-6 text-[#A07C2C] flex-shrink-0 mt-0.5" />
+          <div className="flex gap-4 md:gap-5 border-l-2 border-brand-gold bg-brand-gold/10 px-6 py-6 md:px-8 md:py-7 rounded-r-sm">
+            <Lock strokeWidth={1.4} className="w-6 h-6 text-brand-gold-dark flex-shrink-0 mt-0.5" />
             <div>
-              <h3 className={`${serif} text-xl font-medium text-[#0A2342] mb-2`}>
+              <h3 className={`${serif} text-xl font-medium text-brand-navy mb-2`}>
                 Important Security Notice
               </h3>
 
@@ -230,39 +230,39 @@ export default function MobileApplication() {
       {/* Support Section */}
       <section className="pb-16 md:pb-24">
         <div className="max-w-7xl mx-auto px-4 md:px-8">
-          <div className="relative bg-[#0A2342] text-white rounded-sm px-7 py-12 md:px-16 md:py-16 overflow-hidden">
-            <div className="absolute -bottom-56 left-1/2 -translate-x-1/2 w-[44rem] h-[28rem] rounded-full bg-[#C9A24B]/10 blur-3xl pointer-events-none" />
-            <div className="absolute inset-3 md:inset-4 border border-[#C9A24B]/30 rounded-sm pointer-events-none" />
+          <div className="relative bg-brand-navy text-white rounded-sm px-7 py-12 md:px-16 md:py-16 overflow-hidden">
+            <div className="absolute -bottom-56 left-1/2 -translate-x-1/2 w-[44rem] h-[28rem] rounded-full bg-brand-gold/10 blur-3xl pointer-events-none" />
+            <div className="absolute inset-3 md:inset-4 border border-brand-gold/30 rounded-sm pointer-events-none" />
             <div className="relative">
-              <span className="block w-12 h-px bg-[#C9A24B] mx-auto mb-7" />
+              <span className="block w-12 h-px bg-brand-gold mx-auto mb-7" />
               <h2 className={`${serif} text-3xl md:text-4xl font-medium text-center mb-10 md:mb-12`}>
                 Need Assistance?
               </h2>
 
               <div className="grid md:grid-cols-3 gap-8 md:gap-0 md:divide-x divide-white/15">
                 <div className="flex gap-4 md:px-8 md:first:pl-0">
-                  <Mail strokeWidth={1.4} className="w-6 h-6 text-[#C9A24B] flex-shrink-0" />
+                  <Mail strokeWidth={1.4} className="w-6 h-6 text-brand-gold flex-shrink-0" />
 
                   <div>
-                    <h4 className="text-[11px] font-semibold uppercase tracking-[0.2em] text-[#E2C582] mb-2">Email</h4>
-                    <a href="mailto:support@gandhicub.com" className="text-slate-100 hover:text-[#E2C582] transition-colors break-all">support@gandhicub.com</a>
+                    <h4 className="text-sm font-semibold uppercase tracking-[0.2em] text-brand-gold-light mb-2">Email</h4>
+                    <a href="mailto:support@gandhicub.com" className="text-slate-100 hover:text-brand-gold-light transition-colors break-all">support@gandhicub.com</a>
                   </div>
                 </div>
 
                 <div className="flex gap-4 md:px-8">
-                  <Phone strokeWidth={1.4} className="w-6 h-6 text-[#C9A24B] flex-shrink-0" />
+                  <Phone strokeWidth={1.4} className="w-6 h-6 text-brand-gold flex-shrink-0" />
 
                   <div>
-                    <h4 className="text-[11px] font-semibold uppercase tracking-[0.2em] text-[#E2C582] mb-2">Phone</h4>
-                    <a href="tel:9440936688" className="text-slate-100 hover:text-[#E2C582] transition-colors">9440936688</a>
+                    <h4 className="text-sm font-semibold uppercase tracking-[0.2em] text-brand-gold-light mb-2">Phone</h4>
+                    <a href="tel:9440936688" className="text-slate-100 hover:text-brand-gold-light transition-colors">9440936688</a>
                   </div>
                 </div>
 
                 <div className="flex gap-4 md:px-8 md:last:pr-0">
-                  <MapPin strokeWidth={1.4} className="w-6 h-6 text-[#C9A24B] flex-shrink-0" />
+                  <MapPin strokeWidth={1.4} className="w-6 h-6 text-brand-gold flex-shrink-0" />
 
                   <div>
-                    <h4 className="text-[11px] font-semibold uppercase tracking-[0.2em] text-[#E2C582] mb-2">Address</h4>
+                    <h4 className="text-sm font-semibold uppercase tracking-[0.2em] text-brand-gold-light mb-2">Address</h4>
                     <p className="text-slate-100 leading-relaxed">
                       Door No. 29-36-21,
                       <br />

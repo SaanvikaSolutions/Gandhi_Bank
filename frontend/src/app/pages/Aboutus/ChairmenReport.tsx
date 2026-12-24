@@ -45,7 +45,7 @@ const chairmanData = {
 
 export function ChairmenReport() {
   return (
-    <div className="min-h-screen selection:bg-[#C9A24B]/30 selection:text-[#0A2342]">
+    <div className="min-h-screen selection:bg-brand-gold/30 selection:text-brand-navy">
       <PageHero
         image={galleryBanner}
         title={chairmanData.title}
@@ -63,16 +63,16 @@ export function ChairmenReport() {
             viewport={{ once: true }}
             className="relative lg:sticky lg:top-32 max-w-sm mx-auto lg:max-w-none w-full md:ml-4 lg:ml-4 md:mt-4"
           >
-            <div className="absolute -top-4 -left-4 w-full h-full border border-[#C9A24B]/70 rounded-sm hidden md:block" />
-            <div className="relative bg-white rounded-sm border border-[#0A2342]/10 overflow-hidden shadow-[0_30px_60px_-30px_rgba(10,35,66,0.5)]">
-              <div className="relative aspect-[4/5] bg-gradient-to-br from-[#0A2342] to-[#16396a]">
+            <div className="absolute -top-4 -left-4 w-full h-full border border-brand-gold/70 rounded-sm hidden md:block" />
+            <div className="relative bg-white rounded-sm border border-brand-navy/10 overflow-hidden shadow-[0_30px_60px_-30px_rgba(10,35,66,0.5)]">
+              <div className="relative aspect-[4/5] bg-gradient-to-br from-brand-navy to-brand-navy-light">
                 {chairmanData.chairman.image ? (
                   <img src={chaimenimg} alt={chairmanData.chairman.name} className="absolute inset-0 w-full h-full object-cover object-top" />
                 ) : (
-                  <UserCircle strokeWidth={1} size={110} className="absolute inset-0 m-auto text-[#C9A24B]" />
+                  <UserCircle strokeWidth={1} size={110} className="absolute inset-0 m-auto text-brand-gold" />
                 )}
-                <div className="absolute inset-x-0 bottom-0 bg-gradient-to-t from-[#06172d] via-[#06172d]/80 to-transparent pt-16 pb-5 px-6">
-                  <p className="text-[11px] font-semibold uppercase tracking-[0.24em] text-[#E2C582]">
+                <div className="absolute inset-x-0 bottom-0 bg-gradient-to-t from-brand-navy-deep via-brand-navy-deep/80 to-transparent pt-16 pb-5 px-6">
+                  <p className="text-sm font-semibold uppercase tracking-[0.12em] text-brand-gold-light">
                     {chairmanData.chairman.designation}
                   </p>
                   <h3 className={`${serif} text-white text-2xl font-medium mt-1.5`}>
@@ -82,7 +82,7 @@ export function ChairmenReport() {
               </div>
 
               <div className="p-6 text-sm text-slate-600 space-y-1.5">
-                <p className="font-semibold text-[#0A2342]">{chairmanData.chairman.organization}</p>
+                <p className="font-semibold text-brand-navy">{chairmanData.chairman.organization}</p>
                 <p>{chairmanData.chairman.city}</p>
                 <p>{chairmanData.chairman.state}</p>
                 <p>{chairmanData.chairman.country}</p>
@@ -93,11 +93,11 @@ export function ChairmenReport() {
           <div className="lg:col-span-2">
             {/* Chairman Message */}
             <div>
-              <span className="inline-flex items-center gap-3 text-[#A07C2C] font-semibold uppercase tracking-[0.28em] text-[11px] mb-5">
-                <span className="w-10 h-px bg-[#C9A24B]" />
+              <span className="inline-flex items-center gap-3 text-brand-gold-dark font-semibold uppercase tracking-[0.12em] text-sm mb-5">
+                <span className="w-10 h-px bg-brand-gold" />
                 From the Chairman
               </span>
-              <h3 className={`${serif} text-3xl md:text-[2.6rem] font-medium text-[#0A2342] leading-[1.2] mb-8`}>
+              <h3 className={`${serif} text-3xl md:text-[2.6rem] font-medium text-brand-navy leading-[1.2] mb-8`}>
                 Chairman's Message
               </h3>
 
@@ -106,7 +106,7 @@ export function ChairmenReport() {
                   key={index}
                   className={
                     index === 0
-                      ? `${serif} text-lg md:text-xl text-[#0A2342]/85 leading-relaxed mb-6 border-l-2 border-[#C9A24B] pl-5`
+                      ? `${serif} text-lg md:text-xl text-brand-navy/85 leading-relaxed mb-6 border-l-2 border-brand-gold pl-5`
                       : "text-slate-600 leading-relaxed mb-5"
                   }
                 >
@@ -118,10 +118,10 @@ export function ChairmenReport() {
             {/* Reports */}
             <div className="mt-14 md:mt-16">
               <div className="flex items-center gap-6 mb-3">
-                <h2 className={`${serif} text-2xl md:text-3xl font-medium text-[#0A2342] whitespace-nowrap`}>
+                <h2 className={`${serif} text-2xl md:text-3xl font-medium text-brand-navy whitespace-nowrap`}>
                   {chairmanData.title}
                 </h2>
-                <div className="h-px flex-grow bg-[#0A2342]/10" />
+                <div className="h-px flex-grow bg-brand-navy/10" />
               </div>
               <p className="text-slate-600 mb-8">
                 View and download Chairman Reports for different financial years.
@@ -132,19 +132,19 @@ export function ChairmenReport() {
                   <motion.div
                     key={index}
                     whileHover={{ y: -3 }}
-                    className="group relative bg-white rounded-sm border border-[#0A2342]/10 p-6 md:p-8 overflow-hidden transition-all duration-300 hover:border-[#C9A24B]/50 hover:shadow-[0_30px_60px_-34px_rgba(10,35,66,0.55)]"
+                    className="group relative bg-white rounded-sm border border-brand-navy/10 p-6 md:p-8 overflow-hidden transition-all duration-300 hover:border-brand-gold/50 hover:shadow-[0_30px_60px_-34px_rgba(10,35,66,0.55)]"
                   >
-                    <span className="absolute left-0 top-0 h-[2px] w-0 bg-[#C9A24B] transition-all duration-500 group-hover:w-full" />
+                    <span className="absolute left-0 top-0 h-[2px] w-0 bg-brand-gold transition-all duration-500 group-hover:w-full" />
                     <div className="flex flex-col md:flex-row md:items-start gap-5 md:gap-7">
-                      <div className="w-14 h-14 flex-shrink-0 rounded-full border border-[#C9A24B]/60 flex items-center justify-center transition-colors duration-300 group-hover:bg-[#0A2342] group-hover:border-[#0A2342]">
-                        <Download strokeWidth={1.4} size={22} className="text-[#A07C2C] transition-colors duration-300 group-hover:text-[#C9A24B]" />
+                      <div className="w-14 h-14 flex-shrink-0 rounded-full border border-brand-gold/60 flex items-center justify-center transition-colors duration-300 group-hover:bg-brand-navy group-hover:border-brand-navy">
+                        <Download strokeWidth={1.4} size={22} className="text-brand-gold-dark transition-colors duration-300 group-hover:text-brand-gold" />
                       </div>
 
                       <div className="flex-1">
-                        <p className="text-[11px] font-semibold uppercase tracking-[0.2em] text-[#A07C2C]">
+                        <p className="text-sm font-semibold uppercase tracking-[0.2em] text-brand-gold-dark">
                           {report.subtitle}
                         </p>
-                        <h3 className={`${serif} text-xl md:text-2xl font-medium text-[#0A2342] mt-1.5 mb-3`}>
+                        <h3 className={`${serif} text-xl md:text-2xl font-medium text-brand-navy mt-1.5 mb-3`}>
                           {report.year}
                         </h3>
 
@@ -156,7 +156,7 @@ export function ChairmenReport() {
                           href={report.pdf}
                           target="_blank"
                           rel="noopener noreferrer"
-                          className="inline-flex items-center gap-2.5 bg-[#0A2342] text-white px-6 py-3 rounded-sm text-xs font-semibold uppercase tracking-[0.16em] hover:bg-[#C9A24B] hover:text-[#0A2342] transition-colors duration-300"
+                          className="inline-flex items-center gap-2.5 bg-brand-navy text-white px-6 py-3 rounded-sm text-sm font-semibold uppercase tracking-[0.12em] hover:bg-brand-gold hover:text-brand-navy transition-colors duration-300"
                         >
                           <Download size={16} />
                           Download Report

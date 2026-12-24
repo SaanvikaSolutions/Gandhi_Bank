@@ -55,7 +55,7 @@ export default function ScrollButton({ isMenuOpen = false }) {
             height: 56px;
             border: none;
             border-radius: 50%;
-            background: #13386b;
+            background: var(--color-brand-navy-hover);
             color: white;
             cursor: pointer;
             z-index: 9999;
@@ -126,4 +126,4 @@ export default function ScrollButton({ isMenuOpen = false }) {
       </button>
     </>
   );
-}
+}

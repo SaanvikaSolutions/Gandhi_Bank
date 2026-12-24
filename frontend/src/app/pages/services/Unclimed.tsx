@@ -16,7 +16,7 @@ export function Unclimed() {
         </p>
         <a
           href="/#"
-          className="group inline-flex items-center gap-3 bg-[#0A2342] text-white px-7 py-3.5 rounded-sm text-xs font-semibold uppercase tracking-[0.16em] hover:bg-[#C9A24B] hover:text-[#0A2342] transition-colors"
+          className="group inline-flex items-center gap-3 bg-brand-navy text-white px-7 py-3.5 rounded-sm text-xs font-semibold uppercase tracking-[0.16em] hover:bg-brand-gold hover:text-brand-navy transition-colors"
         >
           Unclaimed Deposits <ArrowRight className="w-4 h-4 group-hover:translate-x-1 transition-transform" />
         </a>

@@ -5,6 +5,7 @@ import logo from "../../../assets/banklogo.jpeg";
 import { getCategoryTree } from "../../../services/loanCategoryService";
 import { getCategoryTree as getServicesTree } from "../../../services/serviceCategoryService";
 import gandhi from "../../../assets/gandhilogo.png";
+import TextSizeControl from "../common/TextSizeControl";
 
 type NavbarProps = {
   isOpen: boolean;
@@ -57,6 +58,22 @@ export function Navbar({ isOpen, setIsOpen }: NavbarProps) {
   const [selectedLanguage, setSelectedLanguage] = useState<string>('English');
   const [showLanguageDropdown, setShowLanguageDropdown] = useState<boolean>(false);
   const [showLoginNotice, setShowLoginNotice] = useState(false);
+  const loginCloseRef = useRef<HTMLButtonElement>(null);
+
+  // Login notice: focus its close button, close on Escape, and return focus to the Login button afterwards
+  useEffect(() => {
+    if (!showLoginNotice) return;
+    const opener = document.activeElement as HTMLElement | null;
+    loginCloseRef.current?.focus();
+    const onKeyDown = (event: KeyboardEvent) => {
+      if (event.key === 'Escape') setShowLoginNotice(false);
+    };
+    document.addEventListener('keydown', onKeyDown);
+    return () => {
+      document.removeEventListener('keydown', onKeyDown);
+      opener?.focus?.();
+    };
+  }, [showLoginNotice]);
 
   const languages = useMemo(() => [
     { name: 'English', code: 'en', label: 'English' },
@@ -572,19 +589,19 @@ export function Navbar({ isOpen, setIsOpen }: NavbarProps) {
   return (
     <>
       {/* Top Bar */}
-      <div className="hidden lg:block bg-[#0A2342] text-white py-2 px-4 relative z-[60]">
+      <div className="hidden lg:block bg-brand-navy text-white py-2 px-4 relative z-[60] print:hidden">
         <div className="max-w-7xl mx-auto flex items-center justify-between text-sm">
-          <div className="flex items-center gap-4 flex-shrink-0">
+          <div className="flex items-center gap-3 xl:gap-4 flex-shrink-0">
             <span>Savings</span><span>|</span><span>Possessions List</span><span>|</span><span>DEA Fund</span>
           </div>
           {/* The address gives up room (truncates) when the search field expands */}
-          <div className="flex items-center gap-2 text-white/90 min-w-0 mx-2">
-            <MapPin className="w-4 h-4 text-[#C9A24B] flex-shrink-0" />
+          <div className="hidden xl:flex items-center gap-2 text-white/90 min-w-0 mx-2">
+            <MapPin className="w-4 h-4 text-brand-gold flex-shrink-0" />
             <span className="truncate">Museum Road, Governorpet, Vijayawada - 520002</span>
           </div>
-          <div className="flex items-center gap-4 flex-shrink-0">
+          <div className="flex items-center gap-3 xl:gap-4 flex-shrink-0">
             <div className="relative search-container">
-              <div className="flex items-center bg-white/10 rounded-full px-3 py-1 border border-transparent transition-colors duration-300 hover:bg-white/15 focus-within:bg-white/15 focus-within:border-[#C9A24B]/70">
+              <div className="flex items-center bg-white/10 rounded-full px-3 py-1 border border-transparent transition-colors duration-300 hover:bg-white/15 focus-within:bg-white/15 focus-within:border-brand-gold/70">
                 <Search className="w-4 h-4 mr-2 text-white/70 flex-shrink-0" />
                 <input
                   type="text"
@@ -622,7 +639,7 @@ export function Navbar({ isOpen, setIsOpen }: NavbarProps) {
                     ) : (
                       Object.keys(groupedSearchItems).map((categoryName) => (
                         <div key={categoryName} className="mb-2">
-                          <div className="px-3 py-1.5 text-[11px] font-bold text-gray-400 uppercase tracking-wider bg-gray-50/55 rounded-md">
+                          <div className="px-3 py-1.5 text-sm font-bold text-gray-400 uppercase tracking-wider bg-gray-50/55 rounded-md">
                             {categoryName}
                           </div>
                           <div className="mt-1 space-y-0.5">
@@ -640,13 +657,13 @@ export function Navbar({ isOpen, setIsOpen }: NavbarProps) {
                                   onMouseEnter={() => setActiveSearchIndex(globalIndex)}
                                   className={`flex flex-col px-3 py-2 rounded-lg text-sm transition-all ${
                                     isSelected 
-                                      ? 'bg-[#0A2342]/5 text-[#0A2342] font-medium border-l-4 border-[#C9A24B] pl-2' 
+                                      ? 'bg-brand-navy/5 text-brand-navy font-medium border-l-4 border-brand-gold pl-2' 
                                       : 'hover:bg-gray-50 text-gray-700 pl-3'
                                   }`}
                                 >
                                   <span>{item.title}</span>
                                   {item.subcategory && (
-                                    <span className="text-[10px] text-gray-400 mt-0.5">
+                                    <span className="text-sm text-gray-400 mt-0.5">
                                       {item.subcategory}
                                     </span>
                                   )}
@@ -662,13 +679,15 @@ export function Navbar({ isOpen, setIsOpen }: NavbarProps) {
               )}
             </div>
 
+            <TextSizeControl />
+
             {/* Language Selector */}
             <div className="relative language-container">
               <button 
                 onClick={() => setShowLanguageDropdown(!showLanguageDropdown)}
-                className="flex items-center gap-1.5 bg-white/10 hover:bg-white/20 px-3 py-1 rounded-full text-xs font-medium text-white transition-colors cursor-pointer"
+                className="flex items-center gap-1.5 bg-white/10 hover:bg-white/20 px-3 py-1 rounded-full text-sm font-medium text-white transition-colors cursor-pointer"
               >
-                <Globe className="w-3.5 h-3.5 text-[#C9A24B]" />
+                <Globe className="w-3.5 h-3.5 text-brand-gold" />
                 <span>{selectedLanguage}</span>
                 <ChevronDown className={`w-3 h-3 text-white/70 transition-transform ${showLanguageDropdown ? 'rotate-180' : ''}`} />
               </button>
@@ -682,10 +701,10 @@ export function Navbar({ isOpen, setIsOpen }: NavbarProps) {
                         changeLanguage(lang.code, lang.name);
                         setShowLanguageDropdown(false);
                       }}
-                      className={`w-full text-left px-4 py-2.5 text-xs hover:bg-gray-50 transition-colors flex items-center justify-between ${selectedLanguage === lang.name ? 'font-semibold text-[#0A2342] bg-[#0A2342]/5' : 'text-gray-700'}`}
+                      className={`w-full text-left px-4 py-2.5 text-sm hover:bg-gray-50 transition-colors flex items-center justify-between ${selectedLanguage === lang.name ? 'font-semibold text-brand-navy bg-brand-navy/5' : 'text-gray-700'}`}
                     >
                       <span>{lang.name}</span>
-                      <span className="text-[10px] text-gray-400">{lang.label}</span>
+                      <span className="text-sm text-gray-400">{lang.label}</span>
                     </button>
                   ))}
                 </div>
@@ -694,13 +713,13 @@ export function Navbar({ isOpen, setIsOpen }: NavbarProps) {
 
             <div className="flex items-center gap-2">
               <Phone className="w-4 h-4" />
-              <span>0866-2433379 / 0866-2436365</span>
+              <span>0866-2433379<span className="hidden xl:inline"> / 0866-2436365</span></span>
             </div>
             <button
               type="button"
               onClick={() => setShowLoginNotice(true)}
               aria-haspopup="dialog"
-              className="inline-flex items-center gap-2 px-3 py-1.5 border border-[#C9A24B]/70 rounded-sm text-xs font-semibold text-[#FFE9A8] transition-colors hover:bg-[#C9A24B] hover:text-[#0A2342]"
+              className="inline-flex items-center gap-2 px-3 py-1.5 border border-brand-gold/70 rounded-sm text-sm font-semibold text-brand-gold-glow transition-colors hover:bg-brand-gold hover:text-brand-navy"
             >
               <LogIn className="w-3.5 h-3.5" />
               Login
@@ -725,15 +744,15 @@ export function Navbar({ isOpen, setIsOpen }: NavbarProps) {
               <span className="relative flex-shrink-0">
                 <span className="relative block overflow-hidden rounded-sm">
                   <img src={logo} alt="Gandhi Co-operative Urban Bank" className="w-10 h-10 sm:w-12 sm:h-12 md:w-12 md:h-12 lg:w-16 lg:h-16 object-contain" />
-                  <span aria-hidden="true" className="absolute inset-y-0 -left-full w-1/2 bg-gradient-to-r from-transparent via-[#FFE9A8]/80 to-transparent pointer-events-none animate-[logo-sweep_3.6s_ease-in-out_infinite] motion-reduce:hidden" />
+                  <span aria-hidden="true" className="absolute inset-y-0 -left-full w-1/2 bg-gradient-to-r from-transparent via-brand-gold-glow/80 to-transparent pointer-events-none animate-[logo-sweep_3.6s_ease-in-out_infinite] motion-reduce:hidden" />
                 </span>
-                <span aria-hidden="true" className="absolute -top-1.5 -right-1.5 text-[11px] md:text-sm leading-none text-[#E2B84B] pointer-events-none animate-[logo-twinkle_2.4s_ease-in-out_infinite] motion-reduce:hidden">✦</span>
-                <span aria-hidden="true" className="absolute -bottom-1 -left-1.5 text-[8px] md:text-[10px] leading-none text-[#E2B84B] pointer-events-none animate-[logo-twinkle_2.4s_ease-in-out_1.2s_infinite_backwards] motion-reduce:hidden">✦</span>
+                <span aria-hidden="true" className="absolute -top-1.5 -right-1.5 text-[11px] md:text-sm leading-none text-brand-sparkle pointer-events-none animate-[logo-twinkle_2.4s_ease-in-out_infinite] motion-reduce:hidden">✦</span>
+                <span aria-hidden="true" className="absolute -bottom-1 -left-1.5 text-[8px] md:text-[10px] leading-none text-brand-sparkle pointer-events-none animate-[logo-twinkle_2.4s_ease-in-out_1.2s_infinite_backwards] motion-reduce:hidden">✦</span>
               </span>
               <div className="flex flex-col">
-                <h1 className="text-[clamp(11px,3.3vw,13px)] md:text-base lg:text-lg xl:text-xl font-bold text-[#0A2342] leading-tight whitespace-nowrap">Gandhi Co-Operative</h1>
-                <h2 className={`text-[clamp(13px,4vw,16px)] md:text-lg lg:text-xl xl:text-2xl font-bold leading-tight whitespace-nowrap bg-[linear-gradient(110deg,#C9A24B_40%,#FFF1C1_50%,#C9A24B_60%)] bg-[length:300%_100%] bg-clip-text text-transparent animate-[logo-shimmer_3.6s_linear_infinite] motion-reduce:animate-none`}>Urban Bank Ltd.</h2>
-                <p className="text-[10px] text-gray-400 md:block hidden">Since 1928</p>
+                <h1 className="text-[clamp(11px,3.3vw,13px)] md:text-base lg:text-lg xl:text-xl font-bold text-brand-navy leading-tight whitespace-nowrap">Gandhi Co-Operative</h1>
+                <h2 className={`text-[clamp(13px,4vw,16px)] md:text-lg lg:text-xl xl:text-2xl font-bold leading-tight whitespace-nowrap bg-[linear-gradient(110deg,var(--color-brand-gold)_40%,var(--color-brand-gold-shine)_50%,var(--color-brand-gold)_60%)] bg-[length:300%_100%] bg-clip-text text-transparent animate-[logo-shimmer_3.6s_linear_infinite] motion-reduce:animate-none`}>Urban Bank Ltd.</h2>
+                <p className="text-sm text-gray-400 md:block hidden">Since 1928</p>
               </div>
               <img src={gandhi} alt="Mahatma Gandhi" className="w-10 h-10 sm:w-12 sm:h-12 flex-shrink-0 object-contain md:hidden ml-1" />
             </Link>
@@ -743,9 +762,9 @@ export function Navbar({ isOpen, setIsOpen }: NavbarProps) {
               {menuItems.map((item, index) => {
                 const isDropdownOpen = activeDropdown === item.title;
                 const rowClass = 'flex items-center justify-between gap-3 mx-1 px-2 py-2.5 rounded-md text-sm text-left transition-colors';
-                const rowIdle = 'text-gray-700 hover:bg-[#C9A24B]/20 hover:text-[#0A2342] hover:shadow-[inset_3px_0_0_#C9A24B]';
-                const rowCurrent = 'bg-[#C9A24B]/30 text-[#0A2342] font-semibold shadow-[inset_3px_0_0_#C9A24B]';
-                const panelClass = 'bg-white border border-gray-100 border-t-2 border-t-[#C9A24B] rounded-b-xl py-2 shadow-[0_20px_45px_-15px_rgba(10,35,66,0.35)]';
+                const rowIdle = 'text-gray-700 hover:bg-brand-gold/20 hover:text-brand-navy hover:shadow-[inset_3px_0_0_var(--color-brand-gold)]';
+                const rowCurrent = 'bg-brand-gold/30 text-brand-navy font-semibold shadow-[inset_3px_0_0_var(--color-brand-gold)]';
+                const panelClass = 'bg-white border border-gray-100 border-t-2 border-t-brand-gold rounded-b-xl py-2 shadow-[0_20px_45px_-15px_rgba(10,35,66,0.35)]';
 
                 return (
                   <div
@@ -775,10 +794,10 @@ export function Navbar({ isOpen, setIsOpen }: NavbarProps) {
                             cancelDropdownClose();
                             setActiveDropdown(isDropdownOpen ? null : item.title);
                           }}
-                          className={`relative px-1 xl:px-1.5 py-2 text-xs xl:text-sm font-semibold whitespace-nowrap transition-colors flex items-center gap-0.5 xl:gap-1 cursor-pointer after:absolute after:left-1.5 after:right-1.5 xl:after:left-2 xl:after:right-2 after:-bottom-0.5 after:h-0.5 after:rounded-full after:bg-[#C9A24B] after:transition-transform after:duration-300 after:origin-left ${isActive(item) || isDropdownOpen ? 'text-[#0A2342] after:scale-x-100' : 'text-gray-700 hover:text-[#0A2342] after:scale-x-0 hover:after:scale-x-100'}`}
+                          className={`relative px-1 xl:px-1.5 py-2 text-sm font-semibold whitespace-nowrap transition-colors flex items-center gap-0.5 xl:gap-1 cursor-pointer after:absolute after:left-1.5 after:right-1.5 xl:after:left-2 xl:after:right-2 after:-bottom-0.5 after:h-0.5 after:rounded-full after:bg-brand-gold after:transition-transform after:duration-300 after:origin-left ${isActive(item) || isDropdownOpen ? 'text-brand-navy after:scale-x-100' : 'text-gray-700 hover:text-brand-navy after:scale-x-0 hover:after:scale-x-100'}`}
                         >
                           {item.title}
-                          <ChevronDown className={`w-3.5 h-3.5 xl:w-4 xl:h-4 flex-shrink-0 transition-transform duration-200 ${isDropdownOpen ? 'rotate-180 text-[#C9A24B]' : ''}`} />
+                          <ChevronDown className={`w-3.5 h-3.5 xl:w-4 xl:h-4 flex-shrink-0 transition-transform duration-200 ${isDropdownOpen ? 'rotate-180 text-brand-gold' : ''}`} />
                         </button>
 
                         {/* Panel hangs from the bottom edge of the navbar */}
@@ -800,14 +819,14 @@ export function Navbar({ isOpen, setIsOpen }: NavbarProps) {
                                         onClick={() => setActiveSubDropdown(subItem.title)}
                                         className={`w-[calc(100%-1rem)] cursor-pointer ${rowClass} ${
                                           activeSubDropdown === subItem.title
-                                            ? 'bg-[#C9A24B]/20 text-[#0A2342] font-medium shadow-[inset_3px_0_0_#C9A24B]'
+                                            ? 'bg-brand-gold/20 text-brand-navy font-medium shadow-[inset_3px_0_0_var(--color-brand-gold)]'
                                             : subItem.submenu.some((innerItem: any) => innerItem.path && isPathActive(innerItem.path))
-                                              ? 'text-[#0A2342] font-semibold hover:bg-[#C9A24B]/20 hover:shadow-[inset_3px_0_0_#C9A24B]'
+                                              ? 'text-brand-navy font-semibold hover:bg-brand-gold/20 hover:shadow-[inset_3px_0_0_var(--color-brand-gold)]'
                                               : rowIdle
                                         }`}
                                       >
                                         {subItem.title}
-                                        <ChevronDown className={`w-3.5 h-3.5 -rotate-90 flex-shrink-0 transition-all duration-200 ${activeSubDropdown === subItem.title ? 'text-[#C9A24B] translate-x-0.5' : 'text-gray-400'}`} />
+                                        <ChevronDown className={`w-3.5 h-3.5 -rotate-90 flex-shrink-0 transition-all duration-200 ${activeSubDropdown === subItem.title ? 'text-brand-gold translate-x-0.5' : 'text-gray-400'}`} />
                                       </button>
 
                                       {/* Inner submenu panel: stays open until another row is hovered */}
@@ -849,7 +868,7 @@ export function Navbar({ isOpen, setIsOpen }: NavbarProps) {
                         )}
                       </>
                     ) : (
-                      <Link to={item.path!} aria-current={location.pathname === item.path ? 'page' : undefined} className={`relative px-1 xl:px-1.5 py-2 text-xs xl:text-sm font-semibold whitespace-nowrap transition-colors flex items-center after:absolute after:left-1.5 after:right-1.5 xl:after:left-2 xl:after:right-2 after:-bottom-0.5 after:h-0.5 after:rounded-full after:bg-[#C9A24B] after:transition-transform after:duration-300 after:origin-left ${isActive(item) ? 'text-[#0A2342] after:scale-x-100' : 'text-gray-700 hover:text-[#0A2342] after:scale-x-0 hover:after:scale-x-100'}`}>
+                      <Link to={item.path!} aria-current={location.pathname === item.path ? 'page' : undefined} className={`relative px-1 xl:px-1.5 py-2 text-sm font-semibold whitespace-nowrap transition-colors flex items-center after:absolute after:left-1.5 after:right-1.5 xl:after:left-2 xl:after:right-2 after:-bottom-0.5 after:h-0.5 after:rounded-full after:bg-brand-gold after:transition-transform after:duration-300 after:origin-left ${isActive(item) ? 'text-brand-navy after:scale-x-100' : 'text-gray-700 hover:text-brand-navy after:scale-x-0 hover:after:scale-x-100'}`}>
                         {item.title}
                       </Link>
                     )}
@@ -859,12 +878,8 @@ export function Navbar({ isOpen, setIsOpen }: NavbarProps) {
             </div>
 
             <div className="hidden md:flex md:order-2 lg:order-none lg:hidden items-center gap-1 flex-shrink-0">
-              <Link to="/contact" aria-label="Contact" title="Contact" className="inline-flex h-8 w-8 items-center justify-center rounded-sm text-gray-700 hover:bg-[#C9A24B]/15 hover:text-[#0A2342]">
-                <Mail className="w-4 h-4 text-[#A07C2C]" />
-                <span className="sr-only">Contact</span>
-              </Link>
-              <button type="button" onClick={() => setShowLoginNotice(true)} aria-label="Login" title="Login" aria-haspopup="dialog" className="inline-flex h-8 w-8 items-center justify-center rounded-sm text-gray-700 hover:bg-[#C9A24B]/15 hover:text-[#0A2342]">
-                <LogIn className="w-4 h-4 text-[#A07C2C]" />
+              <button type="button" onClick={() => setShowLoginNotice(true)} aria-label="Login" title="Login" aria-haspopup="dialog" className="inline-flex h-8 w-8 items-center justify-center rounded-sm text-gray-700 hover:bg-brand-gold/15 hover:text-brand-navy">
+                <LogIn className="w-4 h-4 text-brand-gold-dark" />
               </button>
             </div>
 
@@ -915,7 +930,7 @@ export function Navbar({ isOpen, setIsOpen }: NavbarProps) {
                         ) : (
                           Object.keys(groupedSearchItems).map((categoryName) => (
                             <div key={categoryName} className="mb-3">
-                              <div className="px-2 py-1 text-[11px] font-bold text-gray-400 uppercase tracking-wider bg-gray-50 rounded-md">
+                              <div className="px-2 py-1 text-sm font-bold text-gray-400 uppercase tracking-wider bg-gray-50 rounded-md">
                                 {categoryName}
                               </div>
                               <div className="mt-1 space-y-1">
@@ -933,13 +948,13 @@ export function Navbar({ isOpen, setIsOpen }: NavbarProps) {
                                       }}
                                       className={`flex flex-col px-3 py-2 rounded-lg text-sm transition-all ${
                                         isSelected 
-                                          ? 'bg-[#0A2342]/5 text-[#0A2342] font-medium border-l-4 border-[#C9A24B]' 
+                                          ? 'bg-brand-navy/5 text-brand-navy font-medium border-l-4 border-brand-gold' 
                                           : 'active:bg-gray-100 text-gray-700'
                                       }`}
                                     >
                                       <span className="font-semibold">{item.title}</span>
                                       {item.subcategory && (
-                                        <span className="text-[10px] text-gray-400 mt-0.5">
+                                        <span className="text-sm text-gray-400 mt-0.5">
                                           {item.subcategory}
                                         </span>
                                       )}
@@ -963,7 +978,7 @@ export function Navbar({ isOpen, setIsOpen }: NavbarProps) {
                       aria-label="Choose language"
                       aria-expanded={showLanguageDropdown}
                       onClick={() => setShowLanguageDropdown(!showLanguageDropdown)}
-                      className="p-1.5 sm:p-2 md:p-1 text-gray-700 hover:text-[#C9A24B] transition-colors cursor-pointer"
+                      className="p-1.5 sm:p-2 md:p-1 text-gray-700 hover:text-brand-gold transition-colors cursor-pointer"
                     >
                       <Globe className="w-6 h-6" />
                     </button>
@@ -977,10 +992,10 @@ export function Navbar({ isOpen, setIsOpen }: NavbarProps) {
                               changeLanguage(lang.code, lang.name);
                               setShowLanguageDropdown(false);
                             }}
-                            className={`w-full text-left px-4 py-2.5 text-xs hover:bg-gray-50 transition-colors flex items-center justify-between ${selectedLanguage === lang.name ? 'font-semibold text-[#0A2342] bg-[#0A2342]/5' : 'text-gray-700'}`}
+                            className={`w-full text-left px-4 py-2.5 text-sm hover:bg-gray-50 transition-colors flex items-center justify-between ${selectedLanguage === lang.name ? 'font-semibold text-brand-navy bg-brand-navy/5' : 'text-gray-700'}`}
                           >
                             <span>{lang.name}</span>
-                            <span className="text-[10px] text-gray-400">{lang.label}</span>
+                            <span className="text-sm text-gray-400">{lang.label}</span>
                           </button>
                         ))}
                       </div>
@@ -998,7 +1013,7 @@ export function Navbar({ isOpen, setIsOpen }: NavbarProps) {
         {/* ===================== MOBILE SIDEBAR ===================== */}
         {/* Backdrop */}
         <div
-          className={`fixed inset-0 bg-[#0A2342]/60 backdrop-blur-sm transition-opacity duration-300 md:hidden ${isOpen ? 'opacity-100 visible' : 'opacity-0 invisible'}`}
+          className={`fixed inset-0 bg-brand-navy/60 backdrop-blur-sm transition-opacity duration-300 md:hidden ${isOpen ? 'opacity-100 visible' : 'opacity-0 invisible'}`}
           onClick={closeMobileMenu}
           style={{ zIndex: 100 }}
         />
@@ -1013,7 +1028,7 @@ export function Navbar({ isOpen, setIsOpen }: NavbarProps) {
           style={{ zIndex: 101, transform: isOpen ? 'translateX(0)' : 'translateX(100%)' }}
         >
           {/* Sidebar Header */}
-          <div className="p-6 bg-[#0A2342] text-white relative overflow-hidden">
+          <div className="p-6 bg-brand-navy text-white relative overflow-hidden">
             <div className="relative z-10">
               <div className="flex justify-between items-start mb-4">
                 <img src={logo} alt="Logo" className="w-10 h-10 bg-white rounded-lg p-1" />
@@ -1022,9 +1037,9 @@ export function Navbar({ isOpen, setIsOpen }: NavbarProps) {
                 </button>
               </div>
               <h3 className="font-bold text-base leading-tight">Gandhi Co-Operative</h3>
-              <p className="text-[#C9A24B] font-semibold text-xs">Urban Bank Ltd.</p>
+              <p className="text-brand-gold font-semibold text-sm">Urban Bank Ltd.</p>
             </div>
-            <div className="absolute -right-10 -bottom-10 w-24 h-24 bg-[#C9A24B]/10 rounded-full blur-2xl" />
+            <div className="absolute -right-10 -bottom-10 w-24 h-24 bg-brand-gold/10 rounded-full blur-2xl" />
           </div>
 
           {/* Sidebar Navigation */}
@@ -1043,14 +1058,14 @@ export function Navbar({ isOpen, setIsOpen }: NavbarProps) {
                         aria-haspopup="true"
                         aria-expanded={isDropdownOpen}
                         aria-controls={`mobile-menu-${index}`}
-                        className={`w-full flex items-center justify-between p-3.5 rounded-xl transition-all duration-200 ${isDropdownOpen ? 'bg-gray-50 text-[#0A2342]' : 'text-gray-700 hover:bg-gray-50'}`}
+                        className={`w-full flex items-center justify-between p-3.5 rounded-xl transition-all duration-200 ${isDropdownOpen ? 'bg-gray-50 text-brand-navy' : 'text-gray-700 hover:bg-gray-50'}`}
                         onClick={() => setActiveDropdown(isDropdownOpen ? null : item.title)}
                       >
                         <div className="flex items-center gap-3">
-                          <span className={`${isItemActive ? 'text-[#C9A24B]' : 'text-gray-400'}`}>{item.icon}</span>
-                          <span className={`text-sm font-bold ${isItemActive ? 'text-[#0A2342]' : ''}`}>{item.title}</span>
+                          <span className={`${isItemActive ? 'text-brand-gold' : 'text-gray-400'}`}>{item.icon}</span>
+                          <span className={`text-sm font-bold ${isItemActive ? 'text-brand-navy' : ''}`}>{item.title}</span>
                         </div>
-                        <ChevronDown className={`w-4 h-4 transition-transform duration-300 ${isDropdownOpen ? 'rotate-180 text-[#C9A24B]' : 'text-gray-400'}`} />
+                        <ChevronDown className={`w-4 h-4 transition-transform duration-300 ${isDropdownOpen ? 'rotate-180 text-brand-gold' : 'text-gray-400'}`} />
                       </button>
 
                       {/* Submenu panel */}
@@ -1067,11 +1082,11 @@ export function Navbar({ isOpen, setIsOpen }: NavbarProps) {
                                   aria-haspopup="true"
                                   aria-expanded={activeMobileCategory === subItem.title}
                                   aria-controls={`mobile-submenu-${index}-${subIndex}`}
-                                  className={`w-full flex items-center justify-between px-4 py-2.5 text-[11px] font-bold uppercase tracking-wider transition-colors ${activeMobileCategory === subItem.title ? 'text-[#0A2342] bg-blue-50' : 'text-[#0A2342] bg-blue-50/60 hover:bg-blue-50'}`}
+                                  className={`w-full flex items-center justify-between px-4 py-2.5 text-sm font-bold uppercase tracking-wider transition-colors ${activeMobileCategory === subItem.title ? 'text-brand-navy bg-blue-50' : 'text-brand-navy bg-blue-50/60 hover:bg-blue-50'}`}
                                   onClick={() => setActiveMobileCategory(activeMobileCategory === subItem.title ? null : subItem.title)}
                                 >
                                   {subItem.title}
-                                  <ChevronDown className={`w-3 h-3 transition-transform duration-200 ${activeMobileCategory === subItem.title ? 'rotate-180 text-[#C9A24B]' : 'text-gray-400'}`} />
+                                  <ChevronDown className={`w-3 h-3 transition-transform duration-200 ${activeMobileCategory === subItem.title ? 'rotate-180 text-brand-gold' : 'text-gray-400'}`} />
                                 </button>
 
                                 {/* Inner links */}
@@ -1082,7 +1097,7 @@ export function Navbar({ isOpen, setIsOpen }: NavbarProps) {
                                       to={innerItem.path}
                                       onClick={closeMobileMenu}
                                       aria-current={location.pathname === innerItem.path ? 'page' : undefined}
-                                      className={`flex items-center justify-between py-2.5 px-5 text-sm transition-colors rounded-r-lg ${location.pathname === innerItem.path ? 'text-[#0A2342] font-bold bg-[#C9A24B]/10 border-l-2 border-[#C9A24B] -ml-[2px]' : 'text-gray-500 hover:text-[#0A2342] hover:bg-gray-50'}`}
+                                      className={`flex items-center justify-between py-2.5 px-5 text-sm transition-colors rounded-r-lg ${location.pathname === innerItem.path ? 'text-brand-navy font-bold bg-brand-gold/10 border-l-2 border-brand-gold -ml-[2px]' : 'text-gray-500 hover:text-brand-navy hover:bg-gray-50'}`}
                                     >
                                       {innerItem.title}
                                       <ArrowRight className={`w-3 h-3 flex-shrink-0 ${location.pathname === innerItem.path ? 'opacity-100' : 'opacity-0'}`} />
@@ -1098,7 +1113,7 @@ export function Navbar({ isOpen, setIsOpen }: NavbarProps) {
                                 to={subItem.path}
                                 onClick={closeMobileMenu}
                                 aria-current={subItem.path && location.pathname === subItem.path ? 'page' : undefined}
-                                className={`flex items-center justify-between py-3 px-4 text-sm transition-colors rounded-r-lg ${subItem.path && isPathActive(subItem.path) ? 'text-[#0A2342] font-bold bg-[#C9A24B]/10 border-l-2 border-[#C9A24B] -ml-[2px]' : 'text-gray-500 hover:text-[#0A2342] hover:bg-gray-50'}`}
+                                className={`flex items-center justify-between py-3 px-4 text-sm transition-colors rounded-r-lg ${subItem.path && isPathActive(subItem.path) ? 'text-brand-navy font-bold bg-brand-gold/10 border-l-2 border-brand-gold -ml-[2px]' : 'text-gray-500 hover:text-brand-navy hover:bg-gray-50'}`}
                               >
                                 {subItem.title}
                                 <ArrowRight className={`w-3 h-3 ${location.pathname === subItem.path ? 'opacity-100' : 'opacity-0'}`} />
@@ -1114,9 +1129,9 @@ export function Navbar({ isOpen, setIsOpen }: NavbarProps) {
                       to={item.path!}
                       onClick={closeMobileMenu}
                       aria-current={location.pathname === item.path ? 'page' : undefined}
-                      className={`flex items-center gap-3 p-3.5 rounded-xl transition-all ${isItemActive ? 'bg-[#0A2342] text-white shadow-md' : 'text-gray-700 hover:bg-gray-50'}`}
+                      className={`flex items-center gap-3 p-3.5 rounded-xl transition-all ${isItemActive ? 'bg-brand-navy text-white shadow-md' : 'text-gray-700 hover:bg-gray-50'}`}
                     >
-                      <span className={`${isItemActive ? 'text-[#C9A24B]' : 'text-gray-400'}`}>{item.icon}</span>
+                      <span className={`${isItemActive ? 'text-brand-gold' : 'text-gray-400'}`}>{item.icon}</span>
                       <span className="text-sm font-bold">{item.title}</span>
                     </Link>
                   )}
@@ -1127,27 +1142,27 @@ export function Navbar({ isOpen, setIsOpen }: NavbarProps) {
 
           {/* Sidebar Footer */}
           <div className="p-6 border-t border-gray-100 bg-gray-50/50">
-            <Link to="/contact" onClick={closeMobileMenu} className="flex items-center justify-center gap-2 mb-3 px-4 py-3 text-sm font-semibold text-[#0A2342] border border-[#0A2342]/15 rounded-sm hover:border-[#C9A24B]">
-              <Mail className="w-4 h-4 text-[#A07C2C]" />
-              Contact
-            </Link>
+            <div className="flex items-center justify-between gap-3 mb-4">
+              <span className="text-sm font-semibold text-gray-600">Text size</span>
+              <TextSizeControl tone="light" />
+            </div>
             <button
               type="button"
               onClick={() => setShowLoginNotice(true)}
               aria-haspopup="dialog"
-              className="w-full flex items-center justify-center gap-2 mb-5 px-4 py-3 bg-[#0A2342] text-white text-sm font-semibold rounded-sm border border-[#C9A24B] transition-colors hover:bg-[#C9A24B] hover:text-[#0A2342]"
+              className="w-full flex items-center justify-center gap-2 mb-5 px-4 py-3 bg-brand-navy text-white text-sm font-semibold rounded-sm border border-brand-gold transition-colors hover:bg-brand-gold hover:text-brand-navy"
             >
-              <LogIn className="w-4 h-4 text-[#E2C582]" />
+              <LogIn className="w-4 h-4 text-brand-gold-light" />
               Login
             </button>
             <div className="space-y-3">
               <a href="tel:08662433379" className="flex items-center gap-3 text-gray-600">
-                <Phone className="w-4 h-4 text-[#C9A24B]" />
-                <span className="text-xs font-medium">0866-2433379</span>
+                <Phone className="w-4 h-4 text-brand-gold" />
+                <span className="text-sm font-medium">0866-2433379</span>
               </a>
               <div className="flex items-center gap-3 text-gray-600">
-                <MapPin className="w-4 h-4 text-[#C9A24B]" />
-                <span className="text-[11px] leading-tight">Museum Road, Governorpet, Vijayawada</span>
+                <MapPin className="w-4 h-4 text-brand-gold" />
+                <span className="text-sm leading-tight">Museum Road, Governorpet, Vijayawada</span>
               </div>
             </div>
             <div className="mt-4 flex justify-center">
@@ -1159,30 +1174,31 @@ export function Navbar({ isOpen, setIsOpen }: NavbarProps) {
 
       {showLoginNotice && (
         <div
-          className="fixed inset-0 z-[120] flex items-center justify-center bg-[#06172d]/65 p-4"
+          className="fixed inset-0 z-[120] flex items-center justify-center bg-brand-navy-deep/65 p-4"
           onClick={() => setShowLoginNotice(false)}
         >
           <section
             role="dialog"
             aria-modal="true"
             aria-labelledby="customer-login-title"
-            className="relative w-full max-w-md border-t-4 border-[#C9A24B] bg-white p-6 md:p-8 shadow-2xl"
+            className="relative w-full max-w-md border-t-4 border-brand-gold bg-white p-6 md:p-8 shadow-2xl"
             onClick={(event) => event.stopPropagation()}
           >
             <button
               type="button"
+              ref={loginCloseRef}
               onClick={() => setShowLoginNotice(false)}
               aria-label="Close login information"
-              className="absolute right-4 top-4 p-1 text-slate-500 hover:text-[#0A2342]"
+              className="absolute right-4 top-4 p-1 text-slate-500 hover:text-brand-navy"
             >
               <X className="w-5 h-5" />
             </button>
-            <LogIn className="w-7 h-7 text-[#A07C2C] mb-4" />
-            <h2 id="customer-login-title" className="text-xl font-semibold text-[#0A2342]">Online banking login</h2>
+            <LogIn className="w-7 h-7 text-brand-gold-dark mb-4" />
+            <h2 id="customer-login-title" className="text-xl font-semibold text-brand-navy">Online banking login</h2>
             <p className="mt-3 text-sm leading-relaxed text-slate-700">
               A customer banking login link is not currently configured on this website. Please contact the bank for online banking access assistance.
             </p>
-            <a href="tel:08662433379" className="inline-flex items-center gap-2 mt-5 text-sm font-semibold text-[#0A2342] hover:text-[#A07C2C]">
+            <a href="tel:08662433379" className="inline-flex items-center gap-2 mt-5 text-sm font-semibold text-brand-navy hover:text-brand-gold-dark">
               <Phone className="w-4 h-4" />
               0866-2433379
             </a>
@@ -1224,4 +1240,4 @@ export function Navbar({ isOpen, setIsOpen }: NavbarProps) {
       `}</style>
     </>
   );
-}
+}

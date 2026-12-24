@@ -51,10 +51,10 @@ export function CashcreditLoan() {
       {/* Board approval note */}
       <section className="pb-14 md:pb-24">
         <div className="max-w-7xl mx-auto px-4 md:px-8">
-          <div className="flex gap-4 md:gap-5 border-l-2 border-[#C9A24B] bg-[#C9A24B]/10 px-6 py-6 md:px-8 md:py-7 rounded-r-sm">
-            <Info strokeWidth={1.4} className="w-6 h-6 text-[#A07C2C] flex-shrink-0 mt-0.5" />
+          <div className="flex gap-4 md:gap-5 border-l-2 border-brand-gold bg-brand-gold/10 px-6 py-6 md:px-8 md:py-7 rounded-r-sm">
+            <Info strokeWidth={1.4} className="w-6 h-6 text-brand-gold-dark flex-shrink-0 mt-0.5" />
             <p className="text-slate-700 leading-relaxed">
-              <strong className={`${serif} font-medium text-lg text-[#0A2342] mr-1`}>Important:</strong> The sanction and renewal of Cash Credit
+              <strong className={`${serif} font-medium text-lg text-brand-navy mr-1`}>Important:</strong> The sanction and renewal of Cash Credit
               limits are subject to approval by the Board of Management. The
               decision of the Board shall be final.
             </p>

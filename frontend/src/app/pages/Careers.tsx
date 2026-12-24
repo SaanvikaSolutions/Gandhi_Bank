@@ -1,3 +1,4 @@
+import { Link } from "react-router-dom";
 import { motion } from "framer-motion";
 import {
   Briefcase,
@@ -152,12 +153,12 @@ export function Careers() {
     resetForm();
   };
 
-  const fieldClass = "w-full px-4 py-3 bg-[#FBFAF6] border border-[#0A2342]/15 rounded-sm text-[#0A2342] placeholder:text-slate-400 outline-none transition-colors focus:border-[#C9A24B] focus:bg-white";
-  const fileClass = "w-full bg-[#FBFAF6] border border-[#0A2342]/15 rounded-sm p-2.5 text-sm text-slate-600 file:mr-3 file:rounded-sm file:border-0 file:bg-[#0A2342] file:px-3.5 file:py-2 file:text-[11px] file:font-semibold file:uppercase file:tracking-wider file:text-white file:cursor-pointer";
-  const labelClass = "block text-[11px] font-semibold uppercase tracking-[0.16em] text-[#0A2342] mb-2";
+  const fieldClass = "w-full px-4 py-3 bg-brand-cream-50 border border-brand-navy/15 rounded-sm text-brand-navy placeholder:text-slate-400 outline-none transition-colors focus:border-brand-gold focus:bg-white";
+  const fileClass = "w-full bg-brand-cream-50 border border-brand-navy/15 rounded-sm p-2.5 text-sm text-slate-600 file:mr-3 file:rounded-sm file:border-0 file:bg-brand-navy file:px-3.5 file:py-2 file:font-semibold file:uppercase file:tracking-wider file:text-white file:cursor-pointer";
+  const labelClass = "block text-sm font-semibold uppercase tracking-[0.12em] text-brand-navy mb-2";
 
   return (
-    <div className="min-h-screen selection:bg-[#C9A24B]/30 selection:text-[#0A2342]">
+    <div className="min-h-screen selection:bg-brand-gold/30 selection:text-brand-navy">
       {/* Hero Section */}
       <PageHero image={bannerbg} title="Careers" tagline="Join our team and grow with us" />
 
@@ -169,12 +170,12 @@ export function Careers() {
 
           {loading ? (
             <div className="text-center py-16 md:py-20">
-              <div className="animate-spin rounded-full h-10 w-10 border-b-2 border-[#C9A24B] mx-auto mb-4"></div>
+              <div className="animate-spin rounded-full h-10 w-10 border-b-2 border-brand-gold mx-auto mb-4"></div>
               <p className="text-slate-500">Loading Careers...</p>
             </div>
           ) : openings.length === 0 ? (
-            <div className="text-center py-16 md:py-20 bg-white rounded-sm border border-[#0A2342]/10">
-              <Briefcase strokeWidth={1.2} className="w-10 h-10 text-[#C9A24B] mx-auto mb-4" />
+            <div className="text-center py-16 md:py-20 bg-white rounded-sm border border-brand-navy/10">
+              <Briefcase strokeWidth={1.2} className="w-10 h-10 text-brand-gold mx-auto mb-4" />
               <p className="text-slate-500">No Open Positions Available</p>
             </div>
           ) : (
@@ -193,29 +194,29 @@ export function Careers() {
                   viewport={{
                     once: true,
                   }}
-                  className="group relative flex flex-col sm:flex-row sm:items-center gap-5 sm:gap-6 bg-white p-6 md:p-8 rounded-sm border border-[#0A2342]/10 overflow-hidden transition-all duration-300 hover:border-[#C9A24B]/50 hover:shadow-[0_30px_60px_-34px_rgba(10,35,66,0.55)]"
+                  className="group relative flex flex-col sm:flex-row sm:items-center gap-5 sm:gap-6 bg-white p-6 md:p-8 rounded-sm border border-brand-navy/10 overflow-hidden transition-all duration-300 hover:border-brand-gold/50 hover:shadow-[0_30px_60px_-34px_rgba(10,35,66,0.55)]"
                 >
-                  <span className="absolute left-0 top-0 h-[2px] w-0 bg-[#C9A24B] transition-all duration-500 group-hover:w-full" />
-                  <div className="w-12 h-12 flex-shrink-0 rounded-full border border-[#C9A24B]/60 flex items-center justify-center transition-colors duration-300 group-hover:bg-[#0A2342] group-hover:border-[#0A2342]">
-                    <Briefcase strokeWidth={1.4} className="w-5 h-5 text-[#A07C2C] transition-colors duration-300 group-hover:text-[#C9A24B]" />
+                  <span className="absolute left-0 top-0 h-[2px] w-0 bg-brand-gold transition-all duration-500 group-hover:w-full" />
+                  <div className="w-12 h-12 flex-shrink-0 rounded-full border border-brand-gold/60 flex items-center justify-center transition-colors duration-300 group-hover:bg-brand-navy group-hover:border-brand-navy">
+                    <Briefcase strokeWidth={1.4} className="w-5 h-5 text-brand-gold-dark transition-colors duration-300 group-hover:text-brand-gold" />
                   </div>
 
                   <div className="flex-1 min-w-0">
-                    <h3 className={`${serif} text-xl md:text-2xl font-medium text-[#0A2342] mb-3 leading-snug`}>
+                    <h3 className={`${serif} text-xl md:text-2xl font-medium text-brand-navy mb-3 leading-snug`}>
                       {job.position}
                     </h3>
 
                     <div className="flex flex-wrap gap-x-6 gap-y-2 text-sm text-slate-600">
 
                       <div className="flex items-center gap-2">
-                        <MapPin strokeWidth={1.5} className="w-4 h-4 text-[#A07C2C]" />
+                        <MapPin strokeWidth={1.5} className="w-4 h-4 text-brand-gold-dark" />
                         <span>
                           {job.location}
                         </span>
                       </div>
 
                       <div className="flex items-center gap-2">
-                        <Users strokeWidth={1.5} className="w-4 h-4 text-[#A07C2C]" />
+                        <Users strokeWidth={1.5} className="w-4 h-4 text-brand-gold-dark" />
                         <span>
                           {job.experience}
                         </span>
@@ -229,7 +230,7 @@ export function Careers() {
                       setSelectedJob(job);
                       setShowModal(true);
                     }}
-                    className="flex-shrink-0 px-7 py-3.5 bg-[#0A2342] text-white rounded-sm text-xs font-semibold uppercase tracking-[0.16em] hover:bg-[#C9A24B] hover:text-[#0A2342] transition-colors cursor-pointer"
+                    className="flex-shrink-0 px-7 py-3.5 bg-brand-navy text-white rounded-sm text-sm font-semibold uppercase tracking-[0.12em] hover:bg-brand-gold hover:text-brand-navy transition-colors cursor-pointer"
                   >
                     Apply Now
                   </button>
@@ -246,7 +247,7 @@ export function Careers() {
           role="dialog"
           aria-modal="true"
           aria-labelledby="apply-heading"
-          className="fixed inset-0 z-[100] bg-[#06172d]/70 backdrop-blur-sm flex items-center justify-center p-4 animate-in fade-in duration-200"
+          className="fixed inset-0 z-[100] bg-brand-navy-deep/70 backdrop-blur-sm flex items-center justify-center p-4 animate-in fade-in duration-200"
           onClick={closeModal}
           onKeyDown={(e) => {
             if (e.key === "Escape") closeModal();
@@ -257,21 +258,21 @@ export function Careers() {
             className="relative bg-white rounded-sm w-full max-w-2xl p-6 md:p-10 max-h-[90vh] overflow-y-auto shadow-2xl"
             onClick={(e) => e.stopPropagation()}
           >
-            <div className="absolute inset-x-0 top-0 h-[3px] bg-gradient-to-r from-[#C9A24B] via-[#E8D29C] to-[#C9A24B]" />
+            <div className="absolute inset-x-0 top-0 h-[3px] bg-gradient-to-r from-brand-gold via-brand-gold-pale to-brand-gold" />
 
             <button
               onClick={closeModal}
               aria-label="Close"
-              className="absolute right-4 top-5 w-10 h-10 flex items-center justify-center rounded-full text-slate-500 hover:bg-[#0A2342]/5 hover:text-[#0A2342] transition-colors cursor-pointer"
+              className="absolute right-4 top-5 w-10 h-10 flex items-center justify-center rounded-full text-slate-500 hover:bg-brand-navy/5 hover:text-brand-navy transition-colors cursor-pointer"
             >
               <X strokeWidth={1.5} className="w-5 h-5" />
             </button>
 
-            <p className="text-[11px] font-semibold uppercase tracking-[0.24em] text-[#A07C2C] mb-2">
+            <p className="text-sm font-semibold uppercase tracking-[0.12em] text-brand-gold-dark mb-2">
               Apply for Position
             </p>
 
-            <h2 id="apply-heading" className={`${serif} text-2xl md:text-3xl font-medium text-[#0A2342] mb-7 pr-10`}>
+            <h2 id="apply-heading" className={`${serif} text-2xl md:text-3xl font-medium text-brand-navy mb-7 pr-10`}>
               {selectedJob?.position}
             </h2>
 
@@ -365,9 +366,14 @@ export function Careers() {
 
             </div>
 
+            <p className="mt-6 text-sm leading-relaxed text-slate-600">
+              We use your details and documents only to assess your application for this job.
+              See our <Link to="/privacy" className="font-semibold text-brand-navy underline underline-offset-2">Privacy Policy</Link> for how we handle personal data.
+            </p>
+
             <button
               onClick={handleApply}
-              className="mt-8 w-full bg-[#0A2342] text-white py-4 rounded-sm text-xs font-semibold uppercase tracking-[0.16em] hover:bg-[#C9A24B] hover:text-[#0A2342] transition-colors cursor-pointer"
+              className="mt-4 w-full bg-brand-navy text-white py-4 rounded-sm text-sm font-semibold uppercase tracking-[0.12em] hover:bg-brand-gold hover:text-brand-navy transition-colors cursor-pointer"
             >
               <div className="flex items-center justify-center gap-2.5">
                 <Upload size={16} />

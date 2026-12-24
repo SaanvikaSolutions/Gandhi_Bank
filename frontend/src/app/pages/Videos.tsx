@@ -69,7 +69,7 @@ export function Videos() {
   const displayVideos = videos.length > 0 ? videos : fallbackVideos;
 
   return (
-    <div className="min-h-screen selection:bg-[#C9A24B]/30 selection:text-[#0A2342]">
+    <div className="min-h-screen selection:bg-brand-gold/30 selection:text-brand-navy">
       {/* Hero Section */}
       <PageHero
         image={galleryBanner}
@@ -110,10 +110,10 @@ export function Videos() {
                   whileInView={{ opacity: 1, y: 0 }}
                   viewport={{ once: true }}
                   transition={{ delay: Math.min(index * 0.08, 0.4) }}
-                  className="group flex flex-col bg-white rounded-sm border border-[#0A2342]/10 overflow-hidden transition-all duration-300 hover:border-[#C9A24B]/50 hover:shadow-[0_30px_60px_-34px_rgba(10,35,66,0.55)]"
+                  className="group flex flex-col bg-white rounded-sm border border-brand-navy/10 overflow-hidden transition-all duration-300 hover:border-brand-gold/50 hover:shadow-[0_30px_60px_-34px_rgba(10,35,66,0.55)]"
                 >
                   {/* Thumbnail */}
-                  <div className="relative aspect-video overflow-hidden bg-[#0A2342]">
+                  <div className="relative aspect-video overflow-hidden bg-brand-navy">
                     <img
                       src={video.thumbnail}
                       alt=""
@@ -122,17 +122,17 @@ export function Videos() {
                     />
 
                     {/* Play Button */}
-                    <div className="absolute inset-0 flex items-center justify-center bg-[#06172d]/35 transition-colors duration-300 group-hover:bg-[#06172d]/55">
-                      <div className="w-16 h-16 rounded-full border border-[#C9A24B] bg-[#0A2342]/70 flex items-center justify-center transition-transform duration-300 group-hover:scale-110">
-                        <Play strokeWidth={1.5} className="w-6 h-6 text-[#E2C582] ml-0.5 fill-[#E2C582]" />
+                    <div className="absolute inset-0 flex items-center justify-center bg-brand-navy-deep/35 transition-colors duration-300 group-hover:bg-brand-navy-deep/55">
+                      <div className="w-16 h-16 rounded-full border border-brand-gold bg-brand-navy/70 flex items-center justify-center transition-transform duration-300 group-hover:scale-110">
+                        <Play strokeWidth={1.5} className="w-6 h-6 text-brand-gold-light ml-0.5 fill-brand-gold-light" />
                       </div>
                     </div>
-                    <span className="absolute left-0 bottom-0 h-[3px] w-0 bg-[#C9A24B] transition-all duration-500 group-hover:w-full" />
+                    <span className="absolute left-0 bottom-0 h-[3px] w-0 bg-brand-gold transition-all duration-500 group-hover:w-full" />
                   </div>
 
                   {/* Content */}
                   <div className="flex flex-col flex-1 p-6 md:p-7">
-                    <h3 className={`${serif} text-xl md:text-2xl font-medium text-[#0A2342] mb-3 leading-snug`}>
+                    <h3 className={`${serif} text-xl md:text-2xl font-medium text-brand-navy mb-3 leading-snug`}>
                       {video.title}
                     </h3>
 
@@ -142,12 +142,12 @@ export function Videos() {
 
                     <div className="mt-auto pt-6">
                       {video.videoUrl ? (
-                        <span className="flex items-center gap-2 text-[11px] font-semibold uppercase tracking-[0.18em] text-[#0A2342] transition-colors group-hover:text-[#A07C2C]">
+                        <span className="flex items-center gap-2 text-sm font-semibold uppercase tracking-[0.12em] text-brand-navy transition-colors group-hover:text-brand-gold-dark">
                           Watch Video
                           <ArrowRight className="w-3.5 h-3.5 transition-transform group-hover:translate-x-1.5" />
                         </span>
                       ) : (
-                        <span className="text-[11px] font-semibold uppercase tracking-[0.18em] text-slate-400">
+                        <span className="text-sm font-semibold uppercase tracking-[0.12em] text-slate-400">
                           Video coming soon
                         </span>
                       )}

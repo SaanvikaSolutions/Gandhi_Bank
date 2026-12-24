@@ -476,7 +476,7 @@ export function Loans() {
                       alt={loan.title}
                       className="w-full h-full object-cover opacity-85"
                     />
-                    <div className="absolute top-3 left-3 bg-[#0A2342]/85 text-[#C9A24B] px-3 py-1 rounded-full text-xs font-semibold uppercase tracking-wider backdrop-blur-sm border border-[#C9A24B]/30">
+                    <div className="absolute top-3 left-3 bg-brand-navy/85 text-brand-gold px-3 py-1 rounded-full text-xs font-semibold uppercase tracking-wider backdrop-blur-sm border border-brand-gold/30">
                       {categoryName}
                     </div>
                     <div className="absolute bottom-3 left-3 text-white">
@@ -862,7 +862,7 @@ export function Loans() {
                           <button
                             type="button"
                             onClick={() => addListItem(listKey, listConfig.tempVal, listConfig.tempSetter)}
-                            className="px-4 py-2.5 bg-[#0A2342] hover:bg-slate-800 text-white rounded-xl font-semibold text-xs transition"
+                            className="px-4 py-2.5 bg-brand-navy hover:bg-slate-800 text-white rounded-xl font-semibold text-xs transition"
                           >
                             Add Point
                           </button>

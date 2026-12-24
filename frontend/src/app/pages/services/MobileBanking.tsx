@@ -59,10 +59,10 @@ export function MobileBanking() {
                 Every sign-in and transaction is protected, so banking on the move stays as safe as banking at the counter.
               </p>
             </div>
-            <div className="lg:col-span-5 grid grid-cols-3 divide-x divide-[#0A2342]/10 bg-white rounded-sm border border-[#0A2342]/10">
+            <div className="lg:col-span-5 grid grid-cols-3 divide-x divide-brand-navy/10 bg-white rounded-sm border border-brand-navy/10">
               {highlights.map((item) => (
                 <div key={item.label} className="px-3 py-5 text-center">
-                  <p className={`${serif} text-xl md:text-2xl text-[#0A2342]`}>{item.value}</p>
+                  <p className={`${serif} text-xl md:text-2xl text-brand-navy`}>{item.value}</p>
                   <p className="mt-1.5 text-[11px] leading-snug text-slate-500">{item.label}</p>
                 </div>
               ))}
@@ -79,10 +79,10 @@ export function MobileBanking() {
             {features.map((feature) => (
               <div
                 key={feature.title}
-                className="group bg-white rounded-sm border border-[#0A2342]/10 p-4 md:p-5 transition-colors hover:border-[#C9A24B]/60"
+                className="group bg-white rounded-sm border border-brand-navy/10 p-4 md:p-5 transition-colors hover:border-brand-gold/60"
               >
-                <feature.icon strokeWidth={1.5} className="w-5 h-5 text-[#A07C2C] mb-3" />
-                <h3 className="text-sm font-semibold text-[#0A2342]">{feature.title}</h3>
+                <feature.icon strokeWidth={1.5} className="w-5 h-5 text-brand-gold-dark mb-3" />
+                <h3 className="text-sm font-semibold text-brand-navy">{feature.title}</h3>
                 <p className="mt-1 text-[13px] leading-relaxed text-slate-600">{feature.text}</p>
               </div>
             ))}
@@ -99,11 +99,11 @@ export function MobileBanking() {
               <ol className="space-y-4">
                 {steps.map((step, index) => (
                   <li key={step.title} className="flex gap-4">
-                    <span className={`${serif} flex-shrink-0 w-8 h-8 rounded-full border border-[#C9A24B]/60 flex items-center justify-center text-sm text-[#A07C2C]`}>
+                    <span className={`${serif} flex-shrink-0 w-8 h-8 rounded-full border border-brand-gold/60 flex items-center justify-center text-sm text-brand-gold-dark`}>
                       {index + 1}
                     </span>
                     <div>
-                      <h3 className="text-sm font-semibold text-[#0A2342]">{step.title}</h3>
+                      <h3 className="text-sm font-semibold text-brand-navy">{step.title}</h3>
                       <p className="mt-0.5 text-[13px] leading-relaxed text-slate-600">{step.text}</p>
                     </div>
                   </li>
@@ -112,25 +112,25 @@ export function MobileBanking() {
             </div>
 
             <div className="lg:col-span-5 space-y-4">
-              <div className="bg-white rounded-sm border border-[#0A2342]/10 p-5 md:p-6">
-                <h3 className={`${serif} text-lg text-[#0A2342] mb-3`}>What You Need</h3>
+              <div className="bg-white rounded-sm border border-brand-navy/10 p-5 md:p-6">
+                <h3 className={`${serif} text-lg text-brand-navy mb-3`}>What You Need</h3>
                 <ul className="space-y-2">
                   {requirements.map((item) => (
                     <li key={item} className="flex items-start gap-2.5 text-[13px] leading-relaxed text-slate-600">
-                      <Check strokeWidth={2.2} className="w-3.5 h-3.5 flex-shrink-0 text-[#A07C2C] mt-0.5" />
+                      <Check strokeWidth={2.2} className="w-3.5 h-3.5 flex-shrink-0 text-brand-gold-dark mt-0.5" />
                       {item}
                     </li>
                   ))}
                 </ul>
               </div>
-              <div className="bg-white rounded-sm border border-[#0A2342]/10 p-5 md:p-6">
-                <h3 className={`${serif} text-lg text-[#0A2342] mb-2`}>Need Help Registering?</h3>
+              <div className="bg-white rounded-sm border border-brand-navy/10 p-5 md:p-6">
+                <h3 className={`${serif} text-lg text-brand-navy mb-2`}>Need Help Registering?</h3>
                 <p className="text-[13px] leading-relaxed text-slate-600">
                   Our branch staff can help you register your mobile number and set up the app.
                 </p>
                 <div className="mt-3 flex flex-wrap gap-x-6 gap-y-2 text-[11px] font-semibold uppercase tracking-[0.16em]">
-                  <Link to="/branches" className="text-[#A07C2C] hover:text-[#0A2342] transition-colors">Find a Branch</Link>
-                  <Link to="/contact" className="text-[#A07C2C] hover:text-[#0A2342] transition-colors">Contact Us</Link>
+                  <Link to="/branches" className="text-brand-gold-dark hover:text-brand-navy transition-colors">Find a Branch</Link>
+                  <Link to="/contact" className="text-brand-gold-dark hover:text-brand-navy transition-colors">Contact Us</Link>
                 </div>
               </div>
             </div>
@@ -141,15 +141,15 @@ export function MobileBanking() {
       {/* Safe banking */}
       <section className="pt-10 md:pt-14">
         <div className="max-w-7xl mx-auto px-4 md:px-8">
-          <div className="bg-white rounded-sm border border-[#0A2342]/10 border-l-2 border-l-[#C9A24B] p-5 md:p-7">
-            <h2 className={`${serif} flex items-center gap-2.5 text-lg md:text-xl text-[#0A2342] mb-4`}>
-              <ShieldCheck strokeWidth={1.5} className="w-5 h-5 text-[#A07C2C]" />
+          <div className="bg-white rounded-sm border border-brand-navy/10 border-l-2 border-l-brand-gold p-5 md:p-7">
+            <h2 className={`${serif} flex items-center gap-2.5 text-lg md:text-xl text-brand-navy mb-4`}>
+              <ShieldCheck strokeWidth={1.5} className="w-5 h-5 text-brand-gold-dark" />
               Safe Mobile Banking
             </h2>
             <ul className="grid md:grid-cols-2 gap-x-10 gap-y-2.5">
               {safetyTips.map((tip) => (
                 <li key={tip} className="flex items-start gap-2.5 text-[13px] leading-relaxed text-slate-600">
-                  <Check strokeWidth={2.2} className="w-3.5 h-3.5 flex-shrink-0 text-[#A07C2C] mt-0.5" />
+                  <Check strokeWidth={2.2} className="w-3.5 h-3.5 flex-shrink-0 text-brand-gold-dark mt-0.5" />
                   {tip}
                 </li>
               ))}
@@ -161,12 +161,12 @@ export function MobileBanking() {
       {/* App download */}
       <section className="py-10 md:py-14">
         <div className="max-w-7xl mx-auto px-4 md:px-8">
-          <div className="relative bg-[#0A2342] rounded-sm px-6 py-8 md:px-12 md:py-10 overflow-hidden">
-            <div className="absolute -bottom-56 left-1/2 -translate-x-1/2 w-[44rem] h-[28rem] rounded-full bg-[#C9A24B]/10 blur-3xl pointer-events-none" />
+          <div className="relative bg-brand-navy rounded-sm px-6 py-8 md:px-12 md:py-10 overflow-hidden">
+            <div className="absolute -bottom-56 left-1/2 -translate-x-1/2 w-[44rem] h-[28rem] rounded-full bg-brand-gold/10 blur-3xl pointer-events-none" />
             <div className="relative z-10 flex flex-col lg:flex-row lg:items-center gap-6 lg:gap-10">
               <div className="flex items-center gap-4 lg:flex-1">
-                <div className="w-12 h-12 flex-shrink-0 rounded-full border border-[#C9A24B]/60 flex items-center justify-center">
-                  <Smartphone strokeWidth={1.4} className="w-5 h-5 text-[#C9A24B]" />
+                <div className="w-12 h-12 flex-shrink-0 rounded-full border border-brand-gold/60 flex items-center justify-center">
+                  <Smartphone strokeWidth={1.4} className="w-5 h-5 text-brand-gold" />
                 </div>
                 <div>
                   <h2 className={`${serif} text-xl md:text-2xl text-white`}>Download Our Mobile App</h2>
@@ -174,10 +174,10 @@ export function MobileBanking() {
                 </div>
               </div>
               <div className="flex flex-col sm:flex-row gap-3">
-                <button className="px-7 py-3.5 bg-[#C9A24B] text-[#0A2342] rounded-sm text-xs font-semibold uppercase tracking-[0.16em] hover:bg-white transition-colors cursor-pointer">
+                <button className="px-7 py-3.5 bg-brand-gold text-brand-navy rounded-sm text-xs font-semibold uppercase tracking-[0.16em] hover:bg-white transition-colors cursor-pointer">
                   Download on App Store
                 </button>
-                <button className="px-7 py-3.5 bg-transparent text-white border border-white/40 rounded-sm text-xs font-semibold uppercase tracking-[0.16em] hover:bg-white hover:text-[#0A2342] transition-colors cursor-pointer">
+                <button className="px-7 py-3.5 bg-transparent text-white border border-white/40 rounded-sm text-xs font-semibold uppercase tracking-[0.16em] hover:bg-white hover:text-brand-navy transition-colors cursor-pointer">
                   Get it on Google Play
                 </button>
               </div>

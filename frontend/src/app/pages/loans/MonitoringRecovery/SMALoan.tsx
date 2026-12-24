@@ -16,10 +16,10 @@ export function SMALoan() {
       {/* Important Notice */}
       <section className="pt-14 md:pt-24 pb-12 md:pb-16">
         <div className="max-w-7xl mx-auto px-4 md:px-8">
-          <div className="flex gap-4 md:gap-6 border-l-2 border-[#C9A24B] bg-[#C9A24B]/10 px-6 py-7 md:px-10 md:py-9 rounded-r-sm">
-            <AlertTriangle strokeWidth={1.4} className="w-7 h-7 text-[#A07C2C] flex-shrink-0 mt-0.5" />
+          <div className="flex gap-4 md:gap-6 border-l-2 border-brand-gold bg-brand-gold/10 px-6 py-7 md:px-10 md:py-9 rounded-r-sm">
+            <AlertTriangle strokeWidth={1.4} className="w-7 h-7 text-brand-gold-dark flex-shrink-0 mt-0.5" />
             <div>
-              <p className={`${serif} text-2xl md:text-3xl font-medium text-[#0A2342] mb-3`}>
+              <p className={`${serif} text-2xl md:text-3xl font-medium text-brand-navy mb-3`}>
                 Important Notice
               </p>
               <p className="text-slate-700 text-base md:text-lg leading-relaxed">
@@ -46,17 +46,17 @@ export function SMALoan() {
                   viewport={{ once: true }}
                   transition={{ delay: index * 0.1 }}
                   className={`relative rounded-sm border p-6 md:p-8 ${
-                    isFinal ? 'bg-[#0A2342] border-[#0A2342] text-white' : 'bg-white border-[#0A2342]/10'
+                    isFinal ? 'bg-brand-navy border-brand-navy text-white' : 'bg-white border-brand-navy/10'
                   }`}
                 >
-                  <p className={`text-[10px] md:text-[11px] font-semibold uppercase tracking-[0.2em] mb-4 ${isFinal ? 'text-[#E2C582]' : 'text-[#A07C2C]'}`}>
+                  <p className={`text-sm font-semibold uppercase tracking-[0.2em] mb-4 ${isFinal ? 'text-brand-gold-light' : 'text-brand-gold-dark'}`}>
                     Stage {String(index + 1).padStart(2, '0')}
                   </p>
-                  <div className={`${serif} text-3xl md:text-4xl font-medium mb-4 ${isFinal ? 'text-[#C9A24B]' : 'text-[#0A2342]'}`}>
+                  <div className={`${serif} text-3xl md:text-4xl font-medium mb-4 ${isFinal ? 'text-brand-gold' : 'text-brand-navy'}`}>
                     {feature.category}
                   </div>
-                  <div className={`h-1 w-full rounded-full mb-5 ${isFinal ? 'bg-white/15' : 'bg-[#0A2342]/10'}`}>
-                    <div className="h-full rounded-full bg-[#C9A24B]" style={{ width: `${((index + 1) / futures.length) * 100}%` }} />
+                  <div className={`h-1 w-full rounded-full mb-5 ${isFinal ? 'bg-white/15' : 'bg-brand-navy/10'}`}>
+                    <div className="h-full rounded-full bg-brand-gold" style={{ width: `${((index + 1) / futures.length) * 100}%` }} />
                   </div>
                   <span className={`block text-sm md:text-base leading-relaxed ${isFinal ? 'text-slate-200' : 'text-slate-600'}`}>
                     {feature.period}

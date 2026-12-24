@@ -338,7 +338,7 @@ export function HeroBanners() {
                     className="w-full h-full object-cover opacity-85"
                   />
                   {banner.badge && (
-                    <div className="absolute top-2 left-2 bg-[#0A2342]/90 text-white px-2 py-0.5 rounded text-[10px] uppercase font-bold tracking-wider border border-white/20">
+                    <div className="absolute top-2 left-2 bg-brand-navy/90 text-white px-2 py-0.5 rounded text-[10px] uppercase font-bold tracking-wider border border-white/20">
                       {banner.badge}
                     </div>
                   )}
@@ -738,7 +738,7 @@ export function HeroBanners() {
                     <button
                       type="button"
                       onClick={addButton}
-                      className="bg-[#0A2342] text-white hover:bg-slate-800 px-4 py-2.5 rounded-xl font-bold text-xs transition"
+                      className="bg-brand-navy text-white hover:bg-slate-800 px-4 py-2.5 rounded-xl font-bold text-xs transition"
                     >
                       Add Button
                     </button>

@@ -195,7 +195,7 @@ export function AdminInterestRates() {
       {/* Header */}
       <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4 bg-white p-6 rounded-3xl border border-slate-100 shadow-sm">
         <div>
-          <h1 className="text-2xl md:text-3xl font-extrabold text-[#0A2342] tracking-tight">Interest Rates Management</h1>
+          <h1 className="text-2xl md:text-3xl font-extrabold text-brand-navy tracking-tight">Interest Rates Management</h1>
           <p className="text-slate-500 text-sm font-medium mt-1">Configure interest rates for savings accounts, term deposits, loans, and disclosures</p>
         </div>
         <button

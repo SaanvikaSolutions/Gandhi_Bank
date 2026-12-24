@@ -93,7 +93,7 @@ export default function QuickActions({ hidden }: { hidden?: boolean }) {
     <aside
       ref={panelRef}
       aria-label="Quick actions"
-      className="fixed right-[78px] md:right-[92px] bottom-4 md:bottom-6 z-40 flex flex-col-reverse items-stretch w-[min(17rem,calc(100vw-5.625rem))] md:w-[min(17rem,calc(100vw-7rem))] rounded-md overflow-hidden border border-[#C9A24B]/60 bg-[#0A2342] shadow-[0_20px_50px_-18px_rgba(6,23,45,0.8)] print:hidden"
+      className="fixed right-[78px] md:right-[92px] bottom-4 md:bottom-6 z-40 flex flex-col-reverse items-stretch w-[min(17rem,calc(100vw-5.625rem))] md:w-[min(17rem,calc(100vw-7rem))] rounded-md overflow-hidden border border-brand-gold/60 bg-brand-navy shadow-[0_20px_50px_-18px_rgba(6,23,45,0.8)] print:hidden"
     >
       {/* The tab: a horizontal pill, always visible, opens and closes the list */}
       <button
@@ -102,17 +102,17 @@ export default function QuickActions({ hidden }: { hidden?: boolean }) {
         aria-expanded={open}
         aria-controls="quick-actions-panel"
         aria-label={open ? "Close quick actions" : "Open quick actions"}
-        className="group flex items-center justify-between gap-2 md:gap-3 px-2.5 md:px-3.5 py-2.5 cursor-pointer bg-[#C9A24B] transition-colors hover:bg-[#B08D3C] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-[#0A2342]"
+        className="group flex items-center justify-between gap-2 md:gap-3 px-2.5 md:px-3.5 py-2.5 cursor-pointer bg-brand-gold transition-colors hover:bg-brand-gold-muted focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-brand-navy"
       >
         <span className="flex items-center gap-2 md:gap-2.5">
-          <Headset strokeWidth={1.6} className="w-4 h-4 text-[#0A2342]" />
-          <span className="text-[10px] md:text-[11px] font-semibold uppercase tracking-[0.2em] text-[#0A2342] whitespace-nowrap">
+          <Headset strokeWidth={1.6} className="w-4 h-4 text-brand-navy" />
+          <span className="text-sm font-semibold uppercase tracking-[0.2em] text-brand-navy whitespace-nowrap">
             Quick Help
           </span>
         </span>
         <ChevronDown
           strokeWidth={2}
-          className={`w-3.5 h-3.5 text-[#0A2342] transition-transform duration-300 ${open ? "rotate-180" : ""}`}
+          className={`w-3.5 h-3.5 text-brand-navy transition-transform duration-300 ${open ? "rotate-180" : ""}`}
         />
       </button>
 
@@ -128,17 +128,17 @@ export default function QuickActions({ hidden }: { hidden?: boolean }) {
             transition={{ type: "spring", stiffness: 300, damping: 32 }}
             className="max-h-[60vh] overflow-y-auto"
           >
-            <div className="flex flex-col divide-y divide-white/10 border-t border-[#C9A24B]/40">
+            <div className="flex flex-col divide-y divide-white/10 border-t border-brand-gold/40">
               {actions.map((action, index) => {
                 const content = (
                   <>
-                    <span className="flex-shrink-0 w-9 h-9 md:w-10 md:h-10 rounded-full border border-[#C9A24B]/60 flex items-center justify-center transition-colors duration-300 group-hover:bg-[#C9A24B] group-focus-visible:bg-[#C9A24B]">
+                    <span className="flex-shrink-0 w-9 h-9 md:w-10 md:h-10 rounded-full border border-brand-gold/60 flex items-center justify-center transition-colors duration-300 group-hover:bg-brand-gold group-focus-visible:bg-brand-gold">
                       <action.icon
                         strokeWidth={1.5}
-                        className="w-4 h-4 md:w-[18px] md:h-[18px] text-[#E2C582] transition-colors duration-300 group-hover:text-[#0A2342] group-focus-visible:text-[#0A2342]"
+                        className="w-4 h-4 md:w-[18px] md:h-[18px] text-brand-gold-light transition-colors duration-300 group-hover:text-brand-navy group-focus-visible:text-brand-navy"
                       />
                     </span>
-                    <span className="text-xs md:text-[13px] font-semibold leading-tight text-white whitespace-nowrap">{action.label}</span>
+                    <span className="text-sm font-semibold leading-tight text-white whitespace-nowrap">{action.label}</span>
                   </>
                 );
 

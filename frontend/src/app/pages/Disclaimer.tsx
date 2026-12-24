@@ -7,7 +7,7 @@ export function Disclaimer() {
   return (
     <div className="min-h-screen bg-slate-50/50">
       {/* Hero Section */}
-      <section className="relative h-[260px] md:h-[350px] overflow-hidden bg-[#0A2342]">
+      <section className="relative h-[260px] md:h-[350px] overflow-hidden bg-brand-navy">
         <img
           src={bannerbg}
           alt="Disclaimer Banner"
@@ -15,7 +15,7 @@ export function Disclaimer() {
         />
 
         <div className="relative z-10 text-center text-white px-4 flex flex-col items-center justify-center h-full">
-          <Info className="w-16 h-16 mx-auto mb-4 text-[#C9A24B]" />
+          <Info className="w-16 h-16 mx-auto mb-4 text-brand-gold" />
 
           <motion.h1
             initial={{ opacity: 0, y: 20 }}
@@ -39,7 +39,7 @@ export function Disclaimer() {
       <section className="py-12 md:py-20 max-w-4xl mx-auto px-4">
         <div className="bg-white rounded-2xl shadow-xl border border-gray-100 p-6 md:p-10 space-y-8 text-gray-700 leading-relaxed">
           <div>
-            <h2 className="text-xl md:text-2xl font-bold text-[#0A2342] mb-3 border-b pb-2 border-gray-100">
+            <h2 className="text-xl md:text-2xl font-bold text-brand-navy mb-3 border-b pb-2 border-gray-100">
               1. General Banking Information Only
             </h2>
             <p className="text-sm md:text-base">
@@ -48,7 +48,7 @@ export function Disclaimer() {
           </div>
 
           <div>
-            <h2 className="text-xl md:text-2xl font-bold text-[#0A2342] mb-3 border-b pb-2 border-gray-100">
+            <h2 className="text-xl md:text-2xl font-bold text-brand-navy mb-3 border-b pb-2 border-gray-100">
               2. Development & Testing Notice
             </h2>
             <p className="text-sm md:text-base">
@@ -57,7 +57,7 @@ export function Disclaimer() {
           </div>
 
           <div>
-            <h2 className="text-xl md:text-2xl font-bold text-[#0A2342] mb-3 border-b pb-2 border-gray-100">
+            <h2 className="text-xl md:text-2xl font-bold text-brand-navy mb-3 border-b pb-2 border-gray-100">
               3. Transaction Disclaimer
             </h2>
             <p className="text-sm md:text-base">
@@ -66,7 +66,7 @@ export function Disclaimer() {
           </div>
 
           <div>
-            <h2 className="text-xl md:text-2xl font-bold text-[#0A2342] mb-3 border-b pb-2 border-gray-100">
+            <h2 className="text-xl md:text-2xl font-bold text-brand-navy mb-3 border-b pb-2 border-gray-100">
               4. External Links
             </h2>
             <p className="text-sm md:text-base">
@@ -74,8 +74,8 @@ export function Disclaimer() {
             </p>
           </div>
 
-          <div className="bg-gray-50 rounded-xl p-4 md:p-6 border border-gray-100 text-xs md:text-sm text-gray-500">
-            <p className="font-semibold text-[#0A2342] mb-1">Corporate Office:</p>
+          <div className="bg-gray-50 rounded-xl p-4 md:p-6 border border-gray-100 text-sm text-gray-500">
+            <p className="font-semibold text-brand-navy mb-1">Corporate Office:</p>
             <p>The Gandhi Co-operative Urban Bank Ltd., Museum Road, Governorpet, Vijayawada - 520002</p>
             <p className="mt-1">Email: info@gandhiurbanbank.com | Phone: 0866-2433379</p>
           </div>

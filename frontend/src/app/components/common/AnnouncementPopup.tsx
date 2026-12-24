@@ -64,7 +64,7 @@ export default function AnnouncementPopup() {
           exit={{ opacity: 0 }}
           transition={{ duration: 0.25 }}
           onClick={close}
-          className="fixed inset-0 z-[100] flex items-center justify-center overflow-y-auto bg-[#0A2342]/60 backdrop-blur-sm p-4"
+          className="fixed inset-0 z-[100] flex items-center justify-center overflow-y-auto bg-brand-navy/60 backdrop-blur-sm p-4"
         >
           <motion.div
             role="dialog"
@@ -78,8 +78,8 @@ export default function AnnouncementPopup() {
             className="relative my-auto w-full max-w-lg overflow-hidden rounded-2xl bg-white shadow-[0_40px_90px_-30px_rgba(0,0,0,0.7)]"
           >
             {/* Banner */}
-            <div className="relative overflow-hidden bg-gradient-to-br from-[#0A2342] via-[#12356A] to-[#0A2342] px-6 pt-7 pb-6 md:px-8 text-center text-white">
-              <div className="absolute inset-x-0 top-0 h-[4px] bg-gradient-to-r from-[#C9A24B] via-[#E8D29C] to-[#C9A24B]" />
+            <div className="relative overflow-hidden bg-gradient-to-br from-brand-navy via-brand-navy-mid to-brand-navy px-6 pt-7 pb-6 md:px-8 text-center text-white">
+              <div className="absolute inset-x-0 top-0 h-[4px] bg-gradient-to-r from-brand-gold via-brand-gold-pale to-brand-gold" />
               <ShieldCheck strokeWidth={1} className="pointer-events-none absolute -left-6 top-4 h-40 w-40 text-white/[0.07]" />
 
               <button
@@ -91,7 +91,7 @@ export default function AnnouncementPopup() {
                 <X strokeWidth={2} className="h-4 w-4" />
               </button>
 
-              <p className="relative text-[10px] font-semibold uppercase tracking-[0.3em] text-[#E2C582]">Special Announcement</p>
+              <p className="relative text-sm font-semibold uppercase tracking-[0.3em] text-brand-gold-light">Special Announcement</p>
               <h3 className={`${serif} relative mt-2 px-8 text-xl md:text-2xl`}>{announcement.bannerTitle}</h3>
 
               <div className="relative mt-5 flex flex-col items-center justify-center gap-2 sm:flex-row sm:gap-3">
@@ -109,10 +109,10 @@ export default function AnnouncementPopup() {
 
             {/* Notice */}
             <div className="px-6 py-7 md:px-10 md:py-9 text-center">
-              <h2 id="announcement-title" className={`${serif} text-lg md:text-xl text-[#0A2342] leading-snug`}>
+              <h2 id="announcement-title" className={`${serif} text-lg md:text-xl text-brand-navy leading-snug`}>
                 {announcement.title}
               </h2>
-              <div className="mx-auto mt-3 h-[3px] w-12 rounded-full bg-[#C9A24B]" />
+              <div className="mx-auto mt-3 h-[3px] w-12 rounded-full bg-brand-gold" />
 
               <p className="mt-5 text-sm md:text-[15px] leading-relaxed text-slate-600">
                 As per RBI guidelines ({announcement.circular}), the Website Domain URL of The Gandhi
@@ -131,12 +131,12 @@ export default function AnnouncementPopup() {
                 type="button"
                 onClick={close}
                 autoFocus
-                className="mt-7 inline-flex items-center justify-center rounded-sm bg-[#C9A24B] px-10 py-3.5 text-xs font-semibold uppercase tracking-[0.16em] text-[#0A2342] shadow-[0_16px_30px_-14px_rgba(201,162,75,0.9)] transition-colors hover:bg-[#0A2342] hover:text-white"
+                className="mt-7 inline-flex items-center justify-center rounded-sm bg-brand-gold px-10 py-3.5 text-sm font-semibold uppercase tracking-[0.12em] text-brand-navy shadow-[0_16px_30px_-14px_rgba(201,162,75,0.9)] transition-colors hover:bg-brand-navy hover:text-white"
               >
                 Continue
               </button>
 
-              <p className="mt-6 text-[10px] font-semibold uppercase tracking-[0.2em] text-slate-400">
+              <p className="mt-6 text-sm font-semibold uppercase tracking-[0.2em] text-slate-400">
                 * {announcement.footnote}
               </p>
             </div>

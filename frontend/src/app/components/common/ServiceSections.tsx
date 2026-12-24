@@ -32,7 +32,7 @@ export function ServicePage({ path, children, cta = defaultCta }: ServicePagePro
   const { group, service } = findService(path);
 
   return (
-    <div className="min-h-screen selection:bg-[#C9A24B]/30 selection:text-[#0A2342]">
+    <div className="min-h-screen selection:bg-brand-gold/30 selection:text-brand-navy">
       <PageHero
         image={service.heroImage || service.image}
         eyebrow={group.name}
@@ -81,7 +81,7 @@ export function ServiceArticle({ image, imageAlt, title, eyebrow = 'Overview', l
             viewport={{ once: true }}
             className="relative md:ml-5 md:mt-5"
           >
-            <div className="absolute -top-5 -left-5 w-full h-full border border-[#C9A24B]/70 rounded-sm hidden md:block" />
+            <div className="absolute -top-5 -left-5 w-full h-full border border-brand-gold/70 rounded-sm hidden md:block" />
             <img
               src={image}
               alt={imageAlt}
@@ -95,12 +95,12 @@ export function ServiceArticle({ image, imageAlt, title, eyebrow = 'Overview', l
             whileInView={{ opacity: 1, x: 0 }}
             viewport={{ once: true }}
           >
-            <span className="inline-flex items-center gap-3 text-[#A07C2C] font-semibold uppercase tracking-[0.28em] text-[11px]">
-              <span className="w-10 h-px bg-[#C9A24B]" />
+            <span className="inline-flex items-center gap-3 text-brand-gold-dark font-semibold uppercase tracking-[0.12em] text-sm">
+              <span className="w-10 h-px bg-brand-gold" />
               {eyebrow}
             </span>
-            <h2 className={`${serif} text-3xl md:text-[2.6rem] font-medium text-[#0A2342] mt-5 mb-7 leading-[1.2]`}>{title}</h2>
-            <p className={`${serif} text-lg md:text-xl text-[#0A2342]/85 leading-relaxed border-l-2 border-[#C9A24B] pl-5`}>
+            <h2 className={`${serif} text-3xl md:text-[2.6rem] font-medium text-brand-navy mt-5 mb-7 leading-[1.2]`}>{title}</h2>
+            <p className={`${serif} text-lg md:text-xl text-brand-navy/85 leading-relaxed border-l-2 border-brand-gold pl-5`}>
               {lead}
             </p>
             {children && <div className="mt-6 space-y-5 text-slate-600 leading-relaxed">{children}</div>}

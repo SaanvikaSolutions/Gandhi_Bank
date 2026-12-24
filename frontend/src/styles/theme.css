@@ -8,14 +8,14 @@
   --card-foreground: #15243d;
   --popover: oklch(1 0 0);
   --popover-foreground: #15243d;
-  --primary: #0A2342;
+  --primary: var(--color-brand-navy);
   --primary-foreground: oklch(1 0 0);
   --secondary: oklch(0.95 0.0058 264.53);
-  --secondary-foreground: #0A2342;
+  --secondary-foreground: var(--color-brand-navy);
   --muted: #ececf0;
   --muted-foreground: #5b6573;
   --accent: #e9ebef;
-  --accent-foreground: #0A2342;
+  --accent-foreground: var(--color-brand-navy);
   --destructive: #d4183d;
   --destructive-foreground: #ffffff;
   --border: rgba(10, 35, 66, 0.12);
@@ -33,7 +33,7 @@
   --radius: 0.625rem;
   --sidebar: oklch(0.985 0 0);
   --sidebar-foreground: #15243d;
-  --sidebar-primary: #0A2342;
+  --sidebar-primary: var(--color-brand-navy);
   --sidebar-primary-foreground: oklch(0.985 0 0);
   --sidebar-accent: oklch(0.97 0 0);
   --sidebar-accent-foreground: oklch(0.205 0 0);
@@ -76,6 +76,39 @@
   --sidebar-accent-foreground: oklch(0.985 0 0);
   --sidebar-border: oklch(0.269 0 0);
   --sidebar-ring: oklch(0.439 0 0);
+}
+
+/* Gandhi Bank colour palette (Chervi's requirement G4).
+   Use these names in classes, e.g. bg-brand-navy, text-brand-gold-dark, border-brand-gold/40,
+   or var(--color-brand-navy) in CSS. Change a colour here and it changes across the whole site. */
+@theme static {
+  --color-brand-navy: #0A2342;
+  --color-brand-navy-deep: #06172D;
+  --color-brand-navy-mid: #12356A;
+  --color-brand-navy-hover: #13386B;
+  --color-brand-navy-light: #16396A;
+  --color-brand-ink: #0B0F17;
+
+  --color-brand-gold: #C9A24B;
+  --color-brand-gold-dark: #A07C2C;   /* gold for text on white: 3.7:1 */
+  --color-brand-gold-deep: #7A5E1F;   /* gold for small text on white: 6:1 */
+  --color-brand-gold-muted: #B08D3C;
+  --color-brand-gold-light: #E2C582;
+  --color-brand-gold-pale: #E8D29C;
+  --color-brand-gold-soft: #F4D98B;
+  --color-brand-gold-glow: #FFE9A8;
+  --color-brand-gold-shine: #FFF1C1;
+  --color-brand-sparkle: #E2B84B;
+  --color-brand-sparkle-light: #F4D068;
+
+  --color-brand-cream-50: #FBFAF6;
+  --color-brand-cream: #FBF8F0;
+  --color-brand-cream-100: #F5F3EF;
+  --color-brand-cream-200: #F1EEE6;
+  --color-brand-cream-300: #E9E6DD;
+
+  --color-alert: #7A1F1F;
+  --color-alert-highlight: #FFD9A0;
 }
 
 @theme inline {
@@ -178,7 +211,7 @@
 
   /* Professional, consistent focus ring for keyboard users (a11y). */
   *:focus-visible {
-    outline: 2px solid #C9A24B;
+    outline: 3px solid var(--color-brand-gold-dark);
     outline-offset: 2px;
     border-radius: 3px;
   }
@@ -186,7 +219,7 @@
   /* Branded, slim scrollbar for a polished, modern feel. */
   * {
     scrollbar-width: thin;
-    scrollbar-color: #C9A24B transparent;
+    scrollbar-color: var(--color-brand-gold) transparent;
   }
   ::-webkit-scrollbar {
     width: 10px;
@@ -196,20 +229,20 @@
     background: transparent;
   }
   ::-webkit-scrollbar-thumb {
-    background: linear-gradient(180deg, #C9A24B, #0A2342);
+    background: linear-gradient(180deg, var(--color-brand-gold), var(--color-brand-navy));
     border-radius: 999px;
     border: 2px solid transparent;
     background-clip: padding-box;
   }
   ::-webkit-scrollbar-thumb:hover {
-    background: #0A2342;
+    background: var(--color-brand-navy);
     background-clip: padding-box;
   }
 
   /* Refined text selection in brand colors. */
   ::selection {
     background: rgba(201, 162, 75, 0.30);
-    color: #0A2342;
+    color: var(--color-brand-navy);
   }
 
   /* Slightly tighter heading tracking for a more corporate, polished look. */

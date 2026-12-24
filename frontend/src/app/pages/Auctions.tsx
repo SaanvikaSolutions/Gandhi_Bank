@@ -33,10 +33,10 @@ export function Auctions() {
         ? "bg-slate-500 text-white"
         : status === "Cancelled"
           ? "bg-red-600 text-white"
-          : "bg-[#C9A24B] text-[#0A2342]";
+          : "bg-brand-gold text-brand-navy";
 
   return (
-    <div className="min-h-screen selection:bg-[#C9A24B]/30 selection:text-[#0A2342]">
+    <div className="min-h-screen selection:bg-brand-gold/30 selection:text-brand-navy">
       {/* Hero Section */}
       <PageHero image={bannerbg} title="Auctions" tagline="Upcoming Property Auctions" />
 
@@ -47,14 +47,14 @@ export function Auctions() {
 
           {loading ? (
             <div className="text-center py-16 md:py-20">
-              <div className="animate-spin rounded-full h-10 w-10 border-b-2 border-[#C9A24B] mx-auto mb-4"></div>
+              <div className="animate-spin rounded-full h-10 w-10 border-b-2 border-brand-gold mx-auto mb-4"></div>
               <h4 className="text-slate-500">
                 Loading Auctions...
               </h4>
             </div>
           ) : auctions.length === 0 ? (
-            <div className="text-center py-16 md:py-20 bg-white rounded-sm border border-[#0A2342]/10">
-              <Gavel strokeWidth={1.2} className="w-10 h-10 text-[#C9A24B] mx-auto mb-4" />
+            <div className="text-center py-16 md:py-20 bg-white rounded-sm border border-brand-navy/10">
+              <Gavel strokeWidth={1.2} className="w-10 h-10 text-brand-gold mx-auto mb-4" />
               <h4 className="text-slate-500">
                 No Auctions Available
               </h4>
@@ -83,9 +83,9 @@ export function Auctions() {
                       delay:
                         Math.min(index * 0.1, 0.5),
                     }}
-                    className="group flex flex-col bg-white rounded-sm border border-[#0A2342]/10 overflow-hidden transition-all duration-300 hover:border-[#C9A24B]/50 hover:shadow-[0_30px_60px_-34px_rgba(10,35,66,0.55)]"
+                    className="group flex flex-col bg-white rounded-sm border border-brand-navy/10 overflow-hidden transition-all duration-300 hover:border-brand-gold/50 hover:shadow-[0_30px_60px_-34px_rgba(10,35,66,0.55)]"
                   >
-                    <div className="relative bg-gradient-to-br from-[#0A2342] to-[#16396a] p-6 md:p-7 text-white overflow-hidden">
+                    <div className="relative bg-gradient-to-br from-brand-navy to-brand-navy-light p-6 md:p-7 text-white overflow-hidden">
                       <Gavel strokeWidth={1} className="absolute -right-5 -bottom-7 w-28 h-28 text-white/[0.07]" />
                       <div className="relative flex justify-between items-start gap-3">
                         <div>
@@ -99,21 +99,21 @@ export function Auctions() {
                         </div>
 
                         <span
-                          className={`flex-shrink-0 px-3 py-1 rounded-full text-[10px] font-semibold uppercase tracking-[0.14em] ${statusClass(auction.status)}`}
+                          className={`flex-shrink-0 px-3 py-1 rounded-full text-sm font-semibold uppercase tracking-[0.12em] ${statusClass(auction.status)}`}
                         >
                           {auction.status}
                         </span>
                       </div>
-                      <span className="absolute left-0 bottom-0 h-[3px] w-0 bg-[#C9A24B] transition-all duration-500 group-hover:w-full" />
+                      <span className="absolute left-0 bottom-0 h-[3px] w-0 bg-brand-gold transition-all duration-500 group-hover:w-full" />
                     </div>
                     <div className="flex flex-col flex-1 p-6 md:p-7">
                       <div className="space-y-3">
                         <div className="flex items-center gap-3 text-slate-700">
-                          <Calendar strokeWidth={1.5} className="w-[18px] h-[18px] text-[#A07C2C] flex-shrink-0" />
+                          <Calendar strokeWidth={1.5} className="w-[18px] h-[18px] text-brand-gold-dark flex-shrink-0" />
 
                           <span className="text-sm">
                             Auction Date:{" "}
-                            <span className="font-semibold text-[#0A2342] tabular-nums">
+                            <span className="font-semibold text-brand-navy tabular-nums">
                               {new Date(
                                 auction.auctionDate
                               ).toLocaleDateString(
@@ -124,7 +124,7 @@ export function Auctions() {
                         </div>
 
                         <div className="flex items-start gap-3 text-slate-700">
-                          <MapPin strokeWidth={1.5} className="w-[18px] h-[18px] text-[#A07C2C] flex-shrink-0 mt-0.5" />
+                          <MapPin strokeWidth={1.5} className="w-[18px] h-[18px] text-brand-gold-dark flex-shrink-0 mt-0.5" />
 
                           <span className="text-sm leading-relaxed">
                             {
@@ -138,12 +138,12 @@ export function Auctions() {
                         </div>
                       </div>
 
-                      <div className="mt-5 pt-5 border-t border-[#0A2342]/10">
-                        <p className="text-[11px] font-semibold uppercase tracking-[0.2em] text-[#A07C2C] mb-1.5">
+                      <div className="mt-5 pt-5 border-t border-brand-navy/10">
+                        <p className="text-sm font-semibold uppercase tracking-[0.2em] text-brand-gold-dark mb-1.5">
                           Reserve Price
                         </p>
 
-                        <p className={`${serif} text-3xl font-medium text-[#0A2342] tabular-nums`}>
+                        <p className={`${serif} text-3xl font-medium text-brand-navy tabular-nums`}>
                           ₹
                           {Number(
                             auction.reservePrice
@@ -162,7 +162,7 @@ export function Auctions() {
                       )}
 
                       <div className="mt-auto pt-6">
-                        <button className="w-full px-6 py-3.5 bg-[#0A2342] text-white rounded-sm text-xs font-semibold uppercase tracking-[0.16em] hover:bg-[#C9A24B] hover:text-[#0A2342] transition-colors cursor-pointer">
+                        <button className="w-full px-6 py-3.5 bg-brand-navy text-white rounded-sm text-sm font-semibold uppercase tracking-[0.12em] hover:bg-brand-gold hover:text-brand-navy transition-colors cursor-pointer">
                           View Details
                         </button>
                       </div>
