@@ -216,7 +216,7 @@ export function Footer() {
       <div className="bg-brand-navy-deep">
         <div className="mx-auto flex max-w-7xl flex-col items-center gap-3 px-4 py-4 text-center sm:px-6 lg:flex-row lg:justify-between lg:text-left lg:px-8">
           <p className="text-[15px] leading-relaxed text-slate-300">
-            © {new Date().getFullYear()} The Gandhi Co-operative Urban Bank Ltd. All rights reserved.
+            © {new Date().getFullYear()} Saanvika Software Solutions. All rights reserved.
           </p>
 
           <nav aria-label="Legal links" className="flex flex-wrap items-center justify-center gap-x-5 gap-y-1 text-[15px]">

@@ -1,6 +1,6 @@
 import { useState, useEffect, useMemo, useRef } from 'react';
 import { Link, useLocation, useNavigate } from 'react-router-dom';
-import { Menu, X, ChevronDown, Phone, Search, MapPin, ArrowRight, Home, Info, Landmark, Briefcase, Gavel, Mail, FileText, Globe, LogIn, TrendingUp } from 'lucide-react';
+import { Menu, X, ChevronDown, Phone, Search, MapPin, ArrowRight, Home, Info, Landmark, Briefcase, Gavel, Mail, FileText, Globe, TrendingUp } from 'lucide-react';
 import logo from "../../../assets/banklogo.jpeg";
 import { getCategoryTree } from "../../../services/loanCategoryService";
 import { getCategoryTree as getServicesTree } from "../../../services/serviceCategoryService";
@@ -57,24 +57,6 @@ export function Navbar({ isOpen, setIsOpen }: NavbarProps) {
   const [showSearchDropdown, setShowSearchDropdown] = useState<boolean>(false);
   const [selectedLanguage, setSelectedLanguage] = useState<string>('English');
   const [showLanguageDropdown, setShowLanguageDropdown] = useState<boolean>(false);
-  const [showLoginNotice, setShowLoginNotice] = useState(false);
-  const loginCloseRef = useRef<HTMLButtonElement>(null);
-
-  // Login notice: focus its close button, close on Escape, and return focus to the Login button afterwards
-  useEffect(() => {
-    if (!showLoginNotice) return;
-    const opener = document.activeElement as HTMLElement | null;
-    loginCloseRef.current?.focus();
-    const onKeyDown = (event: KeyboardEvent) => {
-      if (event.key === 'Escape') setShowLoginNotice(false);
-    };
-    document.addEventListener('keydown', onKeyDown);
-    return () => {
-      document.removeEventListener('keydown', onKeyDown);
-      opener?.focus?.();
-    };
-  }, [showLoginNotice]);
-
   const languages = useMemo(() => [
     { name: 'English', code: 'en', label: 'English' },
     { name: 'Telugu', code: 'te', label: 'తెలుగు' },
@@ -715,15 +697,6 @@ export function Navbar({ isOpen, setIsOpen }: NavbarProps) {
               <Phone className="w-4 h-4" />
               <span>0866-2433379<span className="hidden xl:inline"> / 0866-2436365</span></span>
             </div>
-            <button
-              type="button"
-              onClick={() => setShowLoginNotice(true)}
-              aria-haspopup="dialog"
-              className="inline-flex items-center gap-2 px-3 py-1.5 border border-brand-gold/70 rounded-sm text-sm font-semibold text-brand-gold-glow transition-colors hover:bg-brand-gold hover:text-brand-navy"
-            >
-              <LogIn className="w-3.5 h-3.5" />
-              Login
-            </button>
           </div>
         </div>
       </div>
@@ -875,12 +848,6 @@ export function Navbar({ isOpen, setIsOpen }: NavbarProps) {
                   </div>
                 );
               })}
-            </div>
-
-            <div className="hidden md:flex md:order-2 lg:order-none lg:hidden items-center gap-1 flex-shrink-0">
-              <button type="button" onClick={() => setShowLoginNotice(true)} aria-label="Login" title="Login" aria-haspopup="dialog" className="inline-flex h-8 w-8 items-center justify-center rounded-sm text-gray-700 hover:bg-brand-gold/15 hover:text-brand-navy">
-                <LogIn className="w-4 h-4 text-brand-gold-dark" />
-              </button>
             </div>
 
             {/* Gandhi Image - Desktop */}
@@ -1146,15 +1113,6 @@ export function Navbar({ isOpen, setIsOpen }: NavbarProps) {
               <span className="text-sm font-semibold text-gray-600">Text size</span>
               <TextSizeControl tone="light" />
             </div>
-            <button
-              type="button"
-              onClick={() => setShowLoginNotice(true)}
-              aria-haspopup="dialog"
-              className="w-full flex items-center justify-center gap-2 mb-5 px-4 py-3 bg-brand-navy text-white text-sm font-semibold rounded-sm border border-brand-gold transition-colors hover:bg-brand-gold hover:text-brand-navy"
-            >
-              <LogIn className="w-4 h-4 text-brand-gold-light" />
-              Login
-            </button>
             <div className="space-y-3">
               <a href="tel:08662433379" className="flex items-center gap-3 text-gray-600">
                 <Phone className="w-4 h-4 text-brand-gold" />
@@ -1172,40 +1130,6 @@ export function Navbar({ isOpen, setIsOpen }: NavbarProps) {
         </div>
       </nav>
 
-      {showLoginNotice && (
-        <div
-          className="fixed inset-0 z-[120] flex items-center justify-center bg-brand-navy-deep/65 p-4"
-          onClick={() => setShowLoginNotice(false)}
-        >
-          <section
-            role="dialog"
-            aria-modal="true"
-            aria-labelledby="customer-login-title"
-            className="relative w-full max-w-md border-t-4 border-brand-gold bg-white p-6 md:p-8 shadow-2xl"
-            onClick={(event) => event.stopPropagation()}
-          >
-            <button
-              type="button"
-              ref={loginCloseRef}
-              onClick={() => setShowLoginNotice(false)}
-              aria-label="Close login information"
-              className="absolute right-4 top-4 p-1 text-slate-500 hover:text-brand-navy"
-            >
-              <X className="w-5 h-5" />
-            </button>
-            <LogIn className="w-7 h-7 text-brand-gold-dark mb-4" />
-            <h2 id="customer-login-title" className="text-xl font-semibold text-brand-navy">Online banking login</h2>
-            <p className="mt-3 text-sm leading-relaxed text-slate-700">
-              A customer banking login link is not currently configured on this website. Please contact the bank for online banking access assistance.
-            </p>
-            <a href="tel:08662433379" className="inline-flex items-center gap-2 mt-5 text-sm font-semibold text-brand-navy hover:text-brand-gold-dark">
-              <Phone className="w-4 h-4" />
-              0866-2433379
-            </a>
-          </section>
-        </div>
-      )}
-      
       {/* Google Translate Target element (Hidden) */}
       <div id="google_translate_element" className="hidden" style={{ display: 'none' }}></div>
 
@@ -1240,4 +1164,4 @@ export function Navbar({ isOpen, setIsOpen }: NavbarProps) {
       `}</style>
     </>
   );
-}
+}
