@@ -69,7 +69,7 @@ export default function InterestRates() {
       <div className="max-w-7xl mx-auto px-4 md:px-8 py-12 md:py-20">
         {/* Tab Switcher */}
         <div className="flex flex-wrap items-center justify-between gap-4 mb-10 print:hidden">
-        <div className="bg-white p-1.5 rounded-sm inline-flex gap-1 border border-brand-navy/10" role="tablist" aria-label="Rate charts">
+        <div className="bg-white p-1.5 rounded-sm inline-flex flex-wrap max-w-full gap-1 border border-brand-navy/10" role="tablist" aria-label="Rate charts">
           <button
             role="tab"
             id="rates-tab-deposits"

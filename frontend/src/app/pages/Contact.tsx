@@ -116,7 +116,7 @@ export function Contact() {
                   <item.icon strokeWidth={1.5} className="w-[18px] h-[18px] flex-shrink-0 text-brand-gold-dark" />
                   <span className="min-w-0">
                     <span className="block text-sm font-semibold uppercase tracking-[0.2em] text-slate-500">{item.label}</span>
-                    <span className="block text-sm font-semibold text-brand-navy truncate transition-colors group-hover:text-brand-gold-dark">{item.text}</span>
+                    <span className="block text-sm font-semibold text-brand-navy break-words transition-colors group-hover:text-brand-gold-dark">{item.text}</span>
                   </span>
                 </>
               );
@@ -308,7 +308,7 @@ const labelClass = "block text-sm font-semibold uppercase tracking-[0.12em] text
 const fieldClass =
   "w-full px-3.5 py-2.5 bg-white border border-brand-navy/15 rounded-sm text-sm text-brand-navy placeholder:text-slate-400 outline-none transition-colors focus:border-brand-gold";
 const helpLinkClass =
-  "mt-3 inline-flex items-center gap-1.5 text-sm font-semibold uppercase tracking-[0.12em] text-brand-gold-dark hover:text-brand-navy transition-colors";
+  "mt-3 inline-flex max-w-full items-center gap-1.5 [overflow-wrap:anywhere] text-sm font-semibold uppercase tracking-[0.12em] text-brand-gold-dark hover:text-brand-navy transition-colors";
 
 // One row of the contact details list
 function InfoRow({ icon: Icon, title, children }: { icon: LucideIcon, title: string, children: React.ReactNode }) {

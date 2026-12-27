@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 
-// Root font sizes; Tailwind sizes are in rem, so the whole page scales with them.
+// Text sizes in percent. Only reading text is scaled (see accessibility.css): widths, spacing,
+// columns and the header stay as they are, so everything keeps its place.
 const SIZES = [100, 112.5, 125];
 const storageKey = 'gcub-text-size';
 const changeEvent = 'gcub-text-size-change';
@@ -15,7 +16,8 @@ function readSaved() {
 }
 
 function applySize(index: number) {
-  document.documentElement.style.fontSize = index === 0 ? '' : `${SIZES[index]}%`;
+  if (index === 0) document.documentElement.style.removeProperty('--text-scale');
+  else document.documentElement.style.setProperty('--text-scale', String(SIZES[index] / 100));
 }
 
 /** Applies the visitor's saved text size. Call once when the site starts. */
@@ -33,7 +35,7 @@ function saveSize(index: number) {
   window.dispatchEvent(new CustomEvent(changeEvent, { detail: index }));
 }
 
-/** A- / A / A+ buttons that change the text size of the whole site and remember the choice. */
+/** A- / A / A+ buttons that change the size of the page text and remember the choice. */
 export default function TextSizeControl({ tone = 'dark' }: { tone?: 'dark' | 'light' }) {
   const [index, setIndex] = useState(readSaved);
 

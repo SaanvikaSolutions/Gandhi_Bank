@@ -123,9 +123,9 @@ export default function WelcomeSection({ branchCount }: { branchCount?: number }
 
               <div className="md:col-span-2 grid grid-cols-2 gap-3">
                 {stats(branchCount).map((stat) => (
-                  <div key={stat.label} className={`${cardClass} px-3 py-4 text-center`}>
+                  <div key={stat.label} className={`${cardClass} min-w-0 px-1 py-4 text-center`}>
                     <p className={`${serif} text-xl md:text-2xl text-brand-navy tabular-nums whitespace-nowrap`}>{stat.value}</p>
-                    <p className="mt-1 text-sm font-semibold uppercase tracking-[0.12em] text-slate-500">{stat.label}</p>
+                    <p className="mt-1 text-sm font-semibold uppercase text-slate-500 break-words">{stat.label}</p>
                   </div>
                 ))}
               </div>

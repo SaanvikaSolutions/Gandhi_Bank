@@ -15,10 +15,9 @@ export function Layout() {
   const [isMenuOpen, setIsMenuOpen] = useState(false);
 
   useEffect(() => {
-    const previousSize = document.documentElement.style.fontSize;
     applySavedTextSize();
     return () => {
-      document.documentElement.style.fontSize = previousSize;
+      document.documentElement.style.removeProperty('--text-scale');
     };
   }, []);
 

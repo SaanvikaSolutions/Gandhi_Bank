@@ -1,5 +1,20 @@
 /* Accessibility and print styles for the public website. */
 
+/* A-, A and A+ enlarge the reading text only. The layout is measured in rem, which is left alone,
+   so columns and components keep their places. Large headings and the header menu do not change. */
+.public-site main,
+.public-site footer,
+.public-site [aria-label="Fraud alert"],
+.public-site [aria-label="Cookie notice"],
+.public-site #mobile-navigation {
+  --text-xs: calc(0.75rem * var(--text-scale, 1));
+  --text-sm: calc(0.875rem * var(--text-scale, 1));
+  --text-base: calc(1rem * var(--text-scale, 1));
+  --text-lg: calc(1.125rem * var(--text-scale, 1));
+  --text-xl: calc(1.25rem * var(--text-scale, 1));
+  font-size: var(--text-base);
+}
+
 /* A visible focus ring on every control, even where a component removed the outline.
    var(--color-brand-gold-dark) has at least 3:1 contrast on both white and the navy brand colour. */
 .public-site :focus-visible {

@@ -462,7 +462,7 @@ export function Home() {
 
                       {/* CTA Buttons */}
                       {slide.buttons && slide.buttons.length > 0 && (
-                        <div className={`flex flex-wrap gap-3 md:gap-4 items-center mt-5 w-full md:mt-7 ${alignStyles.btnAlign}`}>
+                        <div className={`flex flex-wrap md:flex-nowrap gap-3 md:gap-4 items-center mt-5 w-full md:w-max md:mt-7 ${alignStyles.btnAlign}`}>
                           {slide.buttons.map((btn: any, idx: number) => {
                             const isExternal = btn.link.startsWith("http") || btn.link.startsWith("https");
                             const styleClass = getButtonStyle(btn.style);
