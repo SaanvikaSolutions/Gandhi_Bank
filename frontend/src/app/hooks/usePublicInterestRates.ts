@@ -1,8 +1,16 @@
 import { useEffect, useState } from 'react';
 import { getInterestRates, type InterestRatesData } from '../../services/interestRateService';
 
-export function usePublicInterestRates(refresh = false) {
+export function usePublicRateChart(refresh = false) {
   const [rates, setRates] = useState<InterestRatesData | null>();
+  const [failed, setFailed] = useState(false);
+  const [reload, setReload] = useState(0);
+
+  function retry() {
+    setRates(undefined);
+    setFailed(false);
+    setReload(value => value + 1);
+  }
 
   useEffect(() => {
     let request: AbortController | undefined;
@@ -13,9 +21,15 @@ export function usePublicInterestRates(refresh = false) {
       request = current;
       try {
         const { data } = await getInterestRates(current.signal);
-        if (!current.signal.aborted) setRates(data?.success && !data.isSample ? data.data ?? null : null);
+        if (!current.signal.aborted) {
+          setFailed(!data?.success);
+          setRates(data?.success && !data.isSample ? data.data ?? null : null);
+        }
       } catch {
-        if (!current.signal.aborted) setRates(null);
+        if (!current.signal.aborted) {
+          setFailed(true);
+          setRates(null);
+        }
       }
     }
 
@@ -33,7 +47,11 @@ export function usePublicInterestRates(refresh = false) {
       window.removeEventListener('focus', refreshVisibleRates);
       window.clearInterval(timer);
     };
-  }, [refresh]);
+  }, [refresh, reload]);
 
-  return rates;
+  return { rates, failed, retry };
+}
+
+export function usePublicInterestRates(refresh = false) {
+  return usePublicRateChart(refresh).rates;
 }

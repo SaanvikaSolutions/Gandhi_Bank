@@ -17,7 +17,7 @@ export function DocumentChecklist({ product, documents, preview = false }: { pro
   }
 
   return (
-    <section ref={checklist} className="rounded-sm border border-brand-navy/15 bg-white p-5 md:p-8">
+    <section id="loan-documents" ref={checklist} className="scroll-mt-32 rounded-sm border border-brand-navy/15 bg-white p-5 md:p-8">
       <p className="hidden text-sm font-semibold print:block">The Gandhi Co-operative Urban Bank Ltd. · {product}</p>
       <div className="flex flex-wrap items-center justify-between gap-3">
         <h2 className={`${serif} text-2xl text-brand-navy`}>Document checklist</h2>

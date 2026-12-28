@@ -25,6 +25,7 @@ import { bankDownloadsUrl } from '../data/publicDocumentLinks';
 import { usePublicUpdates } from '../hooks/usePublicUpdates';
 import { goldLoanTerms } from '../data/goldLoanTerms';
 import { usePublicBranches } from '../hooks/usePublicBranches';
+import { usePublicTelugu } from '../hooks/usePublicTelugu';
 import { usePublicInterestRates } from '../hooks/usePublicInterestRates';
 
 export function Home() {
@@ -33,6 +34,7 @@ export function Home() {
   const [currentSlide, setCurrentSlide] = useState(0);
   const interestRates = usePublicInterestRates(true);
   const branchCount = usePublicBranches()?.length;
+  const telugu = usePublicTelugu();
   const updates = usePublicUpdates();
   const prefersReducedMotion = usePrefersReducedMotion();
   const [heroHovered, setHeroHovered] = useState(false);
@@ -764,19 +766,15 @@ export function Home() {
       </section>
 
       {/* --- QUICK ACTIONS: single card floating over the hero --- */}
-      <section className="relative z-20 max-w-7xl mx-auto px-4 md:px-8 -mt-7 md:-mt-9">
+      <nav aria-label="Popular banking tasks" className="relative z-20 max-w-7xl mx-auto px-4 md:px-8 -mt-7 md:-mt-9">
         <div className="relative bg-white rounded-md overflow-hidden border border-brand-navy/[0.06] shadow-[0_24px_50px_-28px_rgba(10,35,66,0.45)]">
           <div className="absolute inset-x-0 top-0 h-[2px] bg-gradient-to-r from-brand-gold via-brand-gold-pale to-brand-gold" />
-          <div className="grid grid-cols-4 lg:grid-cols-8 gap-y-1 px-1 md:px-2 py-2 lg:divide-x lg:divide-brand-navy/[0.08]">
+          <div className="grid grid-cols-2 gap-y-1 px-1 py-2 sm:grid-cols-4 md:px-2 sm:divide-x sm:divide-brand-navy/[0.08]">
             {[
-              { icon: Coins, label: 'Gold Loan', link: '/loans/gold-loan' },
-              { icon: HomeIcon, label: 'Housing Loan', link: '/loans/home-loan' },
-              { icon: GraduationCap, label: 'Education Loan', link: '/loans/education-loan' },
-              { icon: Vault, label: 'Safe Lockers', link: '/services/safe-deposit-lockers' },
-              { icon: PiggyBank, label: 'Fixed Deposit', link: '/deposits/fixed-deposit' },
-              { icon: Clock, label: 'Recurring Deposit', link: '/deposits/recurring-deposit' },
-              { icon: Zap, label: 'IMPS', link: '/services/money-transfers' },
-              { icon: QrCode, label: 'UPI Payments', link: '/services/mobile-banking' },
+              { icon: TrendingUp, label: 'Check rates', te: 'వడ్డీ రేట్లు చూడండి', link: '/deposits/interest-rates' },
+              { icon: MapPin, label: 'Find a branch', te: 'శాఖను కనుగొనండి', link: '/branches' },
+              { icon: Download, label: 'Download forms', te: 'ఫారాలు డౌన్‌లోడ్ చేయండి', link: '/investor-info/downloads' },
+              { icon: ShieldCheck, label: 'Raise a complaint', te: 'ఫిర్యాదు చేయండి', link: '/banking-ombudsman#complaint-steps' },
             ].map((item, i) => (
               <Link
                 key={i}
@@ -785,13 +783,13 @@ export function Home() {
               >
                 <item.icon strokeWidth={1.6} className="w-6 h-6 xl:w-7 xl:h-7 flex-shrink-0 text-brand-gold-dark transition-transform duration-300 group-hover:-translate-y-0.5" />
                 <p className="text-sm font-semibold leading-tight xl:whitespace-nowrap text-brand-navy transition-colors duration-300 group-hover:text-brand-gold-dark">
-                  {item.label}
+                  {telugu ? <span lang="te" translate="no" className="notranslate">{item.te}</span> : item.label}
                 </p>
               </Link>
             ))}
           </div>
         </div>
-      </section>
+      </nav>
 
       {/* --- WELCOME: legacy text, key figures, deposit schemes, product finder --- */}
       <WelcomeSection branchCount={branchCount} />

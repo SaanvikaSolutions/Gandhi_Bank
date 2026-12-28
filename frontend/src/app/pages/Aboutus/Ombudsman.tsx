@@ -17,10 +17,13 @@ import img3 from '../../../assets/Ombudsman/ombudsman2.jpg'
 import img4 from '../../../assets/Ombudsman/ombudsman3.jpg'
 import { getMedia } from "../../../services/mediaService";
 import { PageHero, SectionHeading, serif } from '../../components/common/PageHero';
+import { Link } from 'react-router-dom';
+import { usePublicTelugu } from '../../hooks/usePublicTelugu';
 
 const fallbackImages = [img1, img2, img3, img2];
 
 export default function Ombudsman() {
+  const telugu = usePublicTelugu();
   const [galleryImages, setGalleryImages] = useState<string[]>([]);
   const [loading, setLoading] = useState(true);
 
@@ -51,6 +54,20 @@ export default function Ombudsman() {
         description="A mechanism for resolving customer complaints related to banking services in a fair, transparent, and timely manner."
         parent={{ label: 'About Us', path: '/about' }}
       />
+
+      <section id="complaint-steps" aria-labelledby="complaint-heading" lang={telugu ? 'te' : undefined} translate={telugu ? 'no' : undefined} className={`mx-auto mt-10 max-w-7xl scroll-mt-32 px-4 md:px-8 ${telugu ? 'notranslate' : ''}`}>
+        <div className="rounded-sm border border-brand-navy/15 bg-white p-5 md:p-8">
+          <h2 id="complaint-heading" className={`${serif} text-2xl text-brand-navy`}>{telugu ? 'బ్యాంకింగ్ సేవపై ఫిర్యాదు చేయడం ఎలా' : 'How to raise a banking complaint'}</h2>
+          <ol className="mt-4 list-decimal space-y-3 pl-5 text-slate-700 marker:font-semibold marker:text-brand-navy">
+            <li>{telugu ? 'ఏం జరిగింది, ఎప్పుడు జరిగింది, ఏ శాఖకు సంబంధించినది అనే వివరాలను రాసుకోండి.' : 'Write down what happened, when it happened, and the branch involved.'}</li>
+            <li>
+              <Link to="/contact" className="font-semibold text-brand-navy underline">{telugu ? 'బ్యాంకును సంప్రదించండి' : 'Contact the bank'}</Link>
+              {telugu ? ' మరియు ఫిర్యాదు వివరాలను అందించండి.' : ' and share the details of your complaint.'}
+            </li>
+            <li>{telugu ? 'బ్యాంకు ఇచ్చిన ఫిర్యాదు నమోదు సంఖ్యను లేదా సమాధానాన్ని భద్రపరచండి.' : 'Keep any complaint reference number or response the bank gives you.'}</li>
+          </ol>
+        </div>
+      </section>
 
       {/* Privacy & Security Gallery */}
       <section className="py-16 md:py-28">

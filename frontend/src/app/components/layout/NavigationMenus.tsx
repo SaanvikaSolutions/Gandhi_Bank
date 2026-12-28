@@ -4,6 +4,7 @@ import { Link } from 'react-router-dom';
 
 export interface NavigationItem {
   title: string;
+  label?: ReactNode;
   path?: string;
   icon?: ReactNode;
   submenu?: NavigationItem[];
@@ -156,10 +157,10 @@ export function MobileNavigationMenu({ items, pathname, isActive, close, shortcu
         <button key={item.title} type="button" data-section={item.title} className={`${linkStyle(isActive(item))} w-full`} onClick={() => {
           if (menu) setCategory(item.title);
           else setGroup(item.title);
-        }}><span className="flex min-w-0 items-center gap-2">{item.icon}{item.title}</span><ChevronRight size={16} aria-hidden="true" className="shrink-0" /></button>
+        }}><span className="flex min-w-0 items-center gap-2">{item.icon}{item.label ?? item.title}</span><ChevronRight size={16} aria-hidden="true" className="shrink-0" /></button>
       ) : item.path && (
         <Link key={item.path} to={item.path} onClick={close} aria-current={pathname === item.path ? 'page' : undefined} className={linkStyle(isActive(item))}>
-          <span className="flex min-w-0 items-center gap-2">{item.icon}{item.title}</span>
+          <span className="flex min-w-0 items-center gap-2">{item.icon}{item.label ?? item.title}</span>
         </Link>
       ))}
       {!menu && footer}

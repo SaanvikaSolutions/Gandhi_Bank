@@ -10,7 +10,8 @@ import {
   useEffect,
   useState,
 } from "react";
-import API from "../../api/api";
+import { useSearchParams } from "react-router-dom";
+import { getDownloads } from "../../services/downloadService";
 import bannerbg from "../../assets/hero-banner-bg.jpg";
 import { PageHero, serif } from "../components/common/PageHero";
 
@@ -18,36 +19,31 @@ import { PageHero, serif } from "../components/common/PageHero";
 const fileServer = (import.meta.env.VITE_API_BASE_URL || "").replace(/\/api\/?$/, "");
 
 export function Downloads() {
-  const [searchTerm, setSearchTerm] =
-    useState("");
+  const [params, setParams] = useSearchParams();
+  const searchTerm = params.get("search") ?? "";
+  const setSearchTerm = (search: string) => setParams(search ? { search } : {}, { replace: true });
 
   const [files, setFiles] =
     useState<any[]>([]);
 
   const [loading, setLoading] =
     useState(true);
+  const [failed, setFailed] = useState(false);
+  const [reload, setReload] = useState(0);
 
   useEffect(() => {
-    fetchDownloads();
-  }, []);
-
-  const fetchDownloads =
-    async () => {
-      try {
-        const res =
-          await API.get(
-            "/downloads"
-          );
-
-        setFiles(
-          res.data.data || []
-        );
-      } catch (err) {
-        console.error(err);
-      } finally {
-        setLoading(false);
-      }
-    };
+    const request = new AbortController();
+    setLoading(true);
+    setFailed(false);
+    getDownloads(request.signal).then(({ data }) => {
+      if (!request.signal.aborted) setFiles(data.data || []);
+    }).catch(() => {
+      if (!request.signal.aborted) setFailed(true);
+    }).finally(() => {
+      if (!request.signal.aborted) setLoading(false);
+    });
+    return () => request.abort();
+  }, [reload]);
 
   const filteredFiles =
     files.filter((file) =>
@@ -114,11 +110,16 @@ export function Downloads() {
           </div>
 
           {loading ? (
-            <div className="text-center py-16 md:py-20">
+            <div role="status" className="text-center py-16 md:py-20">
               <div className="animate-spin rounded-full h-10 w-10 border-b-2 border-brand-gold mx-auto mb-4"></div>
               <h4 className="text-slate-500">
                 Loading Documents...
               </h4>
+            </div>
+          ) : failed ? (
+            <div role="alert" className="rounded-sm border border-brand-navy/10 bg-white p-8 text-center text-slate-700">
+              <p>Downloads could not be loaded.</p>
+              <button type="button" onClick={() => setReload(value => value + 1)} className="mt-2 min-h-11 font-semibold text-brand-navy underline underline-offset-4">Try again</button>
             </div>
           ) : filteredFiles.length > 0 ? (
             <>

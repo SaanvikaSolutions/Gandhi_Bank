@@ -1,8 +1,14 @@
 import { useEffect, useState } from 'react';
 import { getBranches, type Branch } from '../../services/branchService';
 
-export function usePublicBranches() {
+export function usePublicBranchDirectory() {
   const [branches, setBranches] = useState<Branch[] | null>();
+  const [reload, setReload] = useState(0);
+
+  function retry() {
+    setBranches(undefined);
+    setReload(value => value + 1);
+  }
 
   useEffect(() => {
     const request = new AbortController();
@@ -13,7 +19,11 @@ export function usePublicBranches() {
       if (!request.signal.aborted) setBranches(null);
     });
     return () => request.abort();
-  }, []);
+  }, [reload]);
 
-  return branches;
+  return { branches, retry };
+}
+
+export function usePublicBranches() {
+  return usePublicBranchDirectory().branches;
 }

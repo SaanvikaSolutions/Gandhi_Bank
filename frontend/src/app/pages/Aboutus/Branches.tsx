@@ -1,22 +1,24 @@
 import { useState } from 'react';
 import { motion } from 'motion/react';
 import { MapPin, Phone, Clock, File, Mail, Loader2, Search, X, Navigation, AlertCircle } from 'lucide-react';
-import { Link } from 'react-router-dom';
+import { Link, useSearchParams } from 'react-router-dom';
 import headerBanner from "../../../assets/headerbanner.jpg";
 import { PageHero, SectionHeading, serif } from '../../components/common/PageHero';
 import type { Branch } from '../../../services/branchService';
-import { usePublicBranches } from '../../hooks/usePublicBranches';
+import { usePublicBranchDirectory } from '../../hooks/usePublicBranches';
 
 // Google Maps search text for a branch, built from its address
 const mapQuery = (branch: Branch) =>
   encodeURIComponent(`Gandhi Co-operative Urban Bank, ${branch.address}`);
 
 export function Branches() {
-  const records = usePublicBranches();
+  const { branches: records, retry } = usePublicBranchDirectory();
   const branches = records ?? [];
   const loading = records === undefined;
   const loadError = records === null;
-  const [search, setSearch] = useState('');
+  const [params, setParams] = useSearchParams();
+  const search = params.get('search') ?? '';
+  const setSearch = (search: string) => setParams(search ? { search } : {}, { replace: true });
 
   // Match the search text against every field shown on the card
   const query = search.trim().toLowerCase();
@@ -92,7 +94,7 @@ export function Branches() {
           )}
 
           {loading ? (
-            <div className="flex flex-col items-center justify-center py-20">
+            <div role="status" className="flex flex-col items-center justify-center py-20">
               <Loader2 className="w-10 h-10 animate-spin text-brand-gold" />
               <p className="mt-4 text-slate-500">Locating branches...</p>
             </div>
@@ -101,8 +103,9 @@ export function Branches() {
               <AlertCircle className="h-9 w-9 text-brand-gold-dark" />
               <h3 className={`${serif} text-xl font-medium text-brand-navy`}>Branch details are temporarily unavailable</h3>
               <p className="max-w-lg text-sm leading-relaxed text-slate-600">
-                Please try again later, or contact the bank for branch information.
+                Try loading the branch list again or contact the bank for branch information.
               </p>
+              <button type="button" onClick={retry} className="min-h-11 px-4 text-sm font-semibold text-brand-navy underline underline-offset-4">Try again</button>
               <Link to="/contact" className="mt-1 inline-flex min-h-11 items-center justify-center border border-brand-gold bg-brand-navy px-5 text-sm font-semibold text-white transition-colors hover:bg-brand-gold hover:text-brand-navy">
                 Contact the bank
               </Link>

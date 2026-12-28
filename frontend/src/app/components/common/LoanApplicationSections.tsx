@@ -17,7 +17,7 @@ function LoanEstimate({ annualRate, alternativeRepayment, preview }: { annualRat
   const estimate = rate.trim() && Number.isSafeInteger(Number(amount)) ? calculateMonthlyRepayment(Number(amount), Number(rate), Number(months)) : null;
 
   return (
-    <section aria-labelledby={`${id}-estimate`} className="rounded-sm border border-brand-navy/15 bg-white p-5 md:p-8 print:hidden">
+    <section id="loan-emi" aria-labelledby={`${id}-estimate`} className="scroll-mt-32 rounded-sm border border-brand-navy/15 bg-white p-5 md:p-8 print:hidden">
       <h2 id={`${id}-estimate`} className={`${serif} text-2xl text-brand-navy`}>EMI estimate</h2>
       {alternativeRepayment ? <p className="mt-3 text-slate-700">{alternativeRepayment} <Link className="underline" to="/loans/loan-calculator">Use the general EMI calculator</Link> for a fixed monthly repayment example.</p> : <>
         <div className="mt-4 grid gap-3 sm:grid-cols-3">
@@ -47,9 +47,29 @@ export function LoanApplicationSections({ product, annualRate, eligibility = [],
   preview?: boolean;
 }) {
   const criteria = eligibility.map(item => item.trim()).filter(Boolean);
+  const sectionLinks = [
+    { id: 'loan-eligibility', label: 'Eligibility' },
+    { id: 'loan-documents', label: 'Documents' },
+    { id: 'loan-emi', label: 'EMI estimate' },
+    { id: 'product-enquiry', label: 'Apply' },
+  ];
+  const links = <ul className="flex flex-wrap gap-2">
+    {sectionLinks.map(section => <li key={section.id}>
+      <a href={`#${section.id}`} className="inline-flex min-h-11 items-center rounded-sm px-3 text-sm font-semibold text-brand-navy underline decoration-brand-gold underline-offset-4 hover:bg-brand-cream-50">{section.label}</a>
+    </li>)}
+  </ul>;
   return (
     <div className="mx-auto grid max-w-7xl gap-5 px-4 py-10 md:gap-7 md:px-8 md:py-14">
-      <section className="rounded-sm border border-brand-navy/15 bg-white p-5 md:p-8">
+      {!preview && <nav aria-label="On this page" className="rounded-sm border border-brand-navy/15 bg-white px-3 py-1 print:hidden">
+        <details className="sm:hidden">
+          <summary className="min-h-11 cursor-pointer py-3 font-semibold text-brand-navy">On this page</summary>
+          {links}
+        </details>
+        <div className="hidden flex-wrap items-center gap-x-2 sm:flex">
+          <span className="px-2 text-sm font-medium text-slate-700">On this page</span>{links}
+        </div>
+      </nav>}
+      <section id="loan-eligibility" className="scroll-mt-32 rounded-sm border border-brand-navy/15 bg-white p-5 md:p-8">
         <h2 className={`${serif} text-2xl text-brand-navy`}>Eligibility</h2>
         {criteria.length ? <ul className="mt-3 list-disc space-y-2 pl-5 leading-relaxed text-slate-700 marker:text-brand-gold-dark">
           {criteria.map((item, index) => <li key={index}>{item}</li>)}

@@ -16,11 +16,11 @@ import { DocumentVerification } from '../../components/common/DocumentVerificati
 import interestRatesHero from '../../../assets/hero-banner-bg.jpg';
 import { formatRateDate } from '../../../services/interestRateService';
 import { FixedDepositRateTable } from '../../components/common/FixedDepositRateTable';
-import { usePublicInterestRates } from '../../hooks/usePublicInterestRates';
+import { usePublicRateChart } from '../../hooks/usePublicInterestRates';
 
 export default function InterestRates() {
   const [activeTab, setActiveTab] = useState('deposits');
-  const rates = usePublicInterestRates();
+  const { rates, failed, retry } = usePublicRateChart();
   const loading = rates === undefined;
   const lastUpdated = formatRateDate(rates?.lastUpdated);
   const savingsRate = rates?.savingsRate?.trim();
@@ -118,7 +118,8 @@ export default function InterestRates() {
           </div>
         ) : !hasRates ? (
           <div id="rates-panel" role="tabpanel" aria-labelledby={`rates-tab-${activeTab}`} className="rounded-sm border border-brand-navy/10 bg-white px-6 py-8 text-slate-700">
-            Rates are currently unavailable. Check the bank’s published rate sheets below or <Link to="/contact" className="underline">contact the bank</Link>.
+            <p>{failed ? 'The rate chart could not be loaded.' : 'There are no current rates published in this section.'} Check the bank’s published rate sheets below or <Link to="/contact" className="underline">contact the bank</Link>.</p>
+            {failed && <button type="button" onClick={retry} className="mt-2 min-h-11 text-sm font-semibold text-brand-navy underline underline-offset-4">Try again</button>}
           </div>
         ) : activeTab === 'deposits' ? (
           <div id="rates-panel" role="tabpanel" aria-labelledby="rates-tab-deposits" className="space-y-6 md:space-y-8 animate-in fade-in duration-500">

@@ -93,7 +93,7 @@ export default function QuickActions({ hidden }: { hidden?: boolean }) {
     <aside
       ref={panelRef}
       aria-label="Quick actions"
-      className="fixed right-[78px] md:right-[92px] bottom-4 md:bottom-6 z-40 flex flex-col-reverse items-stretch w-[min(17rem,calc(100vw-5.625rem))] md:w-[min(17rem,calc(100vw-7rem))] rounded-md overflow-hidden border border-brand-gold/60 bg-brand-navy shadow-[0_20px_50px_-18px_rgba(6,23,45,0.8)] print:hidden"
+      className={`fixed right-[78px] md:right-[92px] bottom-[max(1rem,env(safe-area-inset-bottom))] md:bottom-6 z-40 flex flex-col-reverse items-stretch ${open ? 'w-[min(17rem,calc(100vw-5.625rem))]' : 'w-max'} rounded-md overflow-hidden border border-brand-gold/60 bg-brand-navy shadow-[0_20px_50px_-18px_rgba(6,23,45,0.8)] print:hidden`}
     >
       {/* The tab: a horizontal pill, always visible, opens and closes the list */}
       <button
@@ -102,11 +102,11 @@ export default function QuickActions({ hidden }: { hidden?: boolean }) {
         aria-expanded={open}
         aria-controls="quick-actions-panel"
         aria-label={open ? "Close quick actions" : "Open quick actions"}
-        className="group flex items-center justify-between gap-2 md:gap-3 px-2.5 md:px-3.5 py-2.5 cursor-pointer bg-brand-gold transition-colors hover:bg-brand-gold-muted focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-brand-navy"
+        className="group flex min-h-11 items-center justify-between gap-2 px-3 py-2 cursor-pointer bg-brand-gold transition-colors hover:bg-brand-gold-muted focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-brand-navy"
       >
         <span className="flex items-center gap-2 md:gap-2.5">
           <Headset strokeWidth={1.6} className="w-4 h-4 text-brand-navy" />
-          <span className="text-sm font-semibold uppercase tracking-[0.2em] text-brand-navy whitespace-nowrap">
+          <span className="text-sm font-semibold text-brand-navy whitespace-nowrap">
             Quick Help
           </span>
         </span>
@@ -126,7 +126,7 @@ export default function QuickActions({ hidden }: { hidden?: boolean }) {
             animate={{ height: "auto", opacity: 1 }}
             exit={{ height: 0, opacity: 0 }}
             transition={{ type: "spring", stiffness: 300, damping: 32 }}
-            className="max-h-[60vh] overflow-y-auto"
+            className="max-h-[min(55dvh,20rem)] overflow-y-auto"
           >
             <div className="flex flex-col divide-y divide-white/10 border-t border-brand-gold/40">
               {actions.map((action, index) => {

@@ -9,6 +9,20 @@ import gandhi from "../../../assets/gandhilogo.png";
 import { deaFundSectionId, possessionsListUrl, unclaimedDepositsPath } from '../../data/publicDocumentLinks';
 import TextSizeControl from "../common/TextSizeControl";
 import { DesktopNavigationMenu, MobileNavigationMenu, type NavigationItem } from './NavigationMenus';
+import { usePublicBranches } from '../../hooks/usePublicBranches';
+import { getDownloads } from '../../../services/downloadService';
+import { publicLanguageChanged, usePublicTelugu } from '../../hooks/usePublicTelugu';
+
+const teluguNavigation: Record<string, string> = {
+  HOME: 'ముఖ్య పేజీ',
+  DEPOSITS: 'డిపాజిట్లు',
+  LOANS: 'రుణాలు',
+  'INTEREST RATES': 'వడ్డీ రేట్లు',
+  BRANCHES: 'శాఖలు',
+  NOTICES: 'ప్రకటనలు',
+  ABOUT: 'మా గురించి',
+  CONTACT: 'సంప్రదించండి',
+};
 
 type NavbarProps = {
   isOpen: boolean;
@@ -16,6 +30,10 @@ type NavbarProps = {
 };
 
 export function Navbar({ isOpen, setIsOpen }: NavbarProps) {
+  const telugu = usePublicTelugu();
+  const navigationLabel = (title: string) => telugu && teluguNavigation[title]
+    ? <span lang="te" translate="no" className="notranslate">{teluguNavigation[title]}</span>
+    : title;
   const [isScrolled, setIsScrolled] = useState(false);
   const [activeDropdown, setActiveDropdown] = useState<string | null>(null);
   const dropdownCloseTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
@@ -47,6 +65,17 @@ export function Navbar({ isOpen, setIsOpen }: NavbarProps) {
   const location = useLocation();
   const navigate = useNavigate();
   const [searchQuery, setSearchQuery] = useState('');
+  const hasSearchQuery = searchQuery.trim().length > 0;
+  const [searchDocuments, setSearchDocuments] = useState<{ title: string; category?: string }[]>([]);
+  const publicBranches = usePublicBranches();
+  useEffect(() => {
+    if (!hasSearchQuery) return;
+    const request = new AbortController();
+    getDownloads(request.signal).then(({ data }) => {
+      if (!request.signal.aborted && Array.isArray(data?.data)) setSearchDocuments(data.data);
+    }).catch(() => {});
+    return () => request.abort();
+  }, [hasSearchQuery]);
   const [showMobileSearch, setShowMobileSearch] = useState(false);
   const [dynamicLoans, setDynamicLoans] = useState<any[]>([]);
   const [dynamicServices, setDynamicServices] = useState<any[]>([]);
@@ -114,6 +143,7 @@ export function Navbar({ isOpen, setIsOpen }: NavbarProps) {
 
   const changeLanguage = (langCode: string, langName: string) => {
     localStorage.setItem('google_translate_lang', langCode);
+    window.dispatchEvent(new Event(publicLanguageChanged));
     setSelectedLanguage(langName);
 
     const selectEl = document.querySelector('.goog-te-combo') as HTMLSelectElement;
@@ -407,7 +437,23 @@ export function Navbar({ isOpen, setIsOpen }: NavbarProps) {
   ];
 
   const searchableItems = useMemo(() => {
-    const items: { title: string; path: string; category: string; subcategory?: string }[] = [];
+    const items: { title: string; path: string; category: string; subcategory?: string; keywords?: string }[] = [
+      { title: 'Gold Loan Documents', path: '/loans/gold-loan#loan-documents', category: 'Forms', keywords: 'checklist required paperwork' },
+      { title: 'Locker Rent and Sizes', path: '/services/safe-deposit-lockers', category: 'Products', keywords: 'locker rental rent charges deposit fees' },
+      { title: 'Download Forms', path: '/investor-info/downloads', category: 'Forms', keywords: 'documents applications' },
+      ...((publicBranches ?? []).map(branch => ({
+        title: branch.name,
+        path: `/branches?search=${encodeURIComponent(branch.ifsc || branch.name)}`,
+        category: 'Branches',
+        keywords: [branch.city, branch.address, branch.ifsc].filter(Boolean).join(' '),
+      }))),
+      ...searchDocuments.filter(document => typeof document.title === 'string' && document.title.trim()).map(document => ({
+        title: document.title,
+        path: `/investor-info/downloads?search=${encodeURIComponent(document.title)}`,
+        category: 'Forms',
+        keywords: document.category,
+      })),
+    ];
     
     const normalizePath = (path: string) => {
       let p = path.trim();
@@ -421,8 +467,8 @@ export function Navbar({ isOpen, setIsOpen }: NavbarProps) {
     };
 
     const categoryNames: Record<string, string> = {
-      DEPOSITS: 'Deposits',
-      LOANS: 'Loans',
+      DEPOSITS: 'Products',
+      LOANS: 'Products',
       'INTEREST RATES': 'Interest Rates',
       BRANCHES: 'Branches',
       NOTICES: 'Notices',
@@ -451,8 +497,8 @@ export function Navbar({ isOpen, setIsOpen }: NavbarProps) {
       if (menuItem.submenu) addItems(menuItem.submenu, category);
     });
 
-    return items;
-  }, [dynamicLoans, dynamicServices]);
+    return items.filter((item, index) => index === items.findIndex(candidate => candidate.path === item.path));
+  }, [dynamicLoans, dynamicServices, publicBranches, searchDocuments]);
 
   // Forgiving search: words can be typed in any order, punctuation and case are
   // ignored, common shorthand is understood and a single typo per word is tolerated.
@@ -489,7 +535,7 @@ export function Navbar({ isOpen, setIsOpen }: NavbarProps) {
     const scored: { item: (typeof searchableItems)[number]; score: number }[] = [];
     searchableItems.forEach((item) => {
       const title = normalize(item.title);
-      const haystack = `${title} ${normalize(item.subcategory || '')} ${normalize(item.category)}`;
+      const haystack = `${title} ${normalize(item.subcategory || '')} ${normalize(item.category)} ${normalize(item.keywords || '')}`;
       const words = haystack.split(' ');
 
       let fuzzy = false;
@@ -728,7 +774,7 @@ export function Navbar({ isOpen, setIsOpen }: NavbarProps) {
       {/* Main Navbar */}
       <nav className={`sticky top-0 z-50 transition-all duration-300 ${isScrolled ? 'bg-white shadow-lg' : 'bg-white'}`}>
         <div className="max-w-7xl mx-auto px-4 lg:px-3">
-          <div className="flex flex-wrap justify-between items-center h-20 md:h-auto md:min-h-20 lg:h-24 relative">
+          <div className="relative flex min-h-[4.25rem] flex-wrap items-center justify-between py-1 md:min-h-20 2xl:min-h-24">
 
             {/* Logo */}
             <Link to="/" aria-current={location.pathname === '/' ? 'page' : undefined} className={`flex items-center gap-2 md:gap-3 min-w-0 md:order-1 md:flex-shrink-0 lg:order-none transition-opacity duration-200 ${showMobileSearch ? 'opacity-0 pointer-events-none' : 'opacity-100'}`}>
@@ -775,7 +821,7 @@ export function Navbar({ isOpen, setIsOpen }: NavbarProps) {
                           }}
                           className={`relative px-1 xl:px-1.5 py-2 text-sm font-semibold whitespace-nowrap transition-colors flex items-center gap-0.5 xl:gap-1 cursor-pointer after:absolute after:left-1.5 after:right-1.5 xl:after:left-2 xl:after:right-2 after:-bottom-0.5 after:h-0.5 after:rounded-full after:bg-brand-gold after:transition-transform after:duration-300 after:origin-left ${isActive(item) || isDropdownOpen ? 'text-brand-navy after:scale-x-100' : 'text-gray-700 hover:text-brand-navy after:scale-x-0 hover:after:scale-x-100'}`}
                         >
-                          {item.title}
+                          {navigationLabel(item.title)}
                           <ChevronDown className={`w-3.5 h-3.5 xl:w-4 xl:h-4 flex-shrink-0 transition-transform duration-200 ${isDropdownOpen ? 'rotate-180 text-brand-gold' : ''}`} />
                         </button>
 
@@ -785,7 +831,7 @@ export function Navbar({ isOpen, setIsOpen }: NavbarProps) {
                       </>
                     ) : (
                       <Link to={item.path!} aria-current={location.pathname === item.path ? 'page' : undefined} className={`relative px-1 xl:px-1.5 py-2 text-sm font-semibold whitespace-nowrap transition-colors flex items-center after:absolute after:left-1.5 after:right-1.5 xl:after:left-2 xl:after:right-2 after:-bottom-0.5 after:h-0.5 after:rounded-full after:bg-brand-gold after:transition-transform after:duration-300 after:origin-left ${isActive(item) ? 'text-brand-navy after:scale-x-100' : 'text-gray-700 hover:text-brand-navy after:scale-x-0 hover:after:scale-x-100'}`}>
-                        {item.title}
+                        {navigationLabel(item.title)}
                       </Link>
                     )}
                   </div>
@@ -831,7 +877,7 @@ export function Navbar({ isOpen, setIsOpen }: NavbarProps) {
                   </div>
                   
                   {showSearchDropdown && searchQuery.trim() && (
-                    <div className="absolute top-20 left-0 right-0 bg-white border-t border-b border-gray-100 shadow-2xl overflow-y-auto max-h-[60vh] z-30 animate-in fade-in slide-in-from-top-1 duration-200">
+                    <div className="absolute top-full left-0 right-0 bg-white border-t border-b border-gray-100 shadow-2xl overflow-y-auto max-h-[60dvh] z-30 animate-in fade-in slide-in-from-top-1 duration-200">
                       <div className="p-3 scrollbar-none">
                         {filteredSearchItems.length === 0 ? (
                           <div className="py-8 px-4 text-center text-gray-500 text-sm">
@@ -953,7 +999,7 @@ export function Navbar({ isOpen, setIsOpen }: NavbarProps) {
             <div className="absolute -right-10 -bottom-10 w-24 h-24 bg-brand-gold/10 rounded-full blur-2xl" />
           </div>
 
-          {isOpen && <MobileNavigationMenu items={menuItems} pathname={location.pathname} isActive={isActive} close={closeMobileMenu} shortcuts={
+          {isOpen && <MobileNavigationMenu items={telugu ? menuItems.map(item => ({ ...item, label: navigationLabel(item.title) })) : menuItems} pathname={location.pathname} isActive={isActive} close={closeMobileMenu} shortcuts={
             <div className="mb-3 flex flex-wrap gap-x-4 gap-y-1 border-b border-brand-navy/10 px-3 pb-3 text-sm font-semibold text-brand-navy">
               <Link to="/deposits/savings-account" onClick={closeMobileMenu} className="inline-flex min-h-10 items-center underline">Savings</Link>
               <a href={possessionsListUrl} className="inline-flex min-h-10 items-center underline">Possessions List</a>
