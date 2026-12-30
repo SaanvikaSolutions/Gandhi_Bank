@@ -177,15 +177,21 @@ export function Branches() {
                       referrerPolicy="no-referrer-when-downgrade"
                     />
                   </div>
+                  <div className="mt-3 flex flex-wrap items-center gap-3">
+                  <a href={`tel:${branch.phone}`} className="inline-flex min-h-11 items-center gap-2 rounded-sm bg-brand-navy px-5 text-sm font-semibold uppercase tracking-[0.12em] text-white hover:bg-brand-navy-hover">
+                    <Phone strokeWidth={1.8} className="w-3.5 h-3.5" />
+                    Call
+                  </a>
                   <a
                     href={`https://www.google.com/maps/dir/?api=1&destination=${mapQuery(branch)}`}
                     target="_blank"
                     rel="noopener noreferrer"
-                    className="mt-3 inline-flex items-center gap-2 self-start text-sm font-semibold uppercase tracking-[0.12em] text-brand-gold-dark hover:text-brand-navy transition-colors"
+                    className="inline-flex min-h-11 items-center gap-2 rounded-sm border border-brand-navy/25 px-4 text-sm font-semibold uppercase tracking-[0.12em] text-brand-navy hover:bg-brand-cream-50"
                   >
                     <Navigation strokeWidth={1.8} className="w-3.5 h-3.5" />
                     Get Directions
                   </a>
+                  </div>
 
                   <div className="mt-auto pt-6">
                     <div className="grid grid-cols-2 gap-3 border-t border-brand-navy/10 pt-5">

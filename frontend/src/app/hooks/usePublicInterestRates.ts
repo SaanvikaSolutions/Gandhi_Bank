@@ -55,3 +55,11 @@ export function usePublicRateChart(refresh = false) {
 export function usePublicInterestRates(refresh = false) {
   return usePublicRateChart(refresh).rates;
 }
+
+// "Gold Loan", "gold loan " and "Gold Loans" are the same product
+const loanName = (value: string) => value.trim().toLowerCase().replace(/s$/, '');
+
+/** The rate set for this loan under Interest Rates > Loan Slabs in the admin panel, if any */
+export function loanSlabRate(rates: InterestRatesData | null | undefined, title: string) {
+  return rates?.loanRates?.find(row => loanName(row.type) === loanName(title))?.rate?.trim() || undefined;
+}

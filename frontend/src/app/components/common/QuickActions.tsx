@@ -87,13 +87,26 @@ export default function QuickActions({ hidden }: { hidden?: boolean }) {
   const itemClass =
     "group flex items-center gap-3 w-full pl-3.5 pr-5 py-2.5 md:py-3 outline-none transition-colors hover:bg-white/[0.07] focus-visible:bg-white/[0.07]";
 
-  if (hidden || isFooterVisible) return null;
+  if (hidden) return null;
+
+  const barClass = "flex min-h-14 flex-col items-center justify-center gap-0.5 text-xs font-semibold text-white active:bg-white/10";
+  const phoneBar = (
+    <nav aria-label="Call or enquire" className="fixed inset-x-0 bottom-0 z-40 grid grid-cols-3 divide-x divide-white/15 border-t-2 border-brand-gold bg-brand-navy pb-[env(safe-area-inset-bottom)] md:hidden print:hidden">
+      <a href={actions[0].href} className={barClass}><PhoneCall aria-hidden="true" className="h-5 w-5 text-brand-gold-light" />Call</a>
+      <Link to="/contact" className={barClass}><MousePointerClick aria-hidden="true" className="h-5 w-5 text-brand-gold-light" />Enquire</Link>
+      <Link to="/branches" className={barClass}><MapPin aria-hidden="true" className="h-5 w-5 text-brand-gold-light" />Branches</Link>
+    </nav>
+  );
+
+  if (isFooterVisible) return phoneBar;
 
   return (
+    <>
+    {phoneBar}
     <aside
       ref={panelRef}
       aria-label="Quick actions"
-      className={`fixed right-[78px] md:right-[92px] bottom-[max(1rem,env(safe-area-inset-bottom))] md:bottom-6 z-40 flex flex-col-reverse items-stretch ${open ? 'w-[min(17rem,calc(100vw-5.625rem))]' : 'w-max'} rounded-md overflow-hidden border border-brand-gold/60 bg-brand-navy shadow-[0_20px_50px_-18px_rgba(6,23,45,0.8)] print:hidden`}
+      className={`fixed right-[78px] md:right-[92px] bottom-[max(1rem,env(safe-area-inset-bottom))] md:bottom-6 z-40 flex flex-col-reverse items-stretch ${open ? 'w-[min(17rem,calc(100vw-5.625rem))]' : 'w-max'} rounded-md overflow-hidden border max-md:hidden border-brand-gold/60 bg-brand-navy shadow-[0_20px_50px_-18px_rgba(6,23,45,0.8)] print:hidden`}
     >
       {/* The tab: a horizontal pill, always visible, opens and closes the list */}
       <button
@@ -167,5 +180,6 @@ export default function QuickActions({ hidden }: { hidden?: boolean }) {
         )}
       </AnimatePresence>
     </aside>
+    </>
   );
 }

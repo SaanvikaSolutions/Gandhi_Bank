@@ -117,6 +117,7 @@ import { AdminMedia } from "./pages/admin/MediaManagement";
 import { LoanCategories } from "./pages/admin/LoanCategories";
 import { Loans } from "./pages/admin/Loans";
 import { LoansCatalog } from "./pages/loans/LoansCatalog";
+import { CompareLoans } from "./pages/loans/CompareLoans";
 import { DynamicLoanPage } from "./pages/loans/DynamicLoanPage";
 import { ServiceCategories } from "./pages/admin/ServiceCategories";
 import { Services } from "./pages/admin/Services";
@@ -288,6 +289,7 @@ export const router = createBrowserRouter([
         Component: RecurringDeposit,
       },
       { path: "deposits/compare", Component: CompareDeposits },
+      { path: "loans/compare", Component: CompareLoans },
       {
         path: "deposits/interest-rates",
         Component: InterestRates,

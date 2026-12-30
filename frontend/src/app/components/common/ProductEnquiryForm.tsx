@@ -1,6 +1,6 @@
 import { useId, useRef, useState, type FormEvent } from 'react';
 import { isAxiosError } from 'axios';
-import { Link } from 'react-router-dom';
+import { Link, useSearchParams } from 'react-router-dom';
 import { createProductEnquiry } from '../../../services/contactService';
 import { usePublicBranchDirectory } from '../../hooks/usePublicBranches';
 import { usePublicTelugu } from '../../hooks/usePublicTelugu';
@@ -13,6 +13,8 @@ export function ProductEnquiryForm({ product, amountLabel = 'Amount (₹)' }: { 
   const id = useId();
   const { branches, retry } = usePublicBranchDirectory();
   const telugu = usePublicTelugu();
+  // The EMI calculator passes the chosen amount in the address
+  const presetAmount = useSearchParams()[0].get('amount') ?? undefined;
   const label = (english: string, translated: string) => telugu ? translated : english;
   const pending = useRef(false);
   const attempt = useRef<{ fields: string; id: string } | undefined>(undefined);
@@ -106,7 +108,7 @@ export function ProductEnquiryForm({ product, amountLabel = 'Amount (₹)' }: { 
               {fieldError('phone')}
             </label>
             <label className="grid content-start gap-1 font-medium text-brand-navy">{label(amountLabel, 'మొత్తం (₹)')}
-              <input {...fieldProps('amount')} type="number" inputMode="numeric" min="1" max={Number.MAX_SAFE_INTEGER} step="1" required />
+              <input {...fieldProps('amount')} defaultValue={presetAmount} type="number" inputMode="numeric" min="1" max={Number.MAX_SAFE_INTEGER} step="1" required />
               {fieldError('amount')}
             </label>
             <label className="grid content-start gap-1 font-medium text-brand-navy">{label('Preferred branch', 'మీకు అనుకూలమైన శాఖ')}

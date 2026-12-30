@@ -9,6 +9,7 @@ import { GripVertical } from "lucide-react";
 import { Link } from "react-router-dom";
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { getCategories } from "../../../services/loanCategoryService";
+import { loanSlabRate, usePublicInterestRates } from "../../hooks/usePublicInterestRates";
 import {
   getLoans,
   createLoan,
@@ -148,6 +149,9 @@ export function Loans() {
     seoSlug: "",
     canonicalUrl: "",
   });
+  // A loan named like a slab in Interest Rates takes that rate
+  const slabRate = loanSlabRate(usePublicInterestRates(true), formData.title);
+  const interestRate = slabRate ?? formData.interestRate;
 
   // Temp item inputs for lists
   const [newEl, setNewEl] = useState("");
@@ -315,7 +319,7 @@ export function Loans() {
       toast.error("Hero banner image is required");
       return;
     }
-    if (![formData.loanAmount, formData.interestRate, formData.repaymentPeriod].every(value => value.trim())) {
+    if (![formData.loanAmount, interestRate, formData.repaymentPeriod].every(value => value.trim())) {
       setActiveTab("description");
       toast.error("Enter the loan amount, interest rate, and repayment period.");
       return;
@@ -342,7 +346,7 @@ export function Loans() {
         "highlights",
         JSON.stringify({
           loanAmount: formData.loanAmount,
-          interestRate: formData.interestRate,
+          interestRate,
           repaymentPeriod: formData.repaymentPeriod,
         })
       );
@@ -763,9 +767,13 @@ export function Loans() {
                           required
                           placeholder="e.g. 10.50% p.a."
                           className="w-full p-2.5 border border-slate-300 rounded-xl focus:ring-2 focus:ring-blue-500/20 focus:outline-none transition"
-                          value={formData.interestRate}
+                          value={interestRate}
+                          readOnly={Boolean(slabRate)}
                           onChange={(e) => setFormData({ ...formData, interestRate: e.target.value })}
                         />
+                        <p className="mt-1 text-xs text-slate-500">
+                          {slabRate ? 'Taken from Interest Rates → Loan Slabs. Change it there.' : 'No Loan Slab has this loan’s name, so type the rate here.'}
+                        </p>
                       </div>
 
                       <div>
@@ -1172,7 +1180,7 @@ export function Loans() {
             description: previewProductDescription(formData.description),
             _id: isEditing ? selectedId : "",
             hero: { image: previewUrl, heading: formData.heroHeading || formData.title, description: formData.heroDescription },
-            highlights: { loanAmount: formData.loanAmount, interestRate: formData.interestRate, repaymentPeriod: formData.repaymentPeriod },
+            highlights: { loanAmount: formData.loanAmount, interestRate, repaymentPeriod: formData.repaymentPeriod },
             cta: { heading: formData.ctaHeading, description: formData.ctaDescription, buttonText: formData.ctaButtonText, buttonLink: formData.ctaButtonLink },
           }} />
         </div>

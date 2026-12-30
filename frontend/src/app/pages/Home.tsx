@@ -10,6 +10,7 @@ import rupayLogo from '../../assets/payments/rupay.svg';
 import upiLogo from '../../assets/payments/upi.svg';
 import {
   ArrowRight, Building2, Wallet, CreditCard, PiggyBank,
+  HandCoins, PhoneCall,
   Home as HomeIcon, GraduationCap, Car, Users, Shield,
   TrendingUp, Award, Calculator, MapPin, Download,
   ChevronLeft, ChevronRight, Coins, Vault, Clock, Zap, QrCode,
@@ -769,16 +770,19 @@ export function Home() {
       <nav aria-label="Popular banking tasks" className="relative z-20 max-w-7xl mx-auto px-4 md:px-8 -mt-7 md:-mt-9">
         <div className="relative bg-white rounded-md overflow-hidden border border-brand-navy/[0.06] shadow-[0_24px_50px_-28px_rgba(10,35,66,0.45)]">
           <div className="absolute inset-x-0 top-0 h-[2px] bg-gradient-to-r from-brand-gold via-brand-gold-pale to-brand-gold" />
-          <div className="grid grid-cols-2 gap-y-1 px-1 py-2 sm:grid-cols-4 md:px-2 sm:divide-x sm:divide-brand-navy/[0.08]">
+          <div className="grid grid-cols-2 gap-y-1 px-1 py-2 sm:grid-cols-3 lg:grid-cols-6 md:px-2 sm:divide-x sm:divide-brand-navy/[0.08]">
             {[
+              { icon: HandCoins, label: 'Apply for a loan', te: 'రుణం కోసం దరఖాస్తు చేయండి', link: '/loans' },
               { icon: TrendingUp, label: 'Check rates', te: 'వడ్డీ రేట్లు చూడండి', link: '/deposits/interest-rates' },
               { icon: MapPin, label: 'Find a branch', te: 'శాఖను కనుగొనండి', link: '/branches' },
               { icon: Download, label: 'Download forms', te: 'ఫారాలు డౌన్‌లోడ్ చేయండి', link: '/investor-info/downloads' },
               { icon: ShieldCheck, label: 'Raise a complaint', te: 'ఫిర్యాదు చేయండి', link: '/banking-ombudsman#complaint-steps' },
-            ].map((item, i) => (
+              { icon: PhoneCall, label: 'Report fraud: 1930', te: 'మోసాన్ని నివేదించండి: 1930', href: 'tel:1930' },
+            ].map((item: { icon: typeof TrendingUp; label: string; te: string; link?: string; href?: string }, i) => (
               <Link
                 key={i}
-                to={item.link}
+                to={item.href ?? item.link!}
+                reloadDocument={Boolean(item.href)}
                 className="group flex flex-col xl:flex-row items-center justify-center gap-1.5 xl:gap-2.5 text-center px-1 py-2.5 xl:py-3 outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-brand-gold"
               >
                 <item.icon strokeWidth={1.6} className="w-6 h-6 xl:w-7 xl:h-7 flex-shrink-0 text-brand-gold-dark transition-transform duration-300 group-hover:-translate-y-0.5" />

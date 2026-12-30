@@ -186,24 +186,10 @@ export function Navbar({ isOpen, setIsOpen }: NavbarProps) {
       try {
         const res = await getCategoryTree();
         const tree = res.data.data || [];
-        if (tree.length > 0) {
-          const formatted = [
-            ...tree.map((cat: any) => ({
-              title: cat.name,
-              submenu: cat.loans.map((loan: any) => ({
-                title: loan.title,
-                path: `/loans/${cat.slug}/${loan.slug}`
-              }))
-            })),
-            {
-              title: 'Tools',
-              submenu: [
-                { title: 'Loan Calculator', path: '/loans/loan-calculator' }
-              ]
-            }
-          ];
-          setDynamicLoans(formatted);
-        }
+        // Only what the admin has created; a category with no loans opens its tab on the Loans page
+        setDynamicLoans(tree.map((cat: any) => cat.loans?.length
+          ? { title: cat.name, submenu: cat.loans.map((loan: any) => ({ title: loan.title, path: `/loans/${cat.slug}/${loan.slug}` })) }
+          : { title: cat.name, path: `/loans?category=${cat.slug}` }));
       } catch (err) {
         console.error("Failed to load dynamic loans menu in Navbar:", err);
       }
@@ -337,54 +323,7 @@ export function Navbar({ isOpen, setIsOpen }: NavbarProps) {
     {
       title: 'LOANS',
       icon: <Briefcase className="w-4 h-4" />,
-      submenu: dynamicLoans.length > 0 ? dynamicLoans : [
-        {
-          title: 'Agricultural Loans',
-          submenu: [
-            { title: 'Cattle-Sheds Loan', path: '/loans/cattle-sheds-loan' },
-            { title: 'Mechanical Sheds Loan', path: '/loans/mechanical-sheds-loan' },
-            { title: 'Milch Cattle Loan', path: '/loans/milch-cattle-loan' },
-            { title: 'Poultry Farms / Pisciculture Loan', path: '/loans/poultry-pisciculture-loan' },
-            { title: 'Vegetables & Floriculture Loan', path: '/loans/vegetables-floriculture-loan' }
-          ]
-        },
-        {
-          title: 'Business Loans',
-          submenu: [
-            { title: 'Cash Credit Application Loan', path: '/loans/cash-credit-loan' },
-            { title: 'Petty Traders Loan', path: '/loans/petty-traders-loan' },
-            { title: 'Small Traders Loan', path: '/loans/small-traders-loan' }
-          ]
-        },
-        {
-          title: 'Consumer Loans',
-          submenu: [
-            { title: 'Education Loan', path: '/loans/education-loan' },
-            { title: 'Gold Loan', path: '/loans/gold-loan' },
-            { title: 'Home Loan', path: '/loans/home-loan' },
-            { title: 'Personal Loan', path: '/loans/personal-loan' },
-            { title: 'Vehicle Loan', path: '/loans/vehicle-loan' }
-          ]
-        },
-        {
-          title: 'Deposit & Security Loans',
-          submenu: [
-            { title: 'Against Deposits Loan', path: '/loans/against-deposits-loan' }
-          ]
-        },
-        {
-          title: 'Monitoring & Recovery',
-          submenu: [
-            { title: 'SMA/NPA Classification', path: '/loans/sma-npa-loan' }
-          ]
-        },
-        {
-          title: 'Tools',
-          submenu: [
-            { title: 'Loan Calculator', path: '/loans/loan-calculator' }
-          ]
-        }
-      ]
+      submenu: [...dynamicLoans, { title: 'Compare Loans', path: '/loans/compare' }],
     },
     {
       title: 'INTEREST RATES',

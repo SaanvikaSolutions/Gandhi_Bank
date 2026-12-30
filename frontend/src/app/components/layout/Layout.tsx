@@ -22,7 +22,7 @@ export function Layout() {
   }, []);
 
   return (
-    <div className="public-site min-h-screen flex flex-col">
+    <div className="public-site min-h-screen flex flex-col max-md:pb-14">
       <ScrollToTopp />
       <RouteMeta />
 

@@ -8,6 +8,7 @@ import { LoanChecklist, LoanProductHighlights } from "../../components/common/Lo
 import { LoanApplicationSections } from "../../components/common/LoanApplicationSections";
 import defaultHero from "../../../assets/loans/home.jpg";
 import { DocumentVerification } from "../../components/common/DocumentVerification";
+import { loanSlabRate, usePublicInterestRates } from "../../hooks/usePublicInterestRates";
 
 interface FAQ {
   question: string;
@@ -155,6 +156,9 @@ export function LoanPageContent({ loan, preview = false }: {
   preview?: boolean;
 }) {
   const [openFaqIndex, setOpenFaqIndex] = useState<number | null>(null);
+  // Interest Rates > Loan Slabs comes first; the loan's own text is used when it has no slab
+  const rates = usePublicInterestRates();
+  const annualRate = rates === undefined ? 'Loading…' : loanSlabRate(rates, loan.title) ?? loan.highlights?.interestRate;
   return (
     <div className="min-h-screen selection:bg-brand-gold/30 selection:text-brand-navy">
       {/* 1. Hero Banner */}
@@ -168,13 +172,13 @@ export function LoanPageContent({ loan, preview = false }: {
 
       {/* 2. Highlight figures */}
       <LoanProductHighlights
-        annualRate={loan.highlights?.interestRate}
+        annualRate={annualRate}
         maximumAmount={loan.highlights?.loanAmount}
         tenure={loan.highlights?.repaymentPeriod}
       />
       <LoanApplicationSections
         product={loan.title}
-        annualRate={loan.highlights?.interestRate}
+        annualRate={annualRate}
         eligibility={loan.eligibility}
         documents={loan.documents}
         preview={preview}

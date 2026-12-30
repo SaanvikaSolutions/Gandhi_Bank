@@ -1,5 +1,5 @@
 import { useRef } from 'react';
-import { Printer } from 'lucide-react';
+import { Printer, Share2 } from 'lucide-react';
 import { serif } from './PageHero';
 
 export const branchVisitDocuments = ['Photo identification', 'Proof of address'] as const;
@@ -21,6 +21,9 @@ export function DocumentChecklist({ product, documents, preview = false }: { pro
       <p className="hidden text-sm font-semibold print:block">The Gandhi Co-operative Urban Bank Ltd. · {product}</p>
       <div className="flex flex-wrap items-center justify-between gap-3">
         <h2 className={`${serif} text-2xl text-brand-navy`}>Document checklist</h2>
+        {!preview && <a href={`https://wa.me/?text=${encodeURIComponent(`${product} - document checklist\nThe Gandhi Co-operative Urban Bank Ltd.\n\n${items.map(item => `• ${item}`).join('\n')}`)}`} target="_blank" rel="noopener noreferrer" className="inline-flex min-h-11 items-center gap-2 rounded-sm border border-brand-navy/25 px-4 text-sm font-semibold text-brand-navy hover:bg-brand-cream-50 print:hidden">
+          <Share2 size={16} aria-hidden="true" /> Share on WhatsApp
+        </a>}
         {!preview && <button type="button" onClick={printChecklist} className="inline-flex min-h-11 items-center gap-2 rounded-sm border border-brand-navy/25 px-4 text-sm font-semibold text-brand-navy hover:bg-brand-cream-50 print:hidden">
           <Printer size={16} aria-hidden="true" /> Print or save as PDF
         </button>}

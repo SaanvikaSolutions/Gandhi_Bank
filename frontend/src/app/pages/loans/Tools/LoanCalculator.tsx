@@ -4,6 +4,7 @@ import { Calculator, Calendar, Percent, Info } from 'lucide-react';
 import { PageHero, serif } from '../../../components/common/PageHero';
 import headerBanner from '../../../../assets/headerbanner.jpg';
 import { calculateMonthlyRepayment } from '../loanRepayment';
+import { loanDirectory } from '../loanDirectory';
 
 export default function LoanCalculator() {
   // States for inputs
@@ -11,6 +12,8 @@ export default function LoanCalculator() {
   const [interestRate, setInterestRate] = useState(8.5);
   const [loanTenure, setLoanTenure] = useState(5);
   const [tenureType, setTenureType] = useState<'years' | 'months'>('years');
+  const products = loanDirectory.flatMap((group) => group.loans.filter((loan) => loan.stats));
+  const [productPath, setProductPath] = useState('/loans/home-loan');
 
   const repayment = calculateMonthlyRepayment(loanAmount, interestRate, tenureType === 'years' ? loanTenure * 12 : loanTenure);
   const monthlyEMI = Math.round(repayment?.monthly ?? 0);
@@ -184,11 +187,17 @@ export default function LoanCalculator() {
 
             {/* Apply Button & Footnote */}
             <div className="pt-8 border-t border-brand-navy/10 flex flex-col items-center sm:items-start gap-4">
+              <label className="grid w-full gap-1.5 text-sm font-semibold text-brand-navy sm:max-w-sm">
+                Which loan are you interested in?
+                <select value={productPath} onChange={(e) => setProductPath(e.target.value)} className={`min-h-11 px-3 ${numberInputClass}`}>
+                  {products.map((loan) => <option key={loan.path} value={loan.path}>{loan.title}</option>)}
+                </select>
+              </label>
               <Link
-                to="/contact"
+                to={`${productPath}?amount=${Math.max(0, Math.round(loanAmount))}#product-enquiry`}
                 className="bg-brand-navy text-white px-10 py-4 rounded-sm text-sm font-semibold uppercase tracking-[0.12em] hover:bg-brand-gold hover:text-brand-navy transition-colors w-full sm:w-auto text-center"
               >
-                Apply For This Loan
+                Send enquiry for this amount
               </Link>
               <p className="text-slate-500 text-sm">*This is an estimate. Actual values may vary based on bank policies.</p>
             </div>

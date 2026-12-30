@@ -30,7 +30,7 @@ export default function CookieNotice() {
     <section
       role="region"
       aria-label="Cookie notice"
-      className="fixed inset-x-3 bottom-3 z-[45] mx-auto max-w-2xl border-l-4 border-brand-gold bg-white px-4 py-3 shadow-2xl md:inset-x-auto md:left-5 md:bottom-5 print:hidden"
+      className="fixed inset-x-3 bottom-[4.5rem] z-[45] mx-auto max-w-2xl border-l-4 border-brand-gold bg-white px-4 py-3 shadow-2xl md:inset-x-auto md:left-5 md:bottom-5 print:hidden"
     >
       <div className="flex flex-col gap-3 sm:flex-row sm:items-center">
         <p className="flex flex-1 items-start gap-2.5 text-sm leading-snug text-slate-700">

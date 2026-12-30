@@ -86,7 +86,7 @@ export function DesktopNavigationMenu({ id, items, pathname, isPathActive, close
   function renderLink(item: NavigationItem, mainLevel = false) {
     return item.path && <Link key={item.path} to={item.path} onClick={close} aria-current={pathname === item.path ? 'page' : undefined}
       onPointerEnter={mainLevel ? event => { if (event.pointerType === 'mouse') previewCategory(); } : undefined}
-      className={linkStyle(isPathActive(item.path))}>{item.title}</Link>;
+      className={`${linkStyle(isPathActive(item.path))}${mainLevel && items.some(entry => entry.submenu?.length) && !isPathActive(item.path) ? ' font-medium' : ''}`}>{item.title}</Link>;
   }
 
   return <div ref={panel} id={id} className={`absolute left-0 top-full z-50 flex max-w-[calc(100vw-1rem)] overflow-hidden rounded-b-xl border-t-2 border-brand-gold bg-white shadow-xl ring-1 ring-brand-navy/10 ${category ? 'w-[32rem]' : 'w-64'}`}>
@@ -159,7 +159,7 @@ export function MobileNavigationMenu({ items, pathname, isActive, close, shortcu
           else setGroup(item.title);
         }}><span className="flex min-w-0 items-center gap-2">{item.icon}{item.label ?? item.title}</span><ChevronRight size={16} aria-hidden="true" className="shrink-0" /></button>
       ) : item.path && (
-        <Link key={item.path} to={item.path} onClick={close} aria-current={pathname === item.path ? 'page' : undefined} className={linkStyle(isActive(item))}>
+        <Link key={item.path} to={item.path} onClick={close} aria-current={pathname === item.path ? 'page' : undefined} className={`${linkStyle(isActive(item))}${(submenu?.submenu ?? menu?.submenu)?.some(entry => entry.submenu?.length) && !isActive(item) ? ' font-medium' : ''}`}>
           <span className="flex min-w-0 items-center gap-2">{item.icon}{item.label ?? item.title}</span>
         </Link>
       ))}

@@ -51,7 +51,7 @@ export const loanDirectory: LoanGroup[] = [
         summary: 'Build safe and hygienic shelters for your livestock to support better animal care and improved farm productivity.',
         stats: [
           { label: 'Loan Amount', value: '₹25 Lakhs' },
-          { label: 'Interest Rate', value: '11.00%' },
+          { label: 'Interest Rate', value: '11.00% p.a.' },
           { label: 'Repayment Period', value: '5 Years' },
         ],
       },
@@ -73,7 +73,7 @@ export const loanDirectory: LoanGroup[] = [
         summary: 'Empowering dairy farmers with reliable financing for milch cattle purchase.',
         stats: [
           { label: 'Loan Amount', value: '₹20 Lakhs' },
-          { label: 'Interest Rate', value: '13.00%' },
+          { label: 'Interest Rate', value: '13.00% p.a.' },
           { label: 'Repayment Period', value: '24 Months' },
         ],
       },
@@ -95,7 +95,7 @@ export const loanDirectory: LoanGroup[] = [
         summary: 'Financial assistance for cultivating vegetables and flowers, helping farmers improve productivity and increase agricultural income.',
         stats: [
           { label: 'Loan Amount', value: '₹5 Lakhs' },
-          { label: 'Interest Rate', value: '13.00%' },
+          { label: 'Interest Rate', value: '13.00% p.a.' },
           { label: 'Repayment Period', value: '12 Months' },
         ],
       },
@@ -112,7 +112,7 @@ export const loanDirectory: LoanGroup[] = [
         summary: 'Flexible working capital finance to help business owners manage day-to-day operations and meet their trading requirements.',
         stats: [
           { label: 'Facility Type', value: 'Working Capital' },
-          { label: 'Interest Rate', value: '13.00%' },
+          { label: 'Interest Rate', value: '13.00% p.a.' },
           { label: 'Renewal', value: 'Annual Review' },
         ],
       },
@@ -120,10 +120,10 @@ export const loanDirectory: LoanGroup[] = [
         title: 'Petty Traders Loans',
         path: '/loans/petty-traders-loan',
         image: pettyImage,
-        summary: 'Flexible working capital finance to help business owners manage day-to-day operations and meet their trading requirements.',
+        summary: 'Finance for petty traders to buy stock and run their daily business.',
         stats: [
           { label: 'Loan Amount', value: '₹20 Lakhs' },
-          { label: 'Interest Rate', value: '13.00%' },
+          { label: 'Interest Rate', value: '13.00% p.a.' },
           { label: 'Repayment Period', value: '12 Months' },
         ],
       },
@@ -134,7 +134,7 @@ export const loanDirectory: LoanGroup[] = [
         summary: 'Helping small traders expand their businesses with reliable and affordable financing.',
         stats: [
           { label: 'Loan Amount', value: '₹10 Lakhs' },
-          { label: 'Interest Rate', value: '13.00%' },
+          { label: 'Interest Rate', value: '13.00% p.a.' },
           { label: 'Repayment Period', value: '3 Years' },
         ],
       },
@@ -149,6 +149,11 @@ export const loanDirectory: LoanGroup[] = [
         path: '/loans/education-loan',
         image: educationImage,
         summary: 'Invest in your future with education financing',
+        stats: [
+          { label: 'Loan Amount', value: 'Ask the branch' },
+          { label: 'Interest Rate', value: '13.00% p.a.' },
+          { label: 'Tenure', value: 'Set by the bank' },
+        ],
       },
       {
         title: 'Gold Loan',

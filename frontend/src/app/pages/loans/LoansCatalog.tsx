@@ -4,7 +4,6 @@ import { getCategoryTree } from "../../../services/loanCategoryService";
 import { motion } from "motion/react";
 import { Landmark, ArrowRight } from "lucide-react";
 import { PageHero, serif } from "../../components/common/PageHero";
-import { loanDirectory } from "./loanDirectory";
 import defaultHero from "../../../assets/loans/home.jpg"; // fallback asset
 
 interface Loan {
@@ -39,25 +38,6 @@ interface LoanCategory {
   loans: Loan[];
 }
 
-// Shown when no loan categories are published from the admin panel
-const builtInCategories: LoanCategory[] = loanDirectory.map((group, order) => ({
-  _id: group.slug,
-  name: group.name,
-  slug: group.slug,
-  order,
-  isActive: true,
-  loans: group.loans.map((entry) => ({
-    _id: entry.path,
-    title: entry.title,
-    slug: "",
-    path: entry.path,
-    hero: { image: entry.image, heading: entry.title, description: entry.summary },
-    stats: entry.stats,
-    description: "",
-    isActive: true,
-  })),
-}));
-
 export function LoansCatalog() {
   const [categories, setCategories] = useState<LoanCategory[]>([]);
   const [activeCategoryId, setActiveCategoryId] = useState<string>("");
@@ -75,9 +55,8 @@ export function LoansCatalog() {
       } catch (err) {
         console.error("Error loading categories tree:", err);
       } finally {
-        if (tree.length === 0) tree = builtInCategories;
         setCategories(tree);
-        setActiveCategoryId(tree[0]._id);
+        setActiveCategoryId(tree[0]?._id ?? "");
         setLoading(false);
       }
     };
@@ -117,6 +96,10 @@ export function LoansCatalog() {
 
       {/* Main Catalog Selector */}
       <div className="max-w-7xl mx-auto px-4 md:px-8 py-14 md:py-24">
+        <div className="mb-8 flex flex-wrap gap-3">
+          <Link to="/loans/compare" className="inline-flex min-h-11 items-center gap-2 rounded-sm bg-brand-navy px-5 text-sm font-semibold text-white hover:bg-brand-navy-hover">Compare loans <ArrowRight size={14} /></Link>
+          <Link to="/loans/loan-calculator" className="inline-flex min-h-11 items-center rounded-sm border border-brand-navy/25 px-5 text-sm font-semibold text-brand-navy hover:bg-white">EMI calculator</Link>
+        </div>
         {loading ? (
           <div className="py-24 text-center">
             <div className="animate-spin rounded-full h-10 w-10 border-b-2 border-brand-gold mx-auto mb-4"></div>

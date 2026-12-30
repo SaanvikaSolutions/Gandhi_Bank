@@ -204,7 +204,7 @@ export function Auctions() {
                             <h4 className="font-semibold text-brand-navy">Official notices</h4>
                             {notices?.documents.some(document => document.subjectId === auction._id) ? (
                               <VerifiedDocumentList documents={notices.documents.filter(document => document.subjectId === auction._id)} />
-                            ) : <p className="mt-1" role="status">{!notices ? 'Loading notices?' : notices.failed ? 'Notices are temporarily unavailable.' : 'No official notice is attached to this auction.'}</p>}
+                            ) : <p className="mt-1" role="status">{!notices ? 'Loading notices…' : notices.failed ? 'Notices are temporarily unavailable.' : 'No official notice is attached to this auction.'}</p>}
                           </div>
                         </div>
                       </details>
